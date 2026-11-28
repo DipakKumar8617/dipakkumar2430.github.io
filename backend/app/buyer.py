@@ -1,4 +1,4 @@
-﻿from datetime import datetime, timezone
+from datetime import datetime, timezone
 import re
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -60,6 +60,23 @@ class PropertyListingData(BaseModel):
     price_inr: int | None
     bedrooms: int | None
     area_sqft: int | None
+    bathrooms: int | None = None
+    balconies: int | None = None
+    carpet_area_sqft: int | None = None
+    furnishing_status: str | None = None
+    floor_number: int | None = None
+    total_floors: int | None = None
+    facing: str | None = None
+    parking_spaces: int | None = None
+    locality: str | None = None
+    project_name: str | None = None
+    developer_name: str | None = None
+    construction_status: str | None = None
+    possession_status: str | None = None
+    possession_date: str | None = None
+    amenities: list[str] | None = None
+    nearby_landmarks: list[str] | None = None
+    gallery_images: list[str] | None = None
     description: str | None
     image_url: str | None
     availability_status: str
