@@ -191,14 +191,41 @@ def _buyer_property_suffix(request: Request) -> str:
     return f"?property_id={property_id}" if property_id else ""
 
 
-def _buyer_login_redirect(request: Request):
+def _buyer_login_redirect(request: Request, *, resume: str | None = None):
     property_id = _selected_property_id(request)
-    suffix = f"&property_id={property_id}" if property_id else ""
-    return RedirectResponse(
-        f"/index.html?next=/buyer{suffix}#login",
-        status_code=303,
-    )
 
+    if property_id:
+        if resume == "site_visit":
+            from urllib.parse import urlencode
+
+            destination = f"/buyer/dashboard?property_id={property_id}"
+            query = urlencode({
+                "property_id": property_id,
+                "next": destination,
+                "resume": resume,
+            })
+            return RedirectResponse(f"/buyer/login?{query}", status_code=303)
+
+        return RedirectResponse(
+            f"/buyer/login?property_id={property_id}&next=%2Fproperty%2F{property_id}",
+            status_code=303,
+        )
+
+    return RedirectResponse("/buyer/login", status_code=303)
+
+
+@app.get("/buyer/login")
+def buyer_login_page(request: Request):
+    if isinstance(request.session.get("user"), dict):
+        return RedirectResponse("/buyer", status_code=303)
+    return FileResponse(PROJECT_ROOT / "buyer-login.html")
+
+
+@app.get("/buyer/register")
+def buyer_register_page(request: Request):
+    if isinstance(request.session.get("user"), dict):
+        return RedirectResponse("/buyer", status_code=303)
+    return FileResponse(PROJECT_ROOT / "buyer-register.html")
 
 @app.get("/buyer")
 def buyer_entry(request: Request, db: Session = Depends(get_db)):
@@ -218,8 +245,39 @@ def buyer_onboarding_page(request: Request, db: Session = Depends(get_db)):
     return FileResponse(PROJECT_ROOT / "buyer-onboarding.html")
 
 
+
+
+@app.get("/buyer/profile")
+def buyer_profile_page(request: Request, db: Session = Depends(get_db)):
+    if not isinstance(request.session.get("user"), dict):
+        return _buyer_login_redirect(request)
+    account, _provider, _subject = authenticated_account(request, db)
+    return FileResponse(PROJECT_ROOT / "buyer-profile.html")
+
+
 @app.get("/buyer/dashboard")
 def buyer_dashboard_page(request: Request, db: Session = Depends(get_db)):
+    if not isinstance(request.session.get("user"), dict):
+        return _buyer_login_redirect(request, resume="site_visit")
+    account, _provider, _subject = authenticated_account(request, db)
+    profile = find_profile(db, account.id)
+    if not profile:
+        return RedirectResponse(
+            "/buyer/onboarding" + _buyer_property_suffix(request),
+            status_code=303,
+        )
+    return FileResponse(
+        PROJECT_ROOT / "buyer-dashboard.html",
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate",
+            "Pragma": "no-cache",
+            "Expires": "0",
+        },
+    )
+
+
+@app.get("/buyer-saved-properties.html")
+def buyer_saved_properties_page(request: Request, db: Session = Depends(get_db)):
     if not isinstance(request.session.get("user"), dict):
         return _buyer_login_redirect(request)
     account, _provider, _subject = authenticated_account(request, db)
@@ -229,7 +287,17 @@ def buyer_dashboard_page(request: Request, db: Session = Depends(get_db)):
             "/buyer/onboarding" + _buyer_property_suffix(request),
             status_code=303,
         )
-    return FileResponse(PROJECT_ROOT / "buyer-dashboard.html")
+    return FileResponse(PROJECT_ROOT / "buyer-saved-properties.html")
+
+
+@app.get("/buyer/discover")
+def buyer_discover_page(request: Request, db: Session = Depends(get_db)):
+    if not isinstance(request.session.get("user"), dict):
+        return _buyer_login_redirect(request)
+    account, _provider, _subject = authenticated_account(request, db)
+    if not find_profile(db, account.id):
+        return RedirectResponse("/buyer/onboarding" + _buyer_property_suffix(request), status_code=303)
+    return FileResponse(PROJECT_ROOT / "buyer-discover.html")
 
 
 @app.get("/buyer/journey")
@@ -334,7 +402,6 @@ def favicon_svg():
 @app.get("/styles.css")
 def stylesheet():
     return FileResponse(PROJECT_ROOT / "styles.css", media_type="text/css")
-
 
 @app.get("/realiq-luxury-theme.css")
 def realiq_luxury_theme():
@@ -820,3 +887,12 @@ def cinematic_stylesheet():
 @app.get("/cinematic.js", include_in_schema=False)
 def cinematic_script():
     return FileResponse(PROJECT_ROOT / "cinematic.js", media_type="application/javascript")
+
+
+@app.get("/drone.js", include_in_schema=False)
+def drone_script():
+    return FileResponse(PROJECT_ROOT / "drone.js", media_type="application/javascript")
+
+@app.get("/homepage-inventory.js", include_in_schema=False)
+def homepage_inventory_script():
+    return FileResponse(PROJECT_ROOT / "homepage-inventory.js", media_type="application/javascript")
