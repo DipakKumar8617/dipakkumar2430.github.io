@@ -999,6 +999,150 @@
     }
   </style>
 
+
+  <style>
+    /* REALIQ BUYER OS INVENTORY THEME */
+    .inventory-main {
+      max-width: 1320px;
+      padding: 58px 32px 88px;
+    }
+
+    .inventory-head {
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 30px;
+    }
+
+    .inventory-head h1 {
+      font-family: Fraunces, Georgia, serif;
+      font-weight: 500;
+      letter-spacing: -.035em;
+      color: var(--navy-950);
+    }
+
+    .inventory-head p {
+      font-size: 15px;
+      line-height: 1.8;
+    }
+
+    .inventory-tools {
+      align-items: center;
+      gap: 14px;
+    }
+
+    .inventory-search,
+    .inventory-filter {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--white);
+      transition: border-color .2s ease, box-shadow .2s ease;
+    }
+
+    .inventory-search {
+      min-height: 52px;
+      padding: 14px 17px;
+    }
+
+    .inventory-search:focus,
+    .inventory-filter:focus {
+      border-color: var(--brass);
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(173, 137, 80, .12);
+    }
+
+    .inventory-filters {
+      padding: 23px;
+      gap: 16px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: 0 8px 28px rgba(36, 53, 43, .045);
+    }
+
+    .filter-field {
+      color: var(--navy-800);
+      font-weight: 600;
+      letter-spacing: .045em;
+    }
+
+    .inventory-filter {
+      min-height: 46px;
+      padding: 11px 12px;
+      color: var(--ink);
+      font: 13px Inter, sans-serif;
+    }
+
+    .inventory-main button,
+    .inventory-main a {
+      transition: background-color .2s ease, border-color .2s ease,
+                  color .2s ease, transform .2s ease;
+    }
+
+    .inventory-main button {
+      cursor: pointer;
+    }
+
+    .inventory-main :is(.property-card, .inventory-card, .listing-card,
+                        .property-item, .inventory-property-card) {
+      overflow: hidden;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: 0 5px 22px rgba(36, 53, 43, .055);
+      transition: transform .22s ease, box-shadow .22s ease,
+                  border-color .22s ease;
+    }
+
+    .inventory-main :is(.property-card, .inventory-card, .listing-card,
+                        .property-item, .inventory-property-card):hover {
+      transform: translateY(-3px);
+      border-color: rgba(173, 137, 80, .45);
+      box-shadow: 0 14px 34px rgba(36, 53, 43, .10);
+    }
+
+    .inventory-main :is(.property-card, .inventory-card, .listing-card,
+                        .property-item, .inventory-property-card) img {
+      display: block;
+      max-width: 100%;
+    }
+
+    .inventory-main :is(.property-card, .inventory-card, .listing-card,
+                        .property-item, .inventory-property-card) h2,
+    .inventory-main :is(.property-card, .inventory-card, .listing-card,
+                        .property-item, .inventory-property-card) h3 {
+      font-family: Fraunces, Georgia, serif;
+      color: var(--navy-950);
+    }
+
+    @media (max-width: 760px) {
+      .inventory-main {
+        padding: 36px 18px 60px;
+      }
+
+      .inventory-head {
+        align-items: flex-start;
+        gap: 12px;
+      }
+
+      .inventory-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 16px;
+        gap: 12px;
+      }
+
+      .inventory-tools {
+        flex-direction: column;
+        align-items: stretch;
+      }
+    }
+
+    @media (max-width: 440px) {
+      .inventory-filters {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+
 </head>
 
 <body>
