@@ -145,6 +145,26 @@ class PropertyListing(Base):
     price_inr: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     bedrooms: Mapped[int | None] = mapped_column(Integer, nullable=True)
     area_sqft: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+    # Optional, listing-specific details. Null means the developer has not supplied it.
+    bathrooms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    balconies: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    carpet_area_sqft: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    furnishing_status: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    floor_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    total_floors: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    facing: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    parking_spaces: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    locality: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    project_name: Mapped[str | None] = mapped_column(String(180), nullable=True)
+    developer_name: Mapped[str | None] = mapped_column(String(180), nullable=True)
+    construction_status: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    possession_status: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    possession_date: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    amenities: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    nearby_landmarks: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    gallery_images: Mapped[list | None] = mapped_column(JSON, nullable=True)
+
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     availability_status: Mapped[str] = mapped_column(

@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/realiq-luxury-theme.css">
 
   <style>
     body {
@@ -402,6 +403,401 @@
       }
     }
   </style>
+
+<style id="buyer-os-property-detail-theme">
+  /* Buyer OS property detail workspace */
+  :root {
+    --detail-sidebar: #24352b;
+    --detail-sidebar-muted: #c4cbbf;
+  }
+
+  body {
+    min-height: 100vh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: Inter, "Segoe UI", sans-serif;
+  }
+
+  .nav {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 100;
+    width: 252px;
+    min-height: 100vh;
+    padding: 30px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 38px;
+    background: var(--detail-sidebar);
+    border-right: 1px solid rgba(255,255,255,.08);
+  }
+
+  .nav .logo {
+    color: #fffefa;
+    font-family: Fraunces, Georgia, serif;
+    font-size: 24px;
+    font-weight: 600;
+  }
+
+  .nav .mark {
+    color: var(--brass-light);
+  }
+
+  .nav .links {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .nav .links a,
+  .nav .nav-cta {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 11px 13px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    color: var(--detail-sidebar-muted);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: .2s ease;
+  }
+
+  .nav .links a:hover,
+  .nav .nav-cta:hover {
+    color: #fffefa;
+    background: rgba(255,255,255,.08);
+    border-color: rgba(255,255,255,.1);
+  }
+
+  .nav .nav-cta {
+    margin-top: auto;
+    border-color: rgba(197,168,117,.45);
+    color: #e4c995;
+  }
+
+  .detail-main {
+    width: min(1440px, calc(100% - 252px));
+    max-width: none;
+    margin: 0 0 0 252px;
+    padding: 42px clamp(24px, 4vw, 64px) 80px;
+  }
+
+  .detail-breadcrumb {
+    margin-bottom: 26px;
+    color: var(--slate);
+    font-size: 12px;
+  }
+
+  .detail-breadcrumb a,
+  .detail-back-link {
+    color: var(--navy-800);
+    text-decoration: none;
+  }
+
+  .detail-breadcrumb a:hover,
+  .detail-back-link:hover {
+    color: var(--brass);
+  }
+
+  .detail-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(330px, .85fr);
+    align-items: start;
+    gap: clamp(26px, 3vw, 48px);
+  }
+
+  .detail-image-wrap {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--paper-dim);
+    box-shadow: 0 12px 34px rgba(36,53,43,.08);
+  }
+
+  .detail-image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1.35 / 1;
+    object-fit: cover;
+  }
+
+  .detail-image-placeholder {
+    min-height: 340px;
+    display: grid;
+    place-items: center;
+    color: var(--slate);
+    background: var(--paper-dim);
+  }
+
+  .detail-description-section {
+    margin-top: 26px;
+    padding: 25px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .detail-section-heading {
+    margin: 0 0 12px;
+    color: var(--navy-950);
+    font: 500 27px/1.2 Fraunces, Georgia, serif;
+  }
+
+  .detail-description {
+    color: var(--slate);
+    font-size: 14px;
+    line-height: 1.85;
+  }
+
+  .detail-content {
+    position: sticky;
+    top: 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 17px;
+    padding: 27px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--white);
+    box-shadow: 0 10px 32px rgba(36,53,43,.055);
+  }
+
+  .detail-eyebrow {
+    color: var(--brass);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+  }
+
+  .detail-title {
+    margin: 0;
+    color: var(--navy-950);
+    font: 500 clamp(30px, 3vw, 42px)/1.12 Fraunces, Georgia, serif;
+    letter-spacing: -.025em;
+  }
+
+  .detail-location {
+    color: var(--slate);
+    font-size: 13px;
+  }
+
+  .detail-price-label {
+    color: var(--slate);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+
+  .detail-price {
+    color: var(--navy-950);
+    font: 600 clamp(27px, 3vw, 36px)/1.2 Fraunces, Georgia, serif;
+  }
+
+  .availability-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    color: var(--emerald);
+    background: #f5f7f1;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .08em;
+  }
+
+  .detail-specifications {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .detail-specifications > * {
+    min-width: 0;
+    padding: 15px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--paper);
+  }
+
+  .detail-actions {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .detail-actions .btn,
+  .detail-actions button,
+  .site-visit-form button {
+    min-height: 48px;
+    border-radius: 7px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .2s ease;
+  }
+
+  .continue-button {
+    border: 1px solid var(--navy-900);
+    background: var(--navy-900);
+    color: #fffefa;
+  }
+
+  .continue-button:hover {
+    background: var(--navy-800);
+    transform: translateY(-1px);
+  }
+
+  .shortlist-toggle {
+    border: 1px solid var(--brass);
+    background: transparent;
+    color: var(--brass);
+  }
+
+  .shortlist-toggle:hover {
+    background: rgba(173,137,80,.09);
+  }
+
+  .site-visit-panel {
+    margin-top: 20px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+  }
+
+  .site-visit-panel h2,
+  .site-visit-panel h3 {
+    color: var(--navy-950);
+    font-family: Fraunces, Georgia, serif;
+  }
+
+  .site-visit-form {
+    display: grid;
+    gap: 12px;
+  }
+
+  .site-visit-form input,
+  .site-visit-form textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 11px 13px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--white);
+    color: var(--ink);
+    font: 13px Inter, sans-serif;
+  }
+
+  .site-visit-form button {
+    border: 1px solid var(--navy-900);
+    background: var(--navy-900);
+    color: white;
+  }
+
+  .site-visit-form button:hover {
+    background: var(--navy-800);
+  }
+
+  .detail-state {
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--white);
+    color: var(--slate);
+  }
+
+  @media (max-width: 1000px) {
+    .detail-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .detail-content {
+      position: static;
+    }
+  }
+
+  @media (max-width: 700px) {
+    .nav {
+      position: sticky;
+      inset: 0 0 auto;
+      width: 100%;
+      min-height: auto;
+      padding: 13px 17px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .nav .logo {
+      font-size: 21px;
+    }
+
+    .nav .links {
+      flex-direction: row;
+      gap: 3px;
+    }
+
+    .nav .links a,
+    .nav .nav-cta {
+      min-height: 38px;
+      padding: 8px;
+      font-size: 11px;
+    }
+
+    .nav .nav-cta {
+      margin-top: 0;
+    }
+
+    .detail-main {
+      width: 100%;
+      margin: 0;
+      padding: 25px 17px 55px;
+    }
+
+    .detail-content {
+      padding: 21px;
+    }
+
+    .detail-image {
+      aspect-ratio: 1.15 / 1;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .nav .links a {
+      font-size: 10px;
+      padding: 7px 5px;
+    }
+
+    .nav .nav-cta {
+      font-size: 10px;
+    }
+  }
+
+
+    .property-gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .property-gallery-grid img {
+      width: 100%; height: 130px; object-fit: cover;
+      border-radius: 12px; border: 1px solid rgba(0,0,0,.08);
+    }
+    #propertyAmenities ul, #propertyNearby ul {
+      display: flex; flex-wrap: wrap; gap: 8px 22px; padding-left: 20px;
+    }
+</style>
+
 </head>
 
 <body>
@@ -491,6 +887,23 @@
           </section>
         </div>
 
+        <section id="additionalPropertyDetails" class="detail-description-section" hidden>
+          <h2 class="detail-section-heading">Property details</h2>
+          <div id="additionalPropertyDetailsGrid" class="detail-specifications"></div>
+          <div id="propertyAmenities" hidden>
+            <h3 class="detail-section-heading">Amenities</h3>
+            <ul id="propertyAmenitiesList"></ul>
+          </div>
+          <div id="propertyNearby" hidden>
+            <h3 class="detail-section-heading">Nearby landmarks</h3>
+            <ul id="propertyNearbyList"></ul>
+          </div>
+          <div id="propertyGallery" hidden>
+            <h3 class="detail-section-heading">More photos</h3>
+            <div id="propertyGalleryGrid" class="property-gallery-grid"></div>
+          </div>
+        </section>
+
         <div class="detail-content">
 
           <div id="propertyType" class="detail-eyebrow"></div>
@@ -535,7 +948,7 @@
               Checking shortlist...
             </button>
             <p id="shortlistToggleStatus" class="shortlist-status" role="status" aria-live="polite"></p>
-            <a id="shortlistToggleSignIn" href="/index.html#login" hidden>Sign in to save this property</a>
+            <a id="shortlistToggleSignIn" href="/buyer/login" hidden>Sign in to save this property</a>
 
             <a class="detail-back-link" href="/inventory">
               Back to all properties
@@ -558,7 +971,7 @@
             </form>
 
             <p id="siteVisitStatus" class="site-visit-status" role="status" aria-live="polite"></p>
-            <a id="siteVisitSignIn" href="/index.html#login" hidden>Sign in to request a visit</a>
+            <a id="siteVisitSignIn" href="/buyer/login" hidden>Sign in to request a visit</a>
           </section>
 
         </div>
@@ -632,9 +1045,9 @@
           shortlistToggleButton.disabled = false;
           shortlistToggleButton.textContent = 'Save to shortlist';
           shortlistToggleStatus.textContent = 'Sign in as a buyer to save this property.';
-          shortlistToggleSignIn.href = `/index.html?next=${encodeURIComponent(
-            window.location.pathname + window.location.search
-          )}#login`;
+          const returnUrl = window.location.pathname + window.location.search;
+          const authParams = new URLSearchParams({ next: returnUrl, property_id: String(propertyId) });
+          shortlistToggleSignIn.href = `/buyer/login?${authParams.toString()}`;
           shortlistToggleSignIn.hidden = false;
           return;
         }
@@ -686,9 +1099,9 @@
 
         if (response.status === 401) {
           shortlistToggleStatus.textContent = 'Sign in as a buyer to manage your shortlist.';
-          shortlistToggleSignIn.href = `/index.html?next=${encodeURIComponent(
-            window.location.pathname + window.location.search
-          )}#login`;
+          const returnUrl = window.location.pathname + window.location.search;
+          const authParams = new URLSearchParams({ next: returnUrl, property_id: String(propertyId) });
+          shortlistToggleSignIn.href = `/buyer/login?${authParams.toString()}`;
           shortlistToggleSignIn.hidden = false;
           return;
         }
@@ -871,6 +1284,78 @@
       propertySpecifications.hidden =
         propertySpecifications.childElementCount === 0;
 
+
+      // Additional listing details are rendered only when the API supplies them.
+      const detailGrid = document.getElementById('additionalPropertyDetailsGrid');
+      const additionalDetails = document.getElementById('additionalPropertyDetails');
+      const amenitySection = document.getElementById('propertyAmenities');
+      const amenityList = document.getElementById('propertyAmenitiesList');
+      const nearbySection = document.getElementById('propertyNearby');
+      const nearbyList = document.getElementById('propertyNearbyList');
+      const gallerySection = document.getElementById('propertyGallery');
+      const galleryGrid = document.getElementById('propertyGalleryGrid');
+
+      const detailFields = [
+        ['Bathrooms', property.bathrooms],
+        ['Balconies', property.balconies],
+        ['Carpet area', property.carpet_area_sqft ? `${Number(property.carpet_area_sqft).toLocaleString('en-IN')} sq.ft.` : null],
+        ['Furnishing', property.furnishing_status],
+        ['Floor', property.floor_number !== null && property.floor_number !== undefined
+          ? `${property.floor_number}${property.total_floors ? ` of ${property.total_floors}` : ''}` : null],
+        ['Facing', property.facing],
+        ['Parking spaces', property.parking_spaces],
+        ['Locality', property.locality],
+        ['Project', property.project_name],
+        ['Developer', property.developer_name],
+        ['Construction', property.construction_status],
+        ['Possession', property.possession_status],
+        ['Possession date', property.possession_date]
+      ];
+      detailGrid.replaceChildren();
+      for (const [label, value] of detailFields) {
+        if (value === null || value === undefined || value === '') continue;
+        const item = document.createElement('div');
+        item.className = 'specification-item';
+        const heading = document.createElement('span');
+        heading.textContent = label;
+        const content = document.createElement('strong');
+        content.textContent = String(value);
+        item.append(heading, content);
+        detailGrid.append(item);
+      }
+      additionalDetails.hidden = detailGrid.childElementCount === 0;
+
+      function renderTextList(section, list, values) {
+        list.replaceChildren();
+        if (!Array.isArray(values)) { section.hidden = true; return; }
+        for (const value of values) {
+          if (typeof value !== 'string' || !value.trim()) continue;
+          const li = document.createElement('li');
+          li.textContent = value.trim();
+          list.append(li);
+        }
+        section.hidden = list.childElementCount === 0;
+      }
+      renderTextList(amenitySection, amenityList, property.amenities);
+      renderTextList(nearbySection, nearbyList, property.nearby_landmarks);
+
+      galleryGrid.replaceChildren();
+      const galleryUrls = Array.isArray(property.gallery_images)
+        ? property.gallery_images : [];
+      for (const rawUrl of galleryUrls) {
+        if (typeof rawUrl !== 'string') continue;
+        try {
+          const parsed = new URL(rawUrl, window.location.origin);
+          if (!['http:', 'https:'].includes(parsed.protocol)) continue;
+          const img = document.createElement('img');
+          img.loading = 'lazy';
+          img.alt = `${property.title} property photo`;
+          img.src = parsed.href;
+          galleryGrid.append(img);
+        } catch (_) { /* Ignore invalid image URLs. */ }
+      }
+      gallerySection.hidden = galleryGrid.childElementCount === 0;
+
       // Description
 
       if (
@@ -897,7 +1382,7 @@
           property_id: String(property.id)
         });
 
-        window.location.assign(`/buyer?${params.toString()}`);
+        window.location.assign(`/buyer/dashboard?${params.toString()}`);
       }, { once: true });
 
       loadingState.hidden = true;
@@ -966,6 +1451,9 @@
 
         if (response.status === 401) {
           siteVisitStatus.textContent = 'Sign in as a buyer before requesting a site visit.';
+          const returnUrl = window.location.pathname + window.location.search;
+          const authParams = new URLSearchParams({ next: returnUrl, property_id: String(propertyId) });
+          siteVisitSignIn.href = `/buyer/login?${authParams.toString()}`;
           siteVisitSignIn.hidden = false;
           return;
         }
