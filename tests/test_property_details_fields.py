@@ -1,4 +1,4 @@
-from app.buyer import PropertyListingData
+from backend.app.buyer import PropertyListingData
 
 
 def test_property_listing_schema_exposes_optional_details():
