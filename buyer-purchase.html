@@ -723,6 +723,41 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
     });
   }
 
+  async function completeNegotiatedBooking(transactionId) {
+    const transaction = await api(`/api/transactions/${transactionId}`);
+    const transactionStatus = String(transaction.status || '').toLowerCase();
+    if (!['terms_agreed', 'booking_pending'].includes(transactionStatus)) {
+      throw new Error('The developer has not accepted your offer yet, or this transaction is not ready for booking. No payment was initiated.');
+    }
+
+    $('statusMessage').textContent = 'Offer accepted. Securing inventory.';
+    const hold = purchaseState.holdId
+      ? {id: purchaseState.holdId}
+      : await post(`/api/transactions/${transactionId}/hold`);
+    if (!hold.id) throw new Error('Inventory hold was not confirmed.');
+    savePurchaseState({holdId: hold.id, holdStatus: hold.status || 'active'});
+
+    const booking = purchaseState.bookingId
+      ? {id: purchaseState.bookingId}
+      : await post(`/api/transactions/${transactionId}/booking`, {
+          inventory_hold_id: hold.id
+        });
+    if (!booking.id) throw new Error('Booking reference was not returned.');
+    savePurchaseState({bookingId: booking.id, bookingStatus: booking.status || 'awaiting_payment'});
+
+    const result = await startPayment(booking);
+    if (result?.payment_status === 'captured' &&
+        result?.booking_status === 'confirmation_pending') {
+      savePurchaseState({paymentStatus: 'captured', bookingStatus: 'confirmation_pending'});
+      return;
+    }
+
+    savePurchaseState({completed: true});
+    $('statusMessage').textContent =
+      `Payment verification completed for negotiated booking ${booking.id}. Check My Journey for the latest booking status.`;
+    $('continuePurchase').textContent = 'Payment submitted';
+  }
+
   async function completeDirectBooking(transactionId) {
     await waitForDeveloperDecision(transactionId);
 
@@ -768,6 +803,19 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
   $('continuePurchase').addEventListener('click', async () => {
     if (purchaseState.completed) {
       $('statusMessage').textContent = 'This purchase is already marked complete.';
+      return;
+    }
+
+    if (purchaseState.transactionId && purchaseState.transactionType === 'negotiation') {
+      const button = $('continuePurchase');
+      button.disabled = true;
+      try {
+        await completeNegotiatedBooking(purchaseState.transactionId);
+      } catch (error) {
+        $('statusMessage').textContent = error.message || 'Could not continue negotiated booking.';
+        button.disabled = false;
+        button.textContent = 'Check offer / continue booking';
+      }
       return;
     }
 
@@ -853,24 +901,47 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
 
 
   async function resumePurchase() {
-    if (
-      !purchaseState.transactionId ||
-      purchaseState.transactionType !== 'direct_booking' ||
-      purchaseState.completed
-    ) return;
+    if (!purchaseState.transactionId || purchaseState.completed) return;
 
     const button = $('continuePurchase');
-    button.disabled = true;
-    button.textContent = 'Resuming purchase?';
 
+    if (purchaseState.transactionType === 'negotiation') {
+      try {
+        const transaction = await api(`/api/transactions/${purchaseState.transactionId}`);
+        const status = String(transaction.status || '').toLowerCase();
+
+        if (status === 'terms_agreed') {
+          $('statusMessage').textContent =
+            'Your offer is accepted. Continue to secure inventory and create your booking.';
+          button.textContent = 'Continue to booking and payment';
+        } else if (['rejected', 'cancelled', 'expired'].includes(status)) {
+          $('statusMessage').textContent =
+            `Negotiation is ${status}. No booking or payment was created.`;
+          button.textContent = 'View negotiation status';
+        } else {
+          $('statusMessage').textContent =
+            'Your offer is awaiting the developer response. No booking or payment has been initiated.';
+          button.textContent = 'Check offer status';
+        }
+      } catch (error) {
+        $('statusMessage').textContent = error.message || 'Could not retrieve saved negotiation.';
+        button.textContent = 'Retry negotiation status';
+      }
+      button.disabled = false;
+      return;
+    }
+
+    if (purchaseState.transactionType !== 'direct_booking') return;
+
+    button.disabled = true;
+    button.textContent = 'Resuming purchase';
     try {
       $('statusMessage').textContent =
-        `Recovering purchase ${purchaseState.transactionId}?`;
-
+        `Recovering purchase ${purchaseState.transactionId}.`;
       await completeDirectBooking(purchaseState.transactionId);
     } catch (error) {
       $('statusMessage').textContent =
-        `${error.message || 'Could not resume purchase.'} Your saved purchase reference is ${purchaseState.transactionId}. Refresh to retry after resolving the issue.`;
+        `${error.message || 'Could not resume purchase.'} Reference: ${purchaseState.transactionId}.`;
       button.textContent = 'Retry saved purchase';
       button.disabled = false;
       button.onclick = async () => {
