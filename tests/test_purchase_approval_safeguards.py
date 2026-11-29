@@ -1,4 +1,6 @@
 
+from decimal import Decimal
+
 import pytest
 from fastapi import HTTPException
 from starlette.requests import Request
@@ -9,6 +11,8 @@ from backend.app.database import SessionLocal
 from backend.app.models import (
     DeveloperOrganization,
     DeveloperOrganizationMembership,
+    Booking,
+    PaymentAttempt,
     InventoryHold,
     PropertyInventoryItem,
     PropertyListing,
@@ -21,6 +25,8 @@ from backend.app.transaction_service import (
     decide_direct_booking,
 )
 from backend.app.inventory_hold_service import create_inventory_hold
+from backend.app.booking_service import create_booking, confirm_booking_after_capture
+from backend.app.payment_service import create_payment_attempt, record_verified_capture
 
 
 def setup_purchase(db, transaction_type="direct_booking"):
@@ -381,5 +387,91 @@ def test_admin_passes_recovery_authorization_gate(client, monkeypatch):
 
         # Admin passes the role check; the missing payment is then correctly 404.
         assert exc.value.status_code == 404
+    finally:
+        db.close()
+
+
+def test_complete_approved_purchase_journey_requires_verified_capture(client):
+    db = SessionLocal()
+    try:
+        # 1. Buyer requests a direct booking.
+        buyer, admin, listing, inventory, transaction = setup_purchase(db)
+        assert transaction.status == "under_review"
+
+        # 2. The property's authorized developer approves it.
+        developer, organization, membership = create_developer_membership(
+            db, transaction, role="owner", status="active"
+        )
+        approved = decide_direct_booking(
+            db, transaction.id, developer, "approve"
+        )
+        db.commit()
+        assert approved.status == "terms_agreed"
+
+        # 3. Buyer acquires the inventory hold.
+        hold = create_inventory_hold(
+            db,
+            transaction_id=transaction.id,
+            buyer_account_id=buyer.id,
+        )
+        db.commit()
+        assert hold.status == "active"
+
+        # 4. Booking is created only after approval and hold.
+        booking = create_booking(
+            db,
+            transaction_id=transaction.id,
+            buyer_account_id=buyer.id,
+            inventory_hold_id=hold.id,
+        )
+        db.commit()
+        assert booking.status == "awaiting_payment"
+        assert booking.agreed_amount == Decimal("125000.00")
+
+        # 5. Create payment attempt; an uncaptured payment cannot confirm.
+        payment = create_payment_attempt(
+            db,
+            booking_id=booking.id,
+            buyer_account_id=buyer.id,
+            provider="razorpay",
+            idempotency_key="approved-purchase-journey",
+        )
+        db.commit()
+        assert payment.status == "created"
+
+        with pytest.raises(ValueError, match="captured"):
+            confirm_booking_after_capture(
+                db,
+                booking_id=booking.id,
+                payment_attempt_id=payment.id,
+            )
+        db.rollback()
+
+        assert db.get(Booking, booking.id).status == "awaiting_payment"
+        assert db.get(PaymentAttempt, payment.id).status == "created"
+
+        # 6. Only an independently verified capture permits confirmation.
+        capture = record_verified_capture(
+            db,
+            payment.id,
+            provider_transaction_id="approved-journey-capture",
+            amount=Decimal("125000.00"),
+            currency="INR",
+            provider_payment_id="pay_approved_journey",
+        )
+        confirmed = confirm_booking_after_capture(
+            db,
+            booking_id=booking.id,
+            payment_attempt_id=payment.id,
+        )
+        db.commit()
+
+        assert capture.entry_type == "capture"
+        assert confirmed.status == "confirmed"
+        assert db.get(PaymentAttempt, payment.id).status == "captured"
+        assert db.get(InventoryHold, hold.id).status == "converted"
+        assert db.get(PropertyInventoryItem, inventory.id).availability_status == "reserved"
+        assert db.get(RealEstateTransaction, transaction.id).status == "booked"
+
     finally:
         db.close()
