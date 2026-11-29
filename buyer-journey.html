@@ -161,6 +161,14 @@ h2{font:500 clamp(23px,2.5vw,30px) Fraunces,serif;margin:6px 0 5px;color:#1b352e
 </section>
 
 <div class="section-head">
+<div><div class="section-kicker">Property enquiries</div><h2>Your enquiries</h2><p>Track enquiries you've made about properties.</p></div>
+</div>
+<section class="panel">
+<p class="status" id="enquiryStatus" role="status">Loading your enquiries...</p>
+<div class="list" id="enquiryList"></div>
+</section>
+
+<div class="section-head">
 <div><div class="section-kicker">Appointments</div><h2>Your site visits</h2><p>Follow each visit request and check its latest status.</p></div>
 <a class="btn primary" href="/inventory">Find a property to visit ?</a>
 </div>
@@ -270,6 +278,35 @@ h2{font:500 clamp(23px,2.5vw,30px) Fraunces,serif;margin:6px 0 5px;color:#1b352e
      handoverNode.textContent='Status temporarily unavailable';
    }
  };
+
+ const loadBuyerEnquiries=async()=>{
+   const status=document.getElementById('enquiryStatus');
+   const list=document.getElementById('enquiryList');
+   if(!status||!list)return;
+   try{
+     const rows=await get('/api/buyer/enquiries/mine');
+     status.textContent=rows.length?rows.length+' enquiries':'No property enquiries linked to your account yet.';
+     list.innerHTML=rows.map(e=>{
+       const p=e.property||{};
+       const loc=[p.city,p.state].filter(Boolean).join(', ');
+       const date=e.created_at?new Date(e.created_at).toLocaleDateString(undefined,{dateStyle:'medium'}):'Date unavailable';
+       return `<article class="item"><div class="item-body">
+         <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+           <span class="status-pill ${statusClass(e.status)}">${esc(String(e.status||'new').replaceAll('_',' '))}</span>
+           <span class="meta-chip">Enquiry #${esc(e.id)}</span>
+         </div>
+         <h3>${esc(p.title||('Property enquiry #'+e.id))}</h3>
+         ${loc?`<p>${esc(loc)}</p>`:''}
+         <div class="item-meta"><span class="meta-chip">${esc(date)}</span></div>
+       </div></article>`;
+     }).join('');
+     if(!rows.length)list.innerHTML='<div class="empty"><strong>No enquiries yet</strong>Enquiries linked to your account will appear here.</div>';
+   }catch(error){
+     status.textContent='Could not load your enquiries. Please refresh to try again.';
+     list.innerHTML='<div class="empty">Your enquiry history is temporarily unavailable.</div>';
+   }
+ };
+
  const loadVisits=async()=>{
    try{
      const rows=await get('/api/buyer/site-visits');
@@ -294,6 +331,7 @@ h2{font:500 clamp(23px,2.5vw,30px) Fraunces,serif;margin:6px 0 5px;color:#1b352e
    renderProgress();
  };
  await loadVisits();
+ await loadBuyerEnquiries();
  await loadPurchaseJourney();
  renderProgress();
 })();

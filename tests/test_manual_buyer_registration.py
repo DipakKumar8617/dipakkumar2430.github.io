@@ -1,7 +1,7 @@
 from sqlalchemy import select
 
 from backend.app.database import SessionLocal
-from backend.app.models import BuyerEnquiry, UserAccount
+from backend.app.models import BuyerEnquiry, PropertyListing, UserAccount
 
 
 def registration_payload(**overrides):
@@ -104,6 +104,25 @@ def test_manual_registration_rejects_invalid_email(client):
 
 
 def test_registration_links_matching_visitor_enquiry_without_signing_in(client):
+    with SessionLocal() as db:
+        listing = PropertyListing(
+            title="Enquiry Journey Test Property",
+            property_type="apartment",
+            city="Kolkata",
+            state="West Bengal",
+            price_inr=12500000,
+            bedrooms=3,
+            area_sqft=1420,
+            description="Registration enquiry integration test.",
+            image_url=None,
+            availability_status="available",
+            is_published=True,
+        )
+        db.add(listing)
+        db.commit()
+        db.refresh(listing)
+        listing_id = listing.id
+
     enquiry_response = client.post(
         "/api/buyer/enquiries",
         json={
@@ -112,6 +131,7 @@ def test_registration_links_matching_visitor_enquiry_without_signing_in(client):
             "phone": "+91 98765 43210",
             "city": "Kolkata",
             "state": "West Bengal",
+            "property_listing_id": listing_id,
         },
     )
     assert enquiry_response.status_code == 201
@@ -138,6 +158,30 @@ def test_registration_links_matching_visitor_enquiry_without_signing_in(client):
         assert enquiry is not None
         assert account is not None
         assert enquiry.account_id == account.id
+        assert enquiry.property_listing_id == listing_id
+
+    # Registration itself must not authenticate the buyer.
+    login = client.post(
+        "/api/auth/password/login",
+        json={
+            "identifier": "buyer.test@example.com",
+            "password": "TestPassword123!",
+        },
+    )
+    assert login.status_code == 200
+
+    history = client.get("/api/buyer/enquiries/mine")
+    assert history.status_code == 200
+    rows = history.json()
+    assert len(rows) == 1
+    assert rows[0]["property_listing_id"] == listing_id
+    assert rows[0]["status"] == "new"
+    assert rows[0]["property"]["title"] == "Enquiry Journey Test Property"
+
+
+def test_buyer_enquiry_history_requires_buyer_login(client):
+    response = client.get("/api/buyer/enquiries/mine")
+    assert response.status_code == 401
 
 
 def test_registration_does_not_link_enquiry_with_different_email(client):

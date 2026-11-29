@@ -51,6 +51,7 @@ class BuyerEnquiryInput(BaseModel):
     phone: str = Field(min_length=7, max_length=20)
     city: str = Field(min_length=2, max_length=100)
     state: str = Field(min_length=2, max_length=100)
+    property_listing_id: int | None = Field(default=None, ge=1)
 
 
 class PropertyListingData(BaseModel):
@@ -737,12 +738,23 @@ def create_buyer_enquiry(
             status_code=422,
             detail="Name, city, and state cannot be blank.",
         )
+    if payload.property_listing_id is not None:
+        listing = db.scalar(
+            select(PropertyListing).where(
+                PropertyListing.id == payload.property_listing_id,
+                PropertyListing.is_published.is_(True),
+                PropertyListing.availability_status == "available",
+            )
+        )
+        if listing is None:
+            raise HTTPException(status_code=404, detail="Available property not found.")
     enquiry = BuyerEnquiry(
         full_name=full_name,
         email=email,
         phone=phone,
         city=city,
         state=state,
+        property_listing_id=payload.property_listing_id,
     )
     db.add(enquiry)
     db.commit()
@@ -1040,6 +1052,41 @@ def get_buyer_journey(
         })
 
     return result
+
+
+
+@router.get("/enquiries/mine")
+def get_my_buyer_enquiries(
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Return only enquiries linked to the authenticated buyer account."""
+    account, _provider, _subject = authenticated_account(request, db)
+    rows = db.execute(
+        select(BuyerEnquiry, PropertyListing)
+        .outerjoin(
+            PropertyListing,
+            PropertyListing.id == BuyerEnquiry.property_listing_id,
+        )
+        .where(BuyerEnquiry.account_id == account.id)
+        .order_by(BuyerEnquiry.created_at.desc(), BuyerEnquiry.id.desc())
+    ).all()
+
+    return [
+        {
+            "id": enquiry.id,
+            "status": enquiry.status,
+            "created_at": enquiry.created_at,
+            "property_listing_id": enquiry.property_listing_id,
+            "property": {
+                "id": listing.id,
+                "title": listing.title,
+                "city": listing.city,
+                "state": listing.state,
+            } if listing else None,
+        }
+        for enquiry, listing in rows
+    ]
 
 @router.get("/profile")
 def get_buyer_profile(

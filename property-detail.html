@@ -956,6 +956,32 @@
 
           </div>
 
+          <section class="site-visit-panel" aria-labelledby="propertyEnquiryHeading">
+            <h2 id="propertyEnquiryHeading">Enquire about this property</h2>
+            <p>Share your details and the property team can follow up with you.</p>
+
+            <form id="propertyEnquiryForm" class="site-visit-form">
+              <label for="enquiryFullName">Full name</label>
+              <input id="enquiryFullName" name="full_name" type="text" minlength="2" maxlength="150" autocomplete="name" required>
+
+              <label for="enquiryEmail">Email address</label>
+              <input id="enquiryEmail" name="email" type="email" maxlength="254" autocomplete="email" required>
+
+              <label for="enquiryPhone">Phone number</label>
+              <input id="enquiryPhone" name="phone" type="tel" minlength="7" maxlength="20" autocomplete="tel" required>
+
+              <label for="enquiryCity">City</label>
+              <input id="enquiryCity" name="city" type="text" minlength="2" maxlength="100" required>
+
+              <label for="enquiryState">State</label>
+              <input id="enquiryState" name="state" type="text" minlength="2" maxlength="100" required>
+
+              <button id="propertyEnquirySubmit" type="submit">Submit property enquiry</button>
+            </form>
+
+            <p id="propertyEnquiryStatus" class="site-visit-status" role="status" aria-live="polite"></p>
+          </section>
+
           <section class="site-visit-panel" aria-labelledby="siteVisitHeading">
             <h2 id="siteVisitHeading">Request a site visit</h2>
             <p>Choose a preferred date and time. This submits a request; the appointment is not confirmed until the relevant team responds.</p>
@@ -1389,6 +1415,65 @@
       errorState.hidden = true;
       propertyDetails.hidden = false;
     }
+
+    // --------------------------------------------------
+    // PROPERTY-SPECIFIC BUYER ENQUIRY
+    // --------------------------------------------------
+
+    const propertyEnquiryForm = document.getElementById('propertyEnquiryForm');
+    const propertyEnquirySubmit = document.getElementById('propertyEnquirySubmit');
+    const propertyEnquiryStatus = document.getElementById('propertyEnquiryStatus');
+
+    propertyEnquiryForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      const propertyId = getPropertyId();
+      if (!propertyId) {
+        propertyEnquiryStatus.textContent = 'This property could not be identified. Refresh and try again.';
+        return;
+      }
+
+      const formData = new FormData(propertyEnquiryForm);
+      const payload = {
+        full_name: String(formData.get('full_name') || '').trim(),
+        email: String(formData.get('email') || '').trim(),
+        phone: String(formData.get('phone') || '').trim(),
+        city: String(formData.get('city') || '').trim(),
+        state: String(formData.get('state') || '').trim(),
+        property_listing_id: propertyId
+      };
+
+      propertyEnquirySubmit.disabled = true;
+      propertyEnquiryStatus.textContent = 'Submitting your enquiry...';
+
+      try {
+        const response = await fetch('/api/buyer/enquiries', {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json().catch(() => null);
+
+        if (!response.ok) {
+          const detail = typeof result?.detail === 'string' ? result.detail : null;
+          throw new Error(detail || 'Your enquiry could not be submitted. Please try again.');
+        }
+
+        propertyEnquiryStatus.textContent =
+          'Your property enquiry has been submitted. Register using this browser and the same email to link it to your Buyer Journey.';
+        propertyEnquiryForm.reset();
+
+      } catch (error) {
+        propertyEnquiryStatus.textContent =
+          error.message || 'The enquiry service is temporarily unavailable.';
+      } finally {
+        propertyEnquirySubmit.disabled = false;
+      }
+    });
 
     // --------------------------------------------------
     // BUYER SITE VISIT REQUEST

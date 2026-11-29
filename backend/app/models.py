@@ -83,6 +83,11 @@ class BuyerEnquiry(Base):
         nullable=True,
         index=True,
     )
+    property_listing_id: Mapped[int | None] = mapped_column(
+        ForeignKey("property_listings.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     full_name: Mapped[str] = mapped_column(String(150), nullable=False)
     email: Mapped[str] = mapped_column(String(254), nullable=False, index=True)
     phone: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
