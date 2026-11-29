@@ -185,6 +185,13 @@ h2{font:500 clamp(23px,2.5vw,30px) Fraunces,serif;margin:6px 0 5px;color:#1b352e
 <article class="future"><div class="future-icon">?</div><strong>Documents &amp; payments</strong><p>Keep track of paperwork and payment milestones when they become available.</p><span id="paymentJourneyStatus">No payment initiated</span></article>
 <article class="future"><div class="future-icon">?</div><strong>Handover &amp; move-in</strong><p>The final step: follow handover updates and prepare for your new home.</p><span id="handoverJourneyStatus">Awaiting confirmed booking</span></article>
 </section>
+<div class="section-head">
+<div><div class="section-kicker">Purchase activity</div><h2>Your purchase history</h2><p>Track every purchase request, booking and payment recorded in your account.</p></div>
+</div>
+<section class="panel">
+<p class="status" id="purchaseHistoryStatus" role="status">Loading purchase activity...</p>
+<div class="list" id="purchaseHistoryList"></div>
+</section>
 <div class="footer-note">Your journey reflects the information currently available in your RealIQ account. Booking, payment and handover milestones will appear here when those records are available.</div>
 </main>
 </div>
@@ -244,40 +251,74 @@ h2{font:500 clamp(23px,2.5vw,30px) Fraunces,serif;margin:6px 0 5px;color:#1b352e
    }).join('');
    if(!savedRows.length)shortList.innerHTML='<div class="empty"><strong>Your shortlist starts here</strong>Save properties you like from live inventory and they will appear in this space.<div class="actions" style="justify-content:center"><a class="btn primary" href="/inventory">Explore live inventory</a></div></div>';
  }catch(e){shortStatus.textContent='Could not load your saved properties. Please refresh to try again.';shortList.innerHTML='<div class="empty">Your saved properties could not be loaded right now.</div>'}
+  const loadPurchaseJourney=async()=>{
+    const bookingNode=document.getElementById('bookingJourneyStatus');
+    const paymentNode=document.getElementById('paymentJourneyStatus');
+    const handoverNode=document.getElementById('handoverJourneyStatus');
+    const historyStatus=document.getElementById('purchaseHistoryStatus');
+    const historyList=document.getElementById('purchaseHistoryList');
 
- const loadPurchaseJourney=async()=>{
-   const bookingNode=document.getElementById('bookingJourneyStatus');
-   const paymentNode=document.getElementById('paymentJourneyStatus');
-   const handoverNode=document.getElementById('handoverJourneyStatus');
-   if(!bookingNode||!paymentNode||!handoverNode)return;
-   try{
-     const rows=await get('/api/buyer/journey');
-     const bookings=rows.filter(x=>x.booking);
-     const payments=rows.filter(x=>x.payment);
-     const latest=rows[0];
-     const booking=bookings[0]?.booking;
-     const payment=payments[0]?.payment;
-     bookingNode.textContent=booking
-       ? 'Booking #'+booking.id+' · '+booking.status.replaceAll('_',' ')
-       : latest
-         ? 'Purchase request · '+latest.transaction_status.replaceAll('_',' ')
-         : 'No purchase request yet';
-     paymentNode.textContent=payment
-       ? payment.status==='captured'
-         ? 'Payment verified · '+payment.currency+' '+Number(payment.amount).toLocaleString('en-IN')
-         : 'Payment '+payment.status.replaceAll('_',' ')+' · '+payment.currency+' '+Number(payment.amount).toLocaleString('en-IN')
-       : booking
-         ? 'Awaiting payment'
-         : 'No payment initiated';
-     handoverNode.textContent=bookings.some(x=>x.booking.status==='confirmed')
-       ? 'Booking confirmed · Handover updates pending'
-       : 'Awaiting confirmed booking';
-   }catch(error){
-     bookingNode.textContent='Unable to load booking status';
-     paymentNode.textContent='Unable to load payment status';
-     handoverNode.textContent='Status temporarily unavailable';
-   }
- };
+    try{
+      const rows=await get('/api/buyer/journey');
+      const journeys=Array.isArray(rows)?rows:[];
+      const latest=journeys[0];
+      const bookings=journeys.filter(x=>x.booking).map(x=>x.booking);
+      const booking=latest?.booking||bookings[0];
+      const payment=latest?.payment||journeys.find(x=>x.payment)?.payment;
+
+      if(bookingNode) bookingNode.textContent=booking
+        ? 'Booking #'+booking.id+' ? '+String(booking.status||'pending').replaceAll('_',' ')
+        : latest
+          ? 'Purchase request ? '+String(latest.transaction_status||'pending').replaceAll('_',' ')
+          : 'No purchase request yet';
+
+      if(paymentNode) paymentNode.textContent=payment
+        ? payment.status==='captured'
+          ? 'Payment verified ? '+payment.currency+' '+Number(payment.amount).toLocaleString('en-IN')
+          : 'Payment '+String(payment.status||'pending').replaceAll('_',' ')+' ? '+payment.currency+' '+Number(payment.amount).toLocaleString('en-IN')
+        : booking ? 'Awaiting payment' : 'No payment initiated';
+
+      if(handoverNode) handoverNode.textContent=bookings.some(x=>x.status==='confirmed')
+        ? 'Booking confirmed ? Handover updates pending'
+        : 'Awaiting confirmed booking';
+
+      if(historyStatus&&historyList){
+        historyStatus.textContent=journeys.length
+          ? journeys.length+' purchase request(s) recorded'
+          : 'No purchase activity yet.';
+        historyList.innerHTML=journeys.map((item,index)=>{
+          const transactionStatus=String(item.transaction_status||'pending').replaceAll('_',' ');
+          const bookingRecord=item.booking||null;
+          const paymentRecord=item.payment||null;
+          const bookingText=bookingRecord
+            ? 'Booking #'+esc(bookingRecord.id)+' ? '+esc(String(bookingRecord.status||'pending').replaceAll('_',' '))
+            : 'No booking created';
+          const paymentText=paymentRecord
+            ? 'Payment ? '+esc(String(paymentRecord.status||'pending').replaceAll('_',' '))+
+              (paymentRecord.amount!=null?' ? '+esc(paymentRecord.currency||'INR')+' '+esc(Number(paymentRecord.amount).toLocaleString('en-IN')):'')
+            : 'No payment record';
+          const warning=paymentRecord?.status==='captured'&&bookingRecord?.status!=='confirmed'
+            ? '<p class="status">Payment captured. Booking confirmation is still pending verification.</p>'
+            : '';
+          return `<article class="item"><div class="item-body">
+            <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+              <span class="status-pill ${statusClass(transactionStatus)}">${esc(transactionStatus)}</span>
+              <span class="meta-chip">Purchase request ${index+1}</span>
+            </div>
+            <p>${esc(bookingText)}</p><p>${paymentText}</p>${warning}
+          </div></article>`;
+        }).join('');
+        if(!journeys.length) historyList.innerHTML='<div class="empty"><strong>No purchase requests yet</strong>Verified purchase activity will appear here.</div>';
+      }
+    }catch(error){
+      if(bookingNode)bookingNode.textContent='Unable to load booking status';
+      if(paymentNode)paymentNode.textContent='Unable to load payment status';
+      if(handoverNode)handoverNode.textContent='Status temporarily unavailable';
+      if(historyStatus)historyStatus.textContent='Purchase activity is temporarily unavailable.';
+      if(historyList)historyList.innerHTML='<div class="empty">Please refresh to load your purchase history.</div>';
+    }
+  };
+
 
  const loadBuyerEnquiries=async()=>{
    const status=document.getElementById('enquiryStatus');
