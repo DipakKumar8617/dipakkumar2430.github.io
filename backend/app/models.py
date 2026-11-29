@@ -1126,9 +1126,9 @@ class RealEstateTransaction(Base):
         nullable=False,
     )
 
-    inventory_item_id: Mapped[int] = mapped_column(
+    inventory_item_id: Mapped[int | None] = mapped_column(
         Integer,
-        nullable=False,
+        nullable=True,
     )
 
     developer_organization_id: Mapped[int | None] = mapped_column(

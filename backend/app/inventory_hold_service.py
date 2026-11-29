@@ -43,6 +43,11 @@ def create_inventory_hold(
     if transaction.buyer_account_id != buyer_account_id:
         raise PermissionError("Only the transaction buyer can hold this inventory.")
 
+    if transaction.inventory_item_id is None:
+        raise ValueError(
+            "Confirmed available inventory is required before an inventory hold."
+        )
+
     inventory = db.scalar(
         select(PropertyInventoryItem)
         .where(PropertyInventoryItem.id == transaction.inventory_item_id)

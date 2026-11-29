@@ -37,8 +37,12 @@ router = APIRouter(prefix="/api/transactions", tags=["Transactions"])
 
 class TransactionCreate(BaseModel):
     property_listing_id: int
-    inventory_item_id: int
+    inventory_item_id: int | None = None
     transaction_type: str
+
+
+class InventoryAssignment(BaseModel):
+    inventory_item_id: int
 
 
 class TransactionStatusUpdate(BaseModel):
@@ -312,6 +316,60 @@ def withdraw_offer_endpoint(
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(status_code=409, detail="Offer withdrawal conflicts with current records.") from exc
+
+
+@router.post("/{transaction_id}/inventory")
+def assign_transaction_inventory(
+    transaction_id: int,
+    payload: InventoryAssignment,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    from .models import PropertyInventoryItem, RealEstateTransaction
+
+    account = resolve_session_account(request, db)
+    if account is None or getattr(account, "role", None) != "buyer":
+        raise HTTPException(status_code=403, detail="Buyer access required.")
+
+    transaction = (
+        db.query(RealEstateTransaction)
+        .filter(RealEstateTransaction.id == transaction_id)
+        .with_for_update()
+        .first()
+    )
+    if transaction is None:
+        raise HTTPException(status_code=404, detail="Transaction not found.")
+    if transaction.buyer_account_id != account.id:
+        raise HTTPException(status_code=403, detail="Transaction belongs to another buyer.")
+    if transaction.status != "terms_agreed":
+        raise HTTPException(
+            status_code=409,
+            detail="Developer-accepted negotiation terms are required before assigning inventory.",
+        )
+
+    inventory = (
+        db.query(PropertyInventoryItem)
+        .filter(
+            PropertyInventoryItem.id == payload.inventory_item_id,
+            PropertyInventoryItem.property_listing_id == transaction.property_listing_id,
+            PropertyInventoryItem.availability_status == "available",
+        )
+        .with_for_update()
+        .first()
+    )
+    if inventory is None:
+        raise HTTPException(
+            status_code=409,
+            detail="That unit is unavailable or does not belong to this property.",
+        )
+
+    transaction.inventory_item_id = inventory.id
+    db.commit()
+    return {
+        "transaction_id": transaction.id,
+        "inventory_item_id": inventory.id,
+        "status": transaction.status,
+    }
 
 
 @router.post("/{transaction_id}/hold", status_code=201)

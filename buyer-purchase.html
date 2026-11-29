@@ -452,14 +452,26 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
       : 'The developer has not published a usable unit price yet. A final direct-purchase quote can be requested when pricing is confirmed.');
   }
 
+  function updateContinueAvailability() {
+    const type = document.querySelector('input[name="transactionType"]:checked')?.value;
+    const canProceed = Boolean(property) &&
+      (type === 'negotiation' || Boolean(selectedUnitId));
+    $('continuePurchase').disabled = !canProceed;
+    $('continuePurchase').textContent = canProceed
+      ? (type === 'negotiation' && !selectedUnitId
+          ? 'Submit negotiation offer'
+          : 'Continue with selected option')
+      : 'Awaiting available inventory';
+  }
+
   function renderUnits() {
     if (!units.length) {
+      selectedUnitId = null;
       $('unitList').innerHTML = `<div class="empty-state">
         <strong>Inventory availability is being confirmed</strong>
-        <p>This demo property does not currently have an available purchasable unit. You can still review the property and prepare a negotiation proposal. A transaction will only be created after the developer confirms an actual available unit.</p>
+        <p>You can still submit a negotiation proposal for this property. A confirmed available unit will be required before a booking, inventory hold, or payment can proceed.</p>
       </div>`;
-      $('continuePurchase').disabled = true;
-      $('continuePurchase').textContent = 'Awaiting available inventory';
+      updateContinueAvailability();
       return;
     }
 
@@ -476,13 +488,17 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
       </label>`;
     }).join('');
     selectedUnitId = units[0].id;
-    $('continuePurchase').disabled = false;
-    $('continuePurchase').textContent = 'Continue with selected option';
+    updateContinueAvailability();
     $('unitList').querySelectorAll('input').forEach(input => input.addEventListener('change', () => {
       selectedUnitId = Number(input.value);
       renderPricing();
+      updateContinueAvailability();
     }));
   }
+
+  document.querySelectorAll('input[name="transactionType"]').forEach(input => {
+    input.addEventListener('change', updateContinueAvailability);
+  });
 
   function updateOfferSummary() {
     const amount = Number($('offerAmount').value);
@@ -745,6 +761,20 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
   }
 
   async function completeNegotiatedBooking(transactionId) {
+  if (purchaseState.inventoryItemId == null) {
+    if (!selectedUnitId) {
+      $('statusMessage').textContent =
+        'Select an available unit before continuing to the booking hold.';
+      return;
+    }
+    const assigned = await post(
+      `/api/transactions/${transactionId}/inventory`,
+      { inventory_item_id: Number(selectedUnitId) }
+    );
+    purchaseState.inventoryItemId = Number(assigned.inventory_item_id);
+  }
+
+
     const transaction = await api(`/api/transactions/${transactionId}`);
     const transactionStatus = String(transaction.status || '').toLowerCase();
     if (!['terms_agreed', 'booking_pending'].includes(transactionStatus)) {
@@ -1083,14 +1113,15 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
       return;
     }
 
-    if (!property || !selectedUnitId) {
+    const type =
+      document.querySelector('input[name="transactionType"]:checked')?.value;
+
+    if (!property || (type !== 'negotiation' && !selectedUnitId)) {
       $('statusMessage').textContent =
-        'A real available unit must be confirmed before proceeding.';
+        'A real available unit must be confirmed before direct booking.';
       return;
     }
 
-    const type =
-      document.querySelector('input[name="transactionType"]:checked')?.value;
     const amount = Number($('offerAmount').value);
 
     if (type === 'negotiation' && (!amount || amount <= 0)) {
@@ -1104,11 +1135,13 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
     $('statusMessage').textContent = 'Preparing your property transaction?';
 
     try {
-      const result = await post('/api/transactions', {
+      const transactionPayload = {
         property_listing_id: propertyId,
-        inventory_item_id: selectedUnitId,
         transaction_type: type
-      });
+      };
+      if (selectedUnitId) transactionPayload.inventory_item_id = selectedUnitId;
+
+      const result = await post('/api/transactions', transactionPayload);
 
       const transactionId = result.id ?? result.transaction_id;
       if (!transactionId) {
@@ -1118,7 +1151,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
       savePurchaseState({
         transactionId,
         transactionType: type,
-        inventoryItemId: selectedUnitId,
+        inventoryItemId: selectedUnitId || null,
         transactionStatus: result.status || (type === 'direct_booking' ? 'under_review' : 'initiated')
       });
 

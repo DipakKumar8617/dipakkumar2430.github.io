@@ -112,7 +112,7 @@ def create_transaction(
     account: UserAccount,
     *,
     property_listing_id: int,
-    inventory_item_id: int,
+    inventory_item_id: int | None = None,
     transaction_type: str,
 ) -> RealEstateTransaction:
     """Create a transaction and its initial event; caller owns the DB commit."""
@@ -131,19 +131,23 @@ def create_transaction(
     if listing is None or not listing.is_published:
         raise ValueError("Property listing is unavailable.")
 
-    inventory_item = db.scalar(
-        select(PropertyInventoryItem)
-        .where(
-            PropertyInventoryItem.id == inventory_item_id,
-            PropertyInventoryItem.property_listing_id == property_listing_id,
+    inventory_item = None
+    if inventory_item_id is not None:
+        inventory_item = db.scalar(
+            select(PropertyInventoryItem)
+            .where(
+                PropertyInventoryItem.id == inventory_item_id,
+                PropertyInventoryItem.property_listing_id == property_listing_id,
+            )
+            .with_for_update()
         )
-        .with_for_update()
-    )
-    if inventory_item is None:
-        raise ValueError("Inventory item does not belong to this listing.")
+        if inventory_item is None:
+            raise ValueError("Inventory item does not belong to this listing.")
 
-    if str(inventory_item.availability_status).casefold() != "available":
-        raise ValueError("Inventory item is not available.")
+        if str(inventory_item.availability_status).casefold() != "available":
+            raise ValueError("Inventory item is not available.")
+    elif transaction_type == "direct_booking":
+        raise ValueError("Confirmed available inventory is required for direct booking.")
 
     assignment = db.scalar(
         select(PropertyChannelPartnerAssignment).where(
@@ -156,7 +160,7 @@ def create_transaction(
     transaction = RealEstateTransaction(
         buyer_account_id=account.id,
         property_listing_id=property_listing_id,
-        inventory_item_id=inventory_item_id,
+        inventory_item_id=inventory_item.id if inventory_item else None,
         developer_organization_id=listing.developer_organization_id,
         channel_partner_assignment_id=assignment.id if assignment else None,
         channel_partner_account_id=(
