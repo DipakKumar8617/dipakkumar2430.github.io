@@ -4,10 +4,176 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f8f7f3"><title>Log in — RealIQ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/cinematic.css">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+<style id="realiq-login-registration-theme">
+.realiq-auth-page {
+  --login-ink: #242820;
+  --login-muted: #77796f;
+  --login-brass: #ad8950;
+  --login-paper: #f7f6f1;
+  --login-line: #e5e1d7;
+  background: var(--login-paper) !important;
+  color: var(--login-ink);
+  font-family: 'Inter', sans-serif !important;
+}
+.realiq-auth-page h1,
+.realiq-auth-page h2,
+.realiq-auth-page h3 {
+  font-family: 'Fraunces', serif !important;
+  font-weight: 500;
+}
+.realiq-auth-page .rq-auth-nav {
+  background: rgba(247,246,241,.96) !important;
+  border-bottom: 1px solid var(--login-line);
+  padding: 18px 5.5%;
+}
+.realiq-auth-page .rq-brand {
+  color: var(--login-ink) !important;
+  font-family: 'Fraunces', serif !important;
+  font-size: 25px;
+}
+.realiq-auth-page .rq-brand-mark {
+  color: var(--login-brass) !important;
+}
+.realiq-auth-page .rq-back-home {
+  color: var(--login-ink) !important;
+  font-size: 13px;
+}
+.realiq-auth-page .login-section {
+  min-height: calc(100vh - 75px);
+  padding: 64px 22px 90px;
+  background: var(--login-paper) !important;
+}
+.realiq-auth-page .login-grid {
+  display: block !important;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+}
+.realiq-auth-page .login-visual {
+  display: none !important;
+}
+.realiq-auth-page .login-form-wrap {
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+}
+.realiq-auth-page .login-form {
+  width: 100%;
+  padding: 42px 44px !important;
+  background: #fffefa !important;
+  border: 1px solid var(--login-line) !important;
+  border-radius: 5px !important;
+  box-shadow: 0 18px 55px rgba(45,42,32,.07) !important;
+}
+.realiq-auth-page .login-form .eyebrow {
+  color: var(--login-brass) !important;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+.realiq-auth-page .login-form h2 {
+  color: var(--login-ink) !important;
+  font-size: clamp(32px, 5vw, 43px);
+  line-height: 1.15;
+  margin: 10px 0 12px;
+}
+.realiq-auth-page .login-form p {
+  color: var(--login-muted) !important;
+  line-height: 1.7;
+}
+.realiq-auth-page .login-form .field label {
+  color: #55584f !important;
+  font-size: 12px;
+  font-weight: 600;
+}
+.realiq-auth-page .login-form .field input {
+  min-height: 49px;
+  background: #fff !important;
+  border: 1px solid var(--login-line) !important;
+  border-radius: 3px !important;
+  color: var(--login-ink) !important;
+  font-family: 'Inter', sans-serif !important;
+}
+.realiq-auth-page .login-form .field input:focus {
+  border-color: var(--login-brass) !important;
+  outline: 2px solid rgba(173,137,80,.12);
+}
+.realiq-auth-page .role-switch {
+  gap: 8px;
+}
+.realiq-auth-page .role-switch button {
+  border-radius: 3px !important;
+  font-family: 'Inter', sans-serif !important;
+}
+.realiq-auth-page .role-switch button.active {
+  background: #eee8dc !important;
+  border-color: var(--login-brass) !important;
+  color: #6f5127 !important;
+}
+.realiq-auth-page .submit-btn {
+  min-height: 51px;
+  border-radius: 3px !important;
+  background: #a98650 !important;
+  color: #fff !important;
+  font-family: 'Inter', sans-serif !important;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+.realiq-auth-page .submit-btn:hover {
+  background: #927143 !important;
+}
+.realiq-auth-page .divider {
+  color: var(--login-muted) !important;
+}
+.realiq-auth-page .alt-login button,
+.realiq-auth-page #googleLoginBtn button {
+  min-height: 46px;
+  border: 1px solid var(--login-line) !important;
+  border-radius: 3px !important;
+  background: #fffefa !important;
+  color: var(--login-ink) !important;
+  font-family: 'Inter', sans-serif !important;
+}
+.realiq-auth-page .signup-note {
+  color: var(--login-muted) !important;
+  margin-top: 24px;
+}
+.realiq-auth-page .signup-note a {
+  color: #987344 !important;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .realiq-auth-page .login-section { padding: 35px 16px 55px; }
+  .realiq-auth-page .login-form { padding: 30px 22px !important; }
+}
+</style>
+<style id="realiq-login-luxury-background">
+html body.realiq-auth-page section.login-section {
+  position: relative !important;
+  isolation: isolate !important;
+  background-color: #20251f !important;
+  background-image:
+    linear-gradient(90deg, rgba(12,17,14,.48), rgba(12,17,14,.22)),
+    url("/images/realiq-journey-04-living-room.jpg") !important;
+  background-position: center 48% !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+  background-attachment: scroll !important;
+}
+html body.realiq-auth-page section.login-section::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: -1 !important;
+  background: linear-gradient(135deg, rgba(173,137,80,.18), transparent 65%) !important;
+  pointer-events: none !important;
+}
+</style>
 </head>
 <body class="realiq-auth-page">
 <header class="rq-auth-nav"><a class="rq-brand" href="/"><span class="rq-brand-mark">R</span><span>real<span>IQ</span></span></a><a href="/" class="rq-back-home">← Back to home</a></header>

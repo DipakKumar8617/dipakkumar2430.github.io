@@ -1,0 +1,987 @@
+
+==================== backend/app/payment_service.py ====================
+
+--- record_verified_capture (176-229) ---
+def record_verified_capture(
+    db: Session,
+    payment_attempt_id: int,
+    *,
+    provider_transaction_id: str,
+    amount,
+    currency: str,
+    provider_payment_id: str | None = None,
+):
+    """Record a full capture after authoritative provider verification."""
+    payment = _locked_payment(db, payment_attempt_id)
+    transaction_id = _required_text(provider_transaction_id, "Provider transaction ID", 128)
+    amount = _money(amount)
+    currency = _currency(currency)
+
+    duplicate = db.execute(
+        select(PaymentLedgerEntry).where(
+            PaymentLedgerEntry.provider == payment.provider,
+            PaymentLedgerEntry.provider_transaction_id == transaction_id,
+        )
+    ).scalar_one_or_none()
+
+    if duplicate is not None:
+        if (
+            duplicate.payment_attempt_id != payment.id
+            or duplicate.entry_type != "capture"
+            or duplicate.amount != amount
+            or duplicate.currency != currency
+        ):
+            raise ValueError("Provider transaction ID conflicts with an existing ledger entry.")
+        return duplicate
+
+    if payment.status not in {"created", "pending", "authorized"}:
+        raise ValueError("Payment is not eligible for capture.")
+    if amount != payment.amount or currency != payment.currency:
+        raise ValueError("Capture amount or currency does not match the payment attempt.")
+
+    entry = PaymentLedgerEntry(
+        payment_attempt_id=payment.id,
+        provider=payment.provider,
+        provider_transaction_id=transaction_id,
+        entry_type="capture",
+        amount=amount,
+        currency=currency,
+    )
+    db.add(entry)
+
+    payment.status = "captured"
+    if provider_payment_id:
+        payment.provider_payment_id = _required_text(
+            provider_payment_id, "Provider payment ID", 128
+        )
+    db.flush()
+    return entry
+
+--- record_verified_webhook (303-345) ---
+def record_verified_webhook(
+    db: Session,
+    *,
+    provider: str,
+    provider_event_id: str,
+    event_type: str,
+    payload_hash: str,
+    signature_verified: bool,
+    metadata: dict | None = None,
+):
+    """Persist a webhook only after the provider adapter verifies its signature."""
+    if signature_verified is not True:
+        raise PermissionError("Unverified webhook events cannot enter the trusted event store.")
+
+    provider = _provider(provider)
+    event_id = _required_text(provider_event_id, "Provider event ID", 160)
+    event_type = _required_text(event_type, "Event type", 120)
+    digest = _required_text(payload_hash, "Payload hash", 64)
+
+    existing = db.execute(
+        select(PaymentWebhookEvent).where(
+            PaymentWebhookEvent.provider == provider,
+            PaymentWebhookEvent.provider_event_id == event_id,
+        )
+    ).scalar_one_or_none()
+
+    if existing is not None:
+        if existing.payload_hash != digest or existing.event_type != event_type:
+            raise ValueError("Duplicate provider event ID has conflicting content.")
+        return existing
+
+    event = PaymentWebhookEvent(
+        provider=provider,
+        provider_event_id=event_id,
+        event_type=event_type,
+        payload_hash=digest,
+        signature_verified=True,
+        processing_status="received",
+        event_metadata=metadata,
+    )
+    db.add(event)
+    db.flush()
+    return event
+
+--- mark_webhook_processed (348-378) ---
+def mark_webhook_processed(
+    db: Session,
+    webhook_event_id: int,
+    *,
+    ignored: bool = False,
+    error_code: str | None = None,
+):
+    event = db.execute(
+        select(PaymentWebhookEvent)
+        .where(PaymentWebhookEvent.id == webhook_event_id)
+        .with_for_update()
+    ).scalar_one_or_none()
+
+    if event is None:
+        raise LookupError("Webhook event not found.")
+    if not event.signature_verified:
+        raise PermissionError("Cannot process an unverified webhook.")
+    if event.processing_status == "processed":
+        return event
+    if event.processing_status == "ignored":
+        return event
+
+    event.processing_status = "ignored" if ignored else (
+        "failed" if error_code else "processed"
+    )
+    event.error_code = (
+        _required_text(error_code, "Error code", 100) if error_code else None
+    )
+    event.processed_at = _now()
+    db.flush()
+    return event
+
+--- reconcile_provider_statement (381-472) ---
+def reconcile_provider_statement(
+    db: Session,
+    *,
+    provider: str,
+    period_start: datetime,
+    period_end: datetime,
+    statement_lines: list[dict],
+):
+    """Compare provider statement transactions against the immutable ledger."""
+    provider = _provider(provider)
+    if period_end <= period_start:
+        raise ValueError("Reconciliation period end must be after its start.")
+
+    normalized = {}
+    for line in statement_lines:
+        transaction_id = _required_text(
+            line.get("provider_transaction_id"), "Statement transaction ID", 128
+        )
+        if transaction_id in normalized:
+            raise ValueError("Provider statement contains duplicate transaction IDs.")
+        normalized[transaction_id] = {
+            "amount": _money(line.get("amount")),
+            "currency": _currency(line.get("currency")),
+        }
+
+    batch = PaymentReconciliationBatch(
+        provider=provider,
+        period_start=period_start,
+        period_end=period_end,
+        status="running",
+    )
+    db.add(batch)
+    db.flush()
+
+    ledger_entries = db.execute(
+        select(PaymentLedgerEntry).where(
+            PaymentLedgerEntry.provider == provider,
+            PaymentLedgerEntry.created_at >= period_start,
+            PaymentLedgerEntry.created_at < period_end,
+        )
+    ).scalars().all()
+
+    ledger_by_id = {
+        entry.provider_transaction_id: entry for entry in ledger_entries
+    }
+
+    for transaction_id, statement in normalized.items():
+        entry = ledger_by_id.get(transaction_id)
+        if entry is None:
+            outcome = "missing_internal"
+            payment_id = None
+            expected = None
+            actual = statement["amount"]
+            currency = statement["currency"]
+        else:
+            payment_id = entry.payment_attempt_id
+            expected = entry.amount
+            actual = statement["amount"]
+            currency = statement["currency"]
+            if entry.currency != currency:
+                outcome = "currency_mismatch"
+            elif entry.amount != actual:
+                outcome = "amount_mismatch"
+            else:
+                outcome = "matched"
+
+        db.add(PaymentReconciliationItem(
+            batch_id=batch.id,
+            payment_attempt_id=payment_id,
+            provider_transaction_id=transaction_id,
+            outcome=outcome,
+            expected_amount=expected,
+            actual_amount=actual,
+            currency=currency,
+        ))
+
+    for transaction_id, entry in ledger_by_id.items():
+        if transaction_id not in normalized:
+            db.add(PaymentReconciliationItem(
+                batch_id=batch.id,
+                payment_attempt_id=entry.payment_attempt_id,
+                provider_transaction_id=transaction_id,
+                outcome="missing_provider",
+                expected_amount=entry.amount,
+                actual_amount=None,
+                currency=entry.currency,
+            ))
+
+    batch.status = "completed"
+    batch.completed_at = _now()
+    db.flush()
+    return batch
+
+==================== backend/app/refund_service.py ====================
+
+--- get_refundable_balance (33-48) ---
+def get_refundable_balance(db: Session, payment: PaymentAttempt) -> Decimal:
+    entries = db.execute(
+        select(PaymentLedgerEntry).where(
+            PaymentLedgerEntry.payment_attempt_id == payment.id
+        )
+    ).scalars().all()
+
+    captured = sum(
+        (entry.amount for entry in entries if entry.entry_type == "capture"),
+        Decimal("0.00"),
+    )
+    refunded = sum(
+        (entry.amount for entry in entries if entry.entry_type == "refund"),
+        Decimal("0.00"),
+    )
+    return captured - refunded
+
+--- create_refund_request (51-115) ---
+def create_refund_request(
+    db: Session,
+    *,
+    payment_attempt_id: int,
+    amount,
+    idempotency_key: str,
+) -> PaymentRefund:
+    """Reserve refundable balance. Caller owns commit/rollback."""
+    key = _required_text(idempotency_key, "Idempotency key")
+    payment = db.scalar(
+        select(PaymentAttempt)
+        .where(PaymentAttempt.id == payment_attempt_id)
+        .with_for_update()
+    )
+    if payment is None:
+        raise LookupError("Payment attempt not found.")
+
+    existing = db.scalar(
+        select(PaymentRefund).where(
+            PaymentRefund.provider == payment.provider,
+            PaymentRefund.idempotency_key == key,
+        )
+    )
+    amount = _money(amount)
+
+    if existing is not None:
+        if (
+            existing.payment_attempt_id != payment.id
+            or existing.amount != amount
+            or existing.currency != payment.currency
+        ):
+            raise ValueError("Idempotency key was already used for a different refund.")
+        return existing
+
+    if payment.status not in {"captured", "partially_refunded"}:
+        raise ValueError("Only captured payments can be refunded.")
+
+    balance = get_refundable_balance(db, payment)
+
+    active_refunds = db.execute(
+        select(PaymentRefund).where(
+            PaymentRefund.payment_attempt_id == payment.id,
+            PaymentRefund.status.in_(ACTIVE_REFUND_STATUSES),
+        )
+    ).scalars().all()
+
+    reserved = sum(
+        (refund.amount for refund in active_refunds),
+        Decimal("0.00"),
+    )
+
+    if amount > balance - reserved:
+        raise ValueError("Refund exceeds the unreserved captured balance.")
+
+    refund = PaymentRefund(
+        payment_attempt_id=payment.id,
+        provider=payment.provider,
+        idempotency_key=key,
+        amount=amount,
+        currency=payment.currency,
+        status="requested",
+    )
+    db.add(refund)
+    db.flush()
+    return refund
+
+--- update_refund_submission (118-159) ---
+def update_refund_submission(
+    db: Session,
+    refund_id: int,
+    *,
+    status: str,
+    provider_refund_id: str | None = None,
+    failure_code: str | None = None,
+) -> PaymentRefund:
+    """Persist provider submission state; never writes a financial ledger entry."""
+    if status not in {"submitted", "pending", "unknown", "failed"}:
+        raise ValueError("Invalid refund submission status.")
+
+    refund = db.scalar(
+        select(PaymentRefund)
+        .where(PaymentRefund.id == refund_id)
+        .with_for_update()
+    )
+    if refund is None:
+        raise LookupError("Refund request not found.")
+
+    if refund.status == "processed":
+        return refund
+
+    if provider_refund_id is not None:
+        provider_refund_id = _required_text(
+            provider_refund_id,
+            "Provider refund ID",
+        )
+        if (
+            refund.provider_refund_id is not None
+            and refund.provider_refund_id != provider_refund_id
+        ):
+            raise ValueError("Refund request has a conflicting provider refund ID.")
+        refund.provider_refund_id = provider_refund_id
+
+    refund.status = status
+    refund.failure_code = (
+        _required_text(failure_code, "Failure code", 100)
+        if failure_code else None
+    )
+    db.flush()
+    return refund
+
+--- record_provider_confirmed_refund (162-219) ---
+def record_provider_confirmed_refund(
+    db: Session,
+    refund_id: int,
+    *,
+    provider_refund_id: str,
+    provider_payment_id: str,
+    amount,
+    currency: str,
+) -> PaymentRefund:
+    """Record only after independently verifying the provider reports processed."""
+    refund = db.scalar(
+        select(PaymentRefund)
+        .where(PaymentRefund.id == refund_id)
+        .with_for_update()
+    )
+    if refund is None:
+        raise LookupError("Refund request not found.")
+
+    provider_refund_id = _required_text(provider_refund_id, "Provider refund ID")
+    provider_payment_id = _required_text(provider_payment_id, "Provider payment ID")
+    amount = _money(amount)
+    currency = _required_text(currency, "Currency", 3).upper()
+
+    payment = db.scalar(
+        select(PaymentAttempt)
+        .where(PaymentAttempt.id == refund.payment_attempt_id)
+        .with_for_update()
+    )
+    if payment is None:
+        raise LookupError("Payment attempt not found.")
+
+    if payment.provider_payment_id != provider_payment_id:
+        raise ValueError("Refund belongs to a different provider payment.")
+
+    if amount != refund.amount or currency != refund.currency:
+        raise ValueError("Provider refund amount or currency does not match the request.")
+
+    if refund.provider_refund_id not in {None, provider_refund_id}:
+        raise ValueError("Provider refund ID does not match the request.")
+
+    if refund.status == "processed":
+        if refund.provider_refund_id != provider_refund_id:
+            raise ValueError("Processed refund has a conflicting provider ID.")
+        return refund
+
+    record_verified_refund(
+        db,
+        payment.id,
+        provider_transaction_id=provider_refund_id,
+        amount=amount,
+        currency=currency,
+    )
+
+    refund.provider_refund_id = provider_refund_id
+    refund.status = "processed"
+    refund.failure_code = None
+    db.flush()
+    return refund
+
+==================== backend/app/booking_service.py ====================
+
+--- confirm_booking_after_capture (176-293) ---
+def confirm_booking_after_capture(
+    db: Session,
+    *,
+    booking_id: int,
+    payment_attempt_id: int,
+) -> Booking:
+    """Confirm booking after the caller has independently verified capture.
+
+    Must be called in the same DB transaction as the payment ledger capture.
+    Caller owns commit/rollback.
+    """
+    from .models import PaymentAttempt
+
+    booking = db.scalar(
+        select(Booking)
+        .where(Booking.id == booking_id)
+        .with_for_update()
+    )
+    if booking is None:
+        raise LookupError("Booking not found.")
+
+    if booking.status not in {"awaiting_payment", "confirmed"}:
+        raise ValueError("Booking is not awaiting payment or already confirmed.")
+
+    payment = db.scalar(
+        select(PaymentAttempt)
+        .where(PaymentAttempt.id == payment_attempt_id)
+        .with_for_update()
+    )
+    if payment is None:
+        raise LookupError("Payment attempt not found.")
+
+    if payment.booking_id != booking.id:
+        raise ValueError("Payment attempt does not belong to this booking.")
+
+    if payment.status != "captured":
+        raise ValueError("Payment must be captured before booking confirmation.")
+
+    if payment.currency != booking.currency:
+        raise ValueError("Payment currency does not match booking currency.")
+
+    if _amount(payment.amount) != _amount(booking.agreed_amount):
+        raise ValueError("Payment amount does not match the booking amount.")
+
+    if booking.status == "confirmed":
+        payment.failure_code = None
+        db.flush()
+        return booking
+
+    now = _now()
+    if _as_naive_utc(booking.expires_at) <= now:
+        raise ValueError("Booking has expired.")
+
+    transaction = db.scalar(
+        select(RealEstateTransaction)
+        .where(RealEstateTransaction.id == booking.transaction_id)
+        .with_for_update()
+    )
+    if transaction is None:
+        raise LookupError("Booking transaction not found.")
+
+    if transaction.status != "booking_pending":
+        raise ValueError("Transaction is not awaiting booking confirmation.")
+
+    hold = db.scalar(
+        select(InventoryHold)
+        .where(InventoryHold.id == booking.inventory_hold_id)
+        .with_for_update()
+    )
+    if hold is None:
+        raise LookupError("Booking inventory hold not found.")
+
+    if (
+        hold.status != "active"
+        or hold.buyer_account_id != booking.buyer_account_id
+        or hold.inventory_item_id != booking.inventory_item_id
+        or _as_naive_utc(hold.expires_at) <= now
+    ):
+        raise ValueError("Booking inventory hold is no longer valid.")
+
+    inventory = db.scalar(
+        select(PropertyInventoryItem)
+        .where(PropertyInventoryItem.id == booking.inventory_item_id)
+        .with_for_update()
+    )
+    if inventory is None:
+        raise LookupError("Booking inventory item not found.")
+
+    if inventory.availability_status != "available":
+        raise ValueError("Inventory item is no longer available.")
+
+    previous_status = transaction.status
+
+    hold.status = "converted"
+    inventory.availability_status = "reserved"
+    booking.status = "confirmed"
+    transaction.status = "booked"
+    payment.failure_code = None
+
+    db.add(
+        TransactionEvent(
+            transaction_id=transaction.id,
+            actor_account_id=None,
+            event_type="booking_payment_confirmed",
+            from_status=previous_status,
+            to_status="booked",
+            details={
+                "booking_id": booking.id,
+                "payment_attempt_id": payment.id,
+                "inventory_item_id": inventory.id,
+                "amount": str(booking.agreed_amount),
+                "currency": booking.currency,
+            },
+        )
+    )
+
+    db.flush()
+    return booking
+
+==================== backend/app/payments.py ====================
+
+--- RefundCreatePayload (47-48) ---
+class RefundCreatePayload(BaseModel):
+    amount: Decimal = Field(gt=0, max_digits=14, decimal_places=2)
+
+--- RefundCreatePayload (51-52) ---
+class RefundCreatePayload(BaseModel):
+    amount: Decimal = Field(gt=0, max_digits=14, decimal_places=2)
+
+--- create_payment_refund (202-370) ---
+def create_payment_refund(
+    payment_attempt_id: int,
+    payload: RefundCreatePayload,
+    request: Request,
+    idempotency_key: str = Header(
+        alias="Idempotency-Key",
+        min_length=1,
+        max_length=128,
+    ),
+    db: Session = Depends(get_db),
+):
+    account = resolve_session_account(request, db)
+    if str(account.role or "").strip().casefold() != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Only administrators can initiate payment refunds.",
+        )
+
+    payment = db.scalar(
+        select(PaymentAttempt).where(
+            PaymentAttempt.id == payment_attempt_id
+        )
+    )
+    if payment is None:
+        raise HTTPException(status_code=404, detail="Payment attempt not found.")
+
+    if payment.provider != "razorpay" or not payment.provider_payment_id:
+        raise HTTPException(
+            status_code=409,
+            detail="Payment has no verified Razorpay payment ID.",
+        )
+
+    # Never resubmit an existing ambiguous request: the provider may
+    # already have accepted it even if our original request timed out.
+    existing = db.scalar(
+        select(PaymentRefund).where(
+            PaymentRefund.provider == payment.provider,
+            PaymentRefund.idempotency_key == idempotency_key,
+        )
+    )
+    if existing is not None:
+        same_request = (
+            existing.payment_attempt_id == payment.id
+            and Decimal(str(existing.amount)) == Decimal(str(payload.amount))
+            and existing.currency == payment.currency
+        )
+        if not same_request:
+            raise HTTPException(
+                status_code=409,
+                detail="Idempotency key was already used for a different refund request.",
+            )
+
+        return {
+            "id": existing.id,
+            "payment_attempt_id": existing.payment_attempt_id,
+            "amount": str(existing.amount),
+            "currency": existing.currency,
+            "status": existing.status,
+            "provider_refund_id": existing.provider_refund_id,
+            "message": "Existing refund request returned; no duplicate provider request was made.",
+        }
+
+    try:
+        refund = create_refund_request(
+            db,
+            payment_attempt_id=payment_attempt_id,
+            amount=payload.amount,
+            idempotency_key=idempotency_key,
+        )
+        db.commit()
+        db.refresh(refund)
+
+        # Atomically claim submission to prevent concurrent provider requests.
+        claim = db.execute(
+            update(PaymentRefund)
+            .where(
+                PaymentRefund.id == refund.id,
+                PaymentRefund.status == "requested",
+            )
+            .values(status="submitted")
+        )
+        db.commit()
+
+        if claim.rowcount != 1:
+            db.refresh(refund)
+            return {
+                "id": refund.id,
+                "payment_attempt_id": refund.payment_attempt_id,
+                "amount": str(refund.amount),
+                "currency": refund.currency,
+                "status": refund.status,
+                "provider_refund_id": refund.provider_refund_id,
+                "message": "Refund is already being processed; no duplicate provider request was made.",
+            }
+
+        gateway = RazorpayGateway()
+
+        provider_refund = gateway.create_refund(
+            payment_id=payment.provider_payment_id,
+            amount=refund.amount,
+            currency=refund.currency,
+            receipt=f"refund-{refund.id}",
+            notes={"internal_refund_id": str(refund.id)},
+        )
+
+        update_refund_submission(
+            db,
+            refund.id,
+            status="unknown",
+            provider_refund_id=provider_refund["id"],
+        )
+        db.commit()
+
+        verified = gateway.verify_refund(
+            refund_id=provider_refund["id"],
+            expected_payment_id=payment.provider_payment_id,
+            expected_amount=refund.amount,
+            expected_currency=refund.currency,
+        )
+
+        if verified["status"] == "processed":
+            record_provider_confirmed_refund(
+                db,
+                refund.id,
+                provider_refund_id=verified["id"],
+                provider_payment_id=verified["payment_id"],
+                amount=verified["amount"],
+                currency=verified["currency"],
+            )
+        else:
+            update_refund_submission(
+                db,
+                refund.id,
+                status=verified["status"],
+            )
+
+        db.commit()
+        db.refresh(refund)
+
+        return {
+            "id": refund.id,
+            "payment_attempt_id": refund.payment_attempt_id,
+            "amount": str(refund.amount),
+            "currency": refund.currency,
+            "status": refund.status,
+            "provider_refund_id": refund.provider_refund_id,
+        }
+
+    except (PermissionError, LookupError, ValueError) as exc:
+        db.rollback()
+        _service_error(exc)
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Refund conflicts with an existing request or ledger entry.",
+        ) from exc
+    except RazorpayVerificationError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=502,
+            detail="Refund provider state could not be verified. The request is retained for reconciliation.",
+        ) from exc
+    except RazorpayError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=502,
+            detail="Refund outcome is unknown. The request is retained; do not submit another refund.",
+        ) from exc
+
+--- verify_checkout_payment (376-472) ---
+def verify_checkout_payment(
+    payment_attempt_id: int,
+    payload: CheckoutVerification,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    account = _buyer_account(request, db)
+    payment = db.scalar(
+        select(PaymentAttempt).where(
+            PaymentAttempt.id == payment_attempt_id,
+            PaymentAttempt.buyer_account_id == account.id,
+        )
+    )
+    if payment is None:
+        raise HTTPException(status_code=404, detail="Payment attempt not found.")
+
+    if payment.provider != "razorpay" or not payment.provider_payment_id:
+        raise HTTPException(
+            status_code=409,
+            detail="Payment has no verified Razorpay payment ID.",
+        )
+
+    if payment.provider != "razorpay" or not payment.provider_order_id:
+        raise HTTPException(status_code=409, detail="Payment has no valid Razorpay order.")
+
+    try:
+        gateway = RazorpayGateway()
+
+        if payload.razorpay_order_id != payment.provider_order_id:
+            raise HTTPException(status_code=409, detail="Razorpay order does not match this payment.")
+
+        if not gateway.verify_checkout_signature(
+            order_id=payload.razorpay_order_id,
+            payment_id=payload.razorpay_payment_id,
+            signature=payload.razorpay_signature,
+        ):
+            raise HTTPException(status_code=400, detail="Payment signature is invalid.")
+
+        verified = gateway.verify_captured_payment(
+            payment_id=payload.razorpay_payment_id,
+            expected_order_id=payment.provider_order_id,
+            expected_amount=payment.amount,
+            expected_currency=payment.currency,
+        )
+
+        record_verified_capture(
+            db,
+            payment.id,
+            provider_transaction_id=verified["payment_id"],
+            provider_payment_id=verified["payment_id"],
+            amount=payment.amount,
+            currency=payment.currency,
+        )
+        # Preserve the verified capture even if booking confirmation fails.
+        db.commit()
+
+        try:
+            confirm_booking_after_capture(
+                db,
+                booking_id=payment.booking_id,
+                payment_attempt_id=payment.id,
+            )
+            db.commit()
+        except Exception as exc:
+            _mark_booking_confirmation_failed(db, payment.id)
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "Payment was captured, but booking confirmation failed. "
+                    "Reconciliation is required; retry verification later."
+                ),
+            ) from exc
+
+        db.refresh(payment)
+        return _payment_data(payment)
+
+    except HTTPException:
+        db.rollback()
+        raise
+    except (PermissionError, LookupError, ValueError) as exc:
+        db.rollback()
+        _service_error(exc)
+    except RazorpayVerificationError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except RazorpayError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to verify payment with the gateway. Please retry.",
+        ) from exc
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Payment verification conflicts with an existing ledger entry.",
+        ) from exc
+
+--- razorpay_webhook (476-637) ---
+async def razorpay_webhook(
+    request: Request,
+    db: Session = Depends(get_db),
+    signature: str | None = Header(default=None, alias="X-Razorpay-Signature"),
+    event_id: str | None = Header(default=None, alias="X-Razorpay-Event-Id"),
+):
+    raw_body = await request.body()
+    gateway = RazorpayGateway()
+
+    if not signature or not gateway.verify_webhook_signature(
+        raw_body=raw_body,
+        signature=signature,
+    ):
+        raise HTTPException(status_code=400, detail="Invalid webhook signature.")
+
+    if not event_id or len(event_id) > 160:
+        raise HTTPException(status_code=400, detail="Missing or invalid webhook event ID.")
+
+    try:
+        payload = json.loads(raw_body)
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="Invalid webhook payload.") from exc
+
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Invalid webhook payload.")
+
+    event_type = str(payload.get("event") or "").strip()
+    if not event_type or len(event_type) > 120:
+        raise HTTPException(status_code=400, detail="Invalid webhook event type.")
+
+    digest = hashlib.sha256(raw_body).hexdigest()
+
+    try:
+        event = record_verified_webhook(
+            db,
+            provider="razorpay",
+            provider_event_id=event_id,
+            event_type=event_type,
+            payload_hash=digest,
+            signature_verified=True,
+            metadata={"event": event_type},
+        )
+
+        # Duplicate delivery is acknowledged without repeating financial writes.
+        if event.processing_status in {"processed", "ignored"}:
+            db.commit()
+            return {"success": True, "duplicate": True}
+
+        if event_type == "payment.captured":
+            entity = (
+                payload.get("payload", {})
+                .get("payment", {})
+                .get("entity", {})
+            )
+            provider_payment_id = entity.get("id")
+            provider_order_id = entity.get("order_id")
+
+            if not provider_payment_id or not provider_order_id:
+                raise ValueError("Captured payment webhook is missing payment identifiers.")
+
+            payment = db.scalar(
+                select(PaymentAttempt).where(
+                    PaymentAttempt.provider == "razorpay",
+                    PaymentAttempt.provider_order_id == provider_order_id,
+                )
+            )
+            if payment is None:
+                raise LookupError("No internal payment matches this Razorpay order.")
+
+            verified = gateway.verify_captured_payment(
+                payment_id=provider_payment_id,
+                expected_order_id=payment.provider_order_id,
+                expected_amount=payment.amount,
+                expected_currency=payment.currency,
+            )
+
+            record_verified_capture(
+                db,
+                payment.id,
+                provider_transaction_id=verified["payment_id"],
+                provider_payment_id=verified["payment_id"],
+                amount=payment.amount,
+                currency=payment.currency,
+            )
+            # Preserve the verified capture even if booking confirmation fails.
+            db.commit()
+
+            try:
+                confirm_booking_after_capture(
+                    db,
+                    booking_id=payment.booking_id,
+                    payment_attempt_id=payment.id,
+                )
+                db.commit()
+            except Exception as exc:
+                _mark_booking_confirmation_failed(db, payment.id)
+                raise HTTPException(
+                    status_code=500,
+                    detail="Captured payment requires booking reconciliation.",
+                ) from exc
+
+        elif event_type == "payment.failed":
+            entity = (
+                payload.get("payload", {})
+                .get("payment", {})
+                .get("entity", {})
+            )
+            provider_payment_id = entity.get("id")
+            provider_order_id = entity.get("order_id")
+
+            if not provider_order_id:
+                raise ValueError("Failed payment webhook is missing its order ID.")
+
+            payment = db.scalar(
+                select(PaymentAttempt).where(
+                    PaymentAttempt.provider == "razorpay",
+                    PaymentAttempt.provider_order_id == provider_order_id,
+                )
+            )
+            if payment is None:
+                raise LookupError("No internal payment matches this Razorpay order.")
+
+            provider_state = (
+                gateway.fetch_payment(provider_payment_id)
+                if provider_payment_id else {}
+            )
+            if (
+                provider_state.get("order_id") != payment.provider_order_id
+                or provider_state.get("status") != "failed"
+            ):
+                raise RazorpayVerificationError(
+                    "Razorpay has not confirmed this failed payment."
+                )
+
+            update_payment_status(
+                db,
+                payment.id,
+                "failed",
+                failure_code="provider_payment_failed",
+            )
+
+        else:
+            mark_webhook_processed(db, event.id, ignored=True)
+            db.commit()
+            return {"success": True, "ignored": True}
+
+        mark_webhook_processed(db, event.id)
+        db.commit()
+        return {"success": True, "processed": True}
+
+    except (PermissionError, LookupError, ValueError, RazorpayVerificationError) as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Webhook conflicts with existing payment records.") from exc
+    except RazorpayError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to verify webhook payment with Razorpay. Provider will retry delivery.",
+        ) from exc

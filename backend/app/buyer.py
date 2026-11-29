@@ -19,6 +19,7 @@ from .models import (
     BuyerEnquiry,
     BuyerProfile,
     PropertyListing,
+    PropertyInventoryItem,
     PropertyShortlist,
     UserAccount,
     RecentlyViewedProperty,
@@ -464,7 +465,49 @@ def get_public_property_detail(
             status_code=404,
             detail="Property not found.",
         )
+
     return listing
+
+
+@router.get("/inventory/{listing_id}/items")
+def get_public_property_inventory_items(
+    listing_id: int,
+    db: Session = Depends(get_db),
+):
+    """Return purchasable units for a published, available property."""
+    listing = db.scalar(
+        select(PropertyListing).where(
+            PropertyListing.id == listing_id,
+            PropertyListing.is_published.is_(True),
+            PropertyListing.availability_status == "available",
+        )
+    )
+    if listing is None:
+        raise HTTPException(status_code=404, detail="Property not found.")
+
+    items = db.scalars(
+        select(PropertyInventoryItem)
+        .where(
+            PropertyInventoryItem.property_listing_id == listing_id,
+            PropertyInventoryItem.availability_status == "available",
+        )
+        .order_by(PropertyInventoryItem.id.asc())
+    ).all()
+
+    return [
+        {
+            "id": item.id,
+            "item_type": item.item_type,
+            "unit_code": item.unit_code,
+            "price_inr": item.price_inr,
+            "bedrooms": item.bedrooms,
+            "area_sqft": item.area_sqft,
+            "availability_status": item.availability_status,
+        }
+        for item in items
+    ]
+
+
 # --------------------------------------------------
 # BUYER PROPERTY SHORTLIST
 # --------------------------------------------------

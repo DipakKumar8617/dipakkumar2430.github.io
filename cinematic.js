@@ -1,102 +1,64 @@
-(() => {
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
-  const journey = document.querySelector('#rq-cinematic-journey');
-  const scenes = journey ? [...journey.querySelectorAll('.rq-journey-image')] : [];
-  const kicker = journey?.querySelector('.rq-journey-kicker');
-  const heading = journey?.querySelector('.rq-journey-copy h3');
-  const paragraph = journey?.querySelector('.rq-journey-copy p');
-  const count = journey?.querySelector('.rq-scene-count');
-  const progress = journey?.querySelector('.rq-journey-progress span');
 
-  const copy = [
+(() => {
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
+  const experience = document.querySelector('#rq-immersive-experience');
+  const stage = experience?.querySelector('.rq-journey-stage');
+  const scenes = stage ? Array.from(stage.querySelectorAll('.rq-journey-image')) : [];
+  const kicker = stage?.querySelector('.rq-journey-kicker');
+  const heading = stage?.querySelector('.rq-experience-copy h1');
+  const description = stage?.querySelector('.rq-experience-copy p');
+  const counter = stage?.querySelector('.rq-scene-count');
+  const progress = stage?.querySelector('.rq-journey-progress span');
+
+  const sceneCopy = [
     ['01 ? THE ARRIVAL', 'Come home<br>to something<br><em>extraordinary.</em>', 'Architecture that welcomes you before you even step inside.'],
-    ['02 ? THE WELCOME', 'A warmer kind<br>of <em>welcome.</em>', 'Thoughtful details. A calm arrival. Space to slow down.'],
+    ['02 ? THE WELCOME', 'A warmer kind<br>of <em>welcome.</em>', 'A considered arrival. A quiet sense of belonging. Every detail in its place.'],
     ['03 ? THE ASCENT', 'A little closer<br>to <em>your world.</em>', 'A private transition from the everyday to somewhere entirely yours.'],
-    ['04 ? THE FEELING', 'Room to live<br><em>beautifully.</em>', 'Light, proportion and comfort ? the details that make a place yours.']
+    ['04 ? THE FEELING', 'Room to live<br><em>beautifully.</em>', 'Light, proportion and comfort ? the details that make a place yours.'],
+    ['05 ? YOUR SANCTUARY', 'A quieter kind<br>of <em>luxury.</em>', 'A private retreat, designed around rest, warmth and the little rituals of home.'],
+    ['06 ? THE HORIZON', 'Your life.<br>Your horizon.<br><em>Your place.</em>', 'Step onto the balcony and let the world slow down.']
   ];
 
-  function setScene(n, updateImages = true) {
-    if (updateImages) {
-      scenes.forEach((el, i) => {
-        el.style.opacity = i === n ? '1' : '0';
-        el.style.transform = i === n ? 'scale(1)' : 'scale(1.08)';
-      });
-    }
-    if (kicker) kicker.textContent = copy[n][0];
-    if (heading) heading.innerHTML = copy[n][1];
-    if (paragraph) paragraph.textContent = copy[n][2];
-    if (count) count.innerHTML = `0${n + 1} <i>/</i> 04`;
-    if (progress) progress.style.width = `${(n + 1) * 25}%`;
-  }
+  function updateSceneCopy(index) {
+    const item = sceneCopy[index];
+    if (!item) return;
 
-  if (journey) {
-    setScene(0);
+    if (kicker) kicker.textContent = item[0];
+    if (heading) heading.innerHTML = item[1];
+    if (description) description.textContent = item[2];
 
-    if (!reduced && window.gsap && window.ScrollTrigger) {
-      gsap.registerPlugin(ScrollTrigger);
-      const mm = gsap.matchMedia();
-
-      mm.add('(min-width: 761px)', () => {
-        const stage = journey.querySelector('.rq-journey-stage');
-        const timeline = gsap.timeline({
-          scrollTrigger: {
-            trigger: stage,
-            start: 'top top',
-            end: '+=2600',
-            scrub: 1,
-            pin: true,
-            anticipatePin: 1,
-            onUpdate: self => {
-              setScene(Math.min(3, Math.floor(self.progress * 4)), false);
-            }
-          }
-        });
-
-        gsap.set(scenes, { opacity: 0, scale: 1.08 });
-        if (scenes[0]) gsap.set(scenes[0], { opacity: 1, scale: 1 });
-
-        for (let i = 1; i < scenes.length; i++) {
-          timeline.to(scenes[i - 1], {
-            opacity: 0,
-            scale: 1.035,
-            duration: 0.8
-          }, i);
-
-          timeline.fromTo(scenes[i],
-            { opacity: 0, scale: 1.08 },
-            { opacity: 1, scale: 1, duration: 0.8 },
-            i
-          );
-        }
-
-        return () => {
-          timeline.scrollTrigger?.kill();
-          timeline.kill();
-        };
-      });
-
-      mm.add('(max-width: 760px)', () => {
-        const stage = journey.querySelector('.rq-journey-stage');
-        const trigger = ScrollTrigger.create({
-          trigger: stage,
-          start: 'top 65%',
-          end: 'bottom 35%',
-          onUpdate: self => {
-            setScene(Math.min(3, Math.floor(self.progress * 4)));
-          }
-        });
-        return () => trigger.kill();
-      });
+    if (counter) {
+      counter.innerHTML = `${String(index + 1).padStart(2, '0')} <i>/</i> ${String(scenes.length).padStart(2, '0')}`;
     }
   }
 
+  function showStaticExperience() {
+    if (!stage || !experience) return;
+
+    experience.classList.add('rq-static');
+
+    scenes.forEach((scene, index) => {
+      scene.style.opacity = index === 0 ? '1' : '0';
+      scene.style.visibility = index === 0 ? 'visible' : 'hidden';
+      scene.style.clipPath = 'none';
+      scene.style.transform = 'none';
+    });
+
+    updateSceneCopy(0);
+  }
+
+  // The Three.js drone engine owns the immersive stage now.
+  // Keep the original scene copy available as a graceful fallback.
+  if (stage) {
+    updateSceneCopy(0);
+    stage.dataset.activeScene = "0";
+  }
+
+  // Reveal supporting content as it enters the viewport.
   document.querySelectorAll(
-    '.rq-reveal,.rq-content-wrap .role-card,.rq-content-wrap .listing-card,.rq-content-wrap #roles .section-head,.rq-content-wrap #listings .section-head'
+    '.rq-content-wrap .role-card, .rq-content-wrap .listing-card, .rq-content-wrap #roles .section-head, .rq-content-wrap #listings .section-head'
   ).forEach(el => {
-    if (el.dataset.rqRevealBound) return;
-    el.dataset.rqRevealBound = '1';
-
-    if (reduced || !('IntersectionObserver' in window)) {
+    if (reducedMotion || !('IntersectionObserver' in window)) {
       el.classList.add('rq-visible');
       return;
     }
@@ -113,6 +75,7 @@
     observer.observe(el);
   });
 
+  // Mobile navigation.
   const menu = document.querySelector('.rq-menu-toggle');
   const nav = document.querySelector('.rq-nav-links');
 
@@ -130,27 +93,24 @@
     });
   }
 
-  if (!reduced && window.gsap && document.querySelector('.rq-hero-image')) {
-    gsap.to('.rq-hero-image', {
-      yPercent: 8,
-      ease: 'none',
-      scrollTrigger: {
-        trigger: '.rq-hero',
-        start: 'top top',
-        end: 'bottom top',
-        scrub: true
-      }
-    });
-  }
-
+  // Preserve authenticated Dashboard / Logout navigation.
   const loginLink = document.querySelector('.rq-login-link');
   const registerLink = document.querySelector('.rq-register-link');
   const logoutButton = document.querySelector('.rq-logout-link');
 
   async function syncNavigationSession() {
+    if (!loginLink || !registerLink || !logoutButton) return;
+
     try {
-      const response = await fetch('/api/session');
-      if (!response.ok || !(await response.json()).authenticated) return;
+      const response = await fetch('/api/session', {
+        credentials: 'same-origin'
+      });
+
+      if (!response.ok) return;
+
+      const session = await response.json();
+      if (!session.authenticated) return;
+
       loginLink.hidden = true;
       registerLink.textContent = 'Dashboard';
       registerLink.href = '/dashboard';
@@ -162,13 +122,18 @@
 
   logoutButton?.addEventListener('click', async () => {
     logoutButton.disabled = true;
+
     try {
-      await fetch('/api/logout', { method: 'POST' });
+      await fetch('/api/logout', {
+        method: 'POST',
+        credentials: 'same-origin'
+      });
+    } catch (error) {
+      console.error('Logout request failed:', error);
     } finally {
       window.location.href = '/';
     }
   });
 
-  if (loginLink && registerLink && logoutButton) syncNavigationSession();
-
+  syncNavigationSession();
 })();

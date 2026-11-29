@@ -1,0 +1,71 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My Buying Journey | RealIQ</title><link rel="stylesheet" href="/styles.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/realiq-luxury-theme.css"><style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper,#f5f2eb);color:var(--ink,#172b28);font-family:Inter,Arial,sans-serif}
+.shell{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+aside{background:#102b27;color:#fff;padding:28px 18px}
+.logo{display:block;color:#fff;text-decoration:none;padding:0 12px 30px;font:600 25px Fraunces,serif}
+.nav-label{font:10px 'IBM Plex Mono',monospace;color:#c5c9bd;letter-spacing:.14em;text-transform:uppercase;padding:12px}
+nav{display:grid;gap:5px}
+nav a{padding:12px;color:#e3e8eb;text-decoration:none;font-size:13px;border-left:2px solid transparent}
+nav a:hover,nav a.active{border-left-color:#c5a46d;background:#ffffff12;color:#e2c58f}
+main{padding:42px clamp(20px,5vw,64px);min-width:0}
+.crumb{font:10px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#77847d}
+h1{font:600 clamp(32px,4vw,48px) Fraunces,serif;margin:18px 0 8px}
+.lead{color:#68766f;line-height:1.7;max-width:720px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:32px 0 18px}
+.panel,.item{background:#fff;border:1px solid #e2dfd5;border-radius:10px;padding:20px}
+.list{display:grid;gap:12px}
+.item h3{font:600 19px Fraunces,serif;margin:0 0 8px}
+.item p,.muted{color:#68766f;font-size:13px;line-height:1.65}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.button{display:inline-block;padding:11px 15px;border:1px solid #d8d4c9;background:#fff;color:#17332d;text-decoration:none;cursor:pointer;font:600 12px Inter,sans-serif;border-radius:3px}
+.button.primary{background:#b99a65;border-color:#b99a65;color:#172b27}
+.button:disabled{opacity:.5;cursor:not-allowed}
+.status{padding:12px 0;color:#68766f;font-size:13px}
+.empty{padding:28px;background:#fff;border:1px solid #e2dfd5;border-radius:10px;color:#68766f}
+@media(max-width:700px){.shell{grid-template-columns:1fr}aside{padding:14px}.logo{padding:0 8px 12px}.nav-label{display:none}nav{grid-template-columns:repeat(2,minmax(0,1fr))}nav a{padding:9px}main{padding-top:24px}}
+</style></head><body>
+<div class="shell"><aside>
+<a class="logo" href="/">RealIQ</a>
+<div class="nav-label">Buyer workspace</div>
+<nav aria-label="Buyer navigation">
+<a href="/buyer/dashboard">Overview</a>
+<a href="/buyer/discover">Discover property</a>
+<a href="/inventory">Live inventory</a>
+<a href="/buyer/journey">My buying journey</a>
+<a href="/buyer-saved-properties.html">Saved properties</a>
+<a href="/buyer/profile">My profile</a>
+</nav></aside>
+
+<main><div class="crumb">RealIQ / Buyer OS / Buying journey</div><h1>My buying journey</h1><p class="lead">Keep your shortlisted properties and site-visit requests organized as you move toward your next home.</p>
+<div class="toolbar"><div><h2>Your property shortlist</h2><p class="muted">Review and compare properties you have saved.</p></div><a class="button" href="/buyer-saved-properties.html">Manage saved properties</a></div>
+<section class="panel"><p class="status" id="shortStatus" role="status">Loading your shortlist...</p><div class="list" id="shortList"></div></section>
+<div class="toolbar"><div><h2>My site visits</h2><p class="muted">Track visit requests and appointment status.</p></div><a class="button primary" href="/inventory">Explore properties</a></div>
+<section class="panel"><p class="status" id="visitStatus" role="status">Loading your site visits...</p><div class="list" id="visitList"></div></section>
+</main></div>
+<script>
+(async()=>{
+ const shortStatus=document.getElementById('shortStatus'),shortList=document.getElementById('shortList');
+ const visitStatus=document.getElementById('visitStatus'),visitList=document.getElementById('visitList');
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const get=async url=>{const r=await fetch(url,{credentials:'same-origin'});if(!r.ok)throw Error('Request failed ('+r.status+')');return r.json()};
+ const propertyName=p=>p?.title||p?.name||p?.project_name||('Property #'+(p?.id||''));
+ try{
+  const rows=await get('/api/buyer/shortlist');
+  shortStatus.textContent=rows.length?rows.length+' saved properties':'Your shortlist is empty.';
+  shortList.innerHTML=rows.map(x=>{const p=x.property||x;return '<article class="item"><h3>'+esc(propertyName(p))+'</h3><p>'+esc([p.city,p.state,p.locality].filter(Boolean).join(', '))+'</p><a class="button" href="/buyer-saved-properties.html">View shortlist and compare</a></article>'}).join('');
+  if(!rows.length)shortList.innerHTML='<div class="empty">Save properties from live inventory to see them here.</div>';
+ }catch(e){shortStatus.textContent='Could not load your shortlist.'}
+ const loadVisits=async()=>{
+  try{
+   const rows=await get('/api/buyer/site-visits');
+   visitStatus.textContent=rows.length?rows.length+' site visits':'No site visits requested yet.';
+   visitList.innerHTML=rows.map(v=>{const p=v.property||{};const date=v.scheduled_at?new Date(v.scheduled_at).toLocaleString():'Schedule not provided';const canCancel=['requested','confirmed'].includes(v.status);return '<article class="item"><h3>'+esc(propertyName(p)||('Property #'+v.property_listing_id))+'</h3><p>Appointment: '+esc(date)+'</p><p>Status: <strong>'+esc(v.status)+'</strong></p>'+(v.message?'<p>'+esc(v.message)+'</p>':'')+(canCancel?'<div class="actions"><button class="button" data-cancel="'+Number(v.id)+'">Cancel visit</button></div>':'')+'</article>'}).join('');
+   if(!rows.length)visitList.innerHTML='<div class="empty">When you request a site visit, its status will appear here.</div>';
+   visitList.querySelectorAll('[data-cancel]').forEach(b=>b.addEventListener('click',async()=>{if(!confirm('Cancel this site visit?'))return;b.disabled=true;try{const r=await fetch('/api/buyer/site-visits/'+b.dataset.cancel+'/cancel',{method:'PATCH',credentials:'same-origin'});if(!r.ok)throw Error();await loadVisits()}catch(e){b.disabled=false;alert('Unable to cancel this visit. Please refresh and try again.')}}));
+  }catch(e){visitStatus.textContent='Could not load your site visits.'}
+ };
+ await loadVisits();
+})();
+</script></body></html>

@@ -50,3 +50,840 @@
  .realiq-register-page .register-wrap{margin:0 auto;padding:30px 22px}
 }
 @media(prefers-reduced-motion:reduce){.rq-journey-image{transform:none!important;opacity:0}.rq-journey-image--exterior{opacity:1}}
+
+
+/* ============================================================
+   REALIQ IMMERSIVE EDITORIAL HOMEPAGE — Techfest-inspired motion
+   ============================================================ */
+body.realiq-home { background:#11130f; color:#f5f1e8; }
+.realiq-home .rq-nav-wrap { position:absolute; background:linear-gradient(180deg,rgba(8,10,9,.64),transparent); border:0; }
+.realiq-home .rq-nav { height:88px; }
+.realiq-home .rq-brand,.realiq-home .rq-nav-links a,.realiq-home .rq-login-link { color:#f5f1e8; }
+.realiq-home .rq-brand-mark { border-color:#c7a879; color:#e1c28f; }
+.realiq-home .rq-brand > span:last-child > span { color:#d2b483; }
+.realiq-home .rq-register-link { background:#c2a174; color:#171914; }
+.realiq-home .rq-register-link:hover { background:#e1c99f; }
+.realiq-home .rq-logout-link { padding:11px 16px; border:1px solid rgba(255,255,255,.4); background:transparent; color:#fff; cursor:pointer; font:500 11px var(--rq-sans); }
+.realiq-home .rq-logout-link[hidden] { display:none; }
+.rq-experience { position:relative; background:#0b0d0b; color:#f7f3ea; }
+.rq-journey-stage { position:relative; height:100svh; min-height:640px; max-height:none; overflow:hidden; isolation:isolate; background:#11130f; color:#f7f3ea; }
+.rq-journey-image { position:absolute; inset:-2.5%; z-index:0; opacity:0; visibility:hidden; transform:scale(1.12) translate3d(2%,0,0); clip-path:inset(0 0 0 100%); background-size:cover; background-repeat:no-repeat; background-position:center; will-change:transform,opacity,clip-path; }
+.rq-journey-image--exterior { background-image:url('/images/realiq-journey-01-exterior.jpg'); background-position:center 48%; }
+.rq-journey-image--lobby { background-image:url('/images/realiq-journey-02-lobby.jpg'); background-position:center 50%; }
+.rq-journey-image--lift { background-image:url('/images/realiq-journey-03-elevator.jpg'); background-position:center 48%; }
+.rq-journey-image--home { background-image:url('/images/realiq-journey-04-living-room.jpg'); background-position:center 50%; }
+.rq-journey-image--bedroom { background-image:url('/images/login-lounge.jpg'); background-position:center 50%; }
+.rq-journey-image--terrace { background-image:url('/images/realiq-journey-05-terrace.jpg'); background-position:center 50%; }
+.rq-journey-vignette { position:absolute; inset:0; z-index:1; pointer-events:none; background:linear-gradient(90deg,rgba(7,10,10,.76) 0%,rgba(7,10,10,.48) 38%,rgba(7,10,10,.08) 78%),linear-gradient(0deg,rgba(7,9,8,.62),transparent 26%,rgba(7,9,8,.24)); }
+.rq-experience-topline,.rq-experience-bottom { position:absolute; z-index:4; left:6.5%; right:6.5%; display:flex; justify-content:space-between; align-items:center; color:rgba(255,255,255,.8); font:600 9px var(--rq-sans); letter-spacing:.2em; }
+.rq-experience-topline { top:122px; }
+.rq-experience-topline i { color:#d1b17e; font-style:normal; margin:0 8px; }
+.rq-scene-count { font-variant-numeric:tabular-nums; }
+.rq-scene-count i { color:#d1b17e; font-style:normal; margin:0 7px; }
+.rq-experience-copy { position:absolute; z-index:3; left:12%; top:51%; width:min(690px,72vw); transform:translateY(-43%); }
+.rq-journey-kicker { display:block; color:#d8bc8c; font:700 9px var(--rq-sans); letter-spacing:.24em; text-transform:uppercase; }
+.rq-experience-copy h1 { margin:26px 0 22px; color:#fff; font:500 clamp(56px,7.5vw,108px)/.94 var(--rq-serif); letter-spacing:-.065em; }
+.rq-experience-copy h1 em { color:#d7bb8d; font-weight:500; }
+.rq-experience-copy p { max-width:390px; color:rgba(255,255,255,.78); font:400 14px/1.9 var(--rq-sans); }
+.rq-experience-cta { display:inline-flex; align-items:center; gap:32px; margin-top:22px; padding:15px 19px; border:1px solid rgba(230,211,175,.7); color:#f6eddd; text-decoration:none; font:600 10px var(--rq-sans); letter-spacing:.08em; transition:background .25s,color .25s; }
+.rq-experience-cta:hover { background:#e2c89b; color:#161812; }
+.rq-experience-cta span { font-size:16px; }
+.rq-experience-side-note { position:absolute; z-index:3; right:3%; top:48%; writing-mode:vertical-rl; color:rgba(255,255,255,.65); font:600 8px var(--rq-sans); letter-spacing:.25em; }
+.rq-experience-bottom { bottom:36px; }
+.rq-scroll-prompt { display:flex; align-items:center; gap:12px; }
+.rq-scroll-prompt i { display:inline-block; width:34px; height:1px; background:#d1b17e; transform-origin:left; animation:rq-scroll-pulse 1.8s ease-in-out infinite; }
+@keyframes rq-scroll-pulse { 0%,100% { transform:scaleX(.45); opacity:.55; } 50% { transform:scaleX(1); opacity:1; } }
+.rq-journey-progress { position:absolute; z-index:5; bottom:0; left:0; width:100%; height:3px; background:rgba(255,255,255,.2); }
+.rq-journey-progress span { display:block; width:0; height:100%; background:#d4b47f; transform:scaleX(0); transform-origin:left center; }
+.rq-experience.rq-static .rq-journey-stage { height:auto; min-height:0; overflow:visible; }
+.rq-experience.rq-static .rq-journey-image { position:relative; inset:auto; display:block; width:100%; height:70svh; min-height:420px; opacity:1!important; visibility:visible!important; transform:none!important; clip-path:none!important; }
+.rq-experience.rq-static .rq-experience-copy,.rq-experience.rq-static .rq-experience-side-note,.rq-experience.rq-static .rq-experience-topline,.rq-experience.rq-static .rq-experience-bottom,.rq-experience.rq-static .rq-journey-progress { display:none; }
+.rq-search-zone { background:#151813; color:#f5f1e8; }
+.rq-search-intro h2 { color:#f5f1e8; }
+.rq-search-card { background:#20241e; border-color:rgba(221,205,174,.2); box-shadow:0 24px 80px rgba(0,0,0,.24); }
+.rq-search-label,.rq-search-foot { color:#b3b0a5; }
+.rq-search-row { border-color:rgba(255,255,255,.2); }
+.rq-search-row input { color:#fff; }
+.rq-search-row input::placeholder { color:#9c9b91; }
+.rq-search-row button { background:#c4a579; color:#171914; }
+.rq-search-row button:hover { background:#e0c99f; }
+.rq-content-wrap #roles { background:#11130f!important; color:#f5f1e8; }
+.rq-content-wrap #listings { background:#171a15!important; color:#f5f1e8; border-color:rgba(255,255,255,.12)!important; }
+.rq-content-wrap .section-head h2,.rq-content-wrap .listings-head h2 { color:#f5f1e8; }
+.rq-content-wrap .section-head p { color:#aaa99f; }
+.rq-content-wrap .role-card,.rq-content-wrap .listing-card { background:#20241e; border-color:rgba(255,255,255,.12); color:#f5f1e8; }
+.rq-content-wrap .role-card h3,.rq-content-wrap .listing-price { color:#e4c795; }
+.rq-content-wrap .role-card li,.rq-content-wrap .listing-loc,.rq-content-wrap .listing-meta { color:#b9b7ad; border-color:rgba(255,255,255,.12); }
+.rq-content-wrap .listing-status { background:#d9c39d; color:#20231d; }
+.rq-content-wrap .btn-outline-dark { color:#f5f1e8; border-color:rgba(255,255,255,.45); }
+.rq-closing { background:#252c25; }
+@media(max-width:760px) {
+  .realiq-home .rq-nav { height:72px; }
+  .realiq-home .rq-nav-wrap { background:linear-gradient(180deg,rgba(8,10,9,.78),transparent); }
+  .rq-journey-stage { min-height:620px; height:100svh; }
+  .rq-experience-topline { top:98px; left:6%; right:6%; font-size:8px; }
+  .rq-experience-copy { left:8%; right:8%; top:51%; width:auto; }
+  .rq-experience-copy h1 { font-size:clamp(50px,12vw,76px); }
+  .rq-experience-copy p { max-width:300px; font-size:13px; }
+  .rq-experience-side-note { display:none; }
+  .rq-experience-bottom { left:6%; right:6%; bottom:27px; font-size:7px; letter-spacing:.13em; }
+  .rq-experience-bottom > span:first-child { max-width:42%; }
+  .rq-journey-image--lift { background-position:center 40%; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .rq-scroll-prompt i { animation:none; }
+  .rq-experience .rq-journey-image { transition:none!important; }
+}
+.realiq-auth-page .login-section {
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(90deg, rgba(20,24,21,.76), rgba(20,24,21,.48)),
+    url("/images/realiq-journey-04-living-room.jpg") center 48% / cover fixed !important;
+}
+.realiq-auth-page .login-section::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(135deg, rgba(173,137,80,.16), transparent 48%);
+  pointer-events: none;
+}
+.realiq-auth-page .login-form {
+  background: rgba(255,254,250,.97) !important;
+  backdrop-filter: blur(12px);
+}
+@media (max-width: 700px) {
+  .realiq-auth-page .login-section {
+    background-attachment: scroll !important;
+  }
+}
+/* Registration navbar readability */
+.realiq-register-page .rq-auth-nav,
+.realiq-register-page .rq-auth-nav a,
+.realiq-register-page .rq-auth-nav .rq-brand,
+.realiq-register-page .rq-auth-nav .rq-back-home {
+  color: #252820 !important;
+  font-weight: 700 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+
+.realiq-register-page .rq-auth-nav a {
+  text-decoration: none;
+}
+
+.realiq-register-page .rq-auth-nav a:hover {
+  color: #9b7438 !important;
+}
+/* High-contrast registration navbar text */
+.realiq-register-page .rq-auth-nav,
+.realiq-register-page .rq-auth-nav * {
+  color: #171914 !important;
+  -webkit-text-fill-color: #171914 !important;
+  opacity: 1 !important;
+  font-weight: 700 !important;
+  text-shadow: none !important;
+}
+
+.realiq-register-page .rq-auth-nav a:hover {
+  color: #805b27 !important;
+  -webkit-text-fill-color: #805b27 !important;
+}
+/* Deep olive registration navbar */
+.realiq-register-page .rq-auth-nav,
+.realiq-register-page .rq-auth-nav * {
+  color: #263B2D !important;
+  -webkit-text-fill-color: #263B2D !important;
+  opacity: 1 !important;
+  font-weight: 700 !important;
+  text-shadow: none !important;
+}
+
+.realiq-register-page .rq-auth-nav a:hover {
+  color: #9A773E !important;
+  -webkit-text-fill-color: #9A773E !important;
+}
+
+/* Cinematic camera depth */
+.rq-journey-stage { perspective: 1400px; }
+.rq-journey-image {
+  transform-origin: 50% 55%;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+}
+
+
+/* RealIQ continuous Three.js drone walkthrough */
+.rq-journey-stage.rq-drone-active {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: #11130f;
+}
+.rq-drone-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.rq-journey-stage.rq-drone-active .rq-journey-image {
+  display: none !important;
+}
+.rq-journey-stage .rq-journey-vignette {
+  z-index: 1;
+  pointer-events: none;
+}
+.rq-journey-stage .rq-experience-copy,
+.rq-journey-stage .rq-experience-topline,
+.rq-journey-stage .rq-experience-bottom,
+.rq-journey-stage .rq-experience-side-note,
+.rq-journey-stage .rq-journey-progress {
+  pointer-events: none;
+}
+.rq-journey-stage .rq-experience-copy a {
+  pointer-events: auto;
+}
+.rq-drone-error .rq-journey-image--exterior {
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+  clip-path: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rq-journey-stage.rq-drone-active .rq-drone-canvas {
+    display: none;
+  }
+}
+
+/* REALIQ ROYAL IVORY THEME */
+
+/* REALIQ ROYAL IVORY THEME */
+:root {
+  --navy-950: #493522;
+  --navy-900: #59432e;
+  --navy-800: #70563b;
+  --navy-700: #8a6d49;
+  --paper: #f5f0e6;
+  --paper-dim: #eae1d2;
+  --brass: #b58b4c;
+  --brass-light: #d6b878;
+  --emerald: #806747;
+  --slate: #786e60;
+  --ink: #382b20;
+  --white: #fffdf8;
+  --line: rgba(75, 56, 35, .13);
+  --line-light: rgba(75, 56, 35, .15);
+}
+
+body,
+body.realiq-home {
+  background: #f5f0e6;
+  color: #382b20;
+}
+
+body.realiq-home .rq-nav-wrap {
+  background: rgba(249, 246, 238, .94);
+  border-bottom: 1px solid rgba(139, 108, 65, .18);
+  backdrop-filter: blur(16px);
+}
+
+.realiq-home .rq-brand,
+.realiq-home .rq-nav-links a,
+.realiq-home .rq-login-link {
+  color: #493522;
+}
+
+.realiq-home .rq-brand-mark {
+  border-color: #b58b4c;
+  color: #9a713c;
+}
+
+.realiq-home .rq-brand > span:last-child > span {
+  color: #a17b45;
+}
+
+.realiq-home .rq-register-link {
+  background: #b58b4c;
+  color: #fffdf8;
+  border: 1px solid #b58b4c;
+}
+
+.realiq-home .rq-register-link:hover {
+  background: #9d743d;
+}
+
+.realiq-home .rq-logout-link {
+  color: #59432e;
+  border-color: rgba(89, 67, 46, .35);
+}
+
+.realiq-home .rq-experience {
+  background: #eee5d6;
+  color: #382b20;
+}
+
+.realiq-home .rq-experience-copy h1 {
+  color: #fffdf8;
+}
+
+.realiq-home .rq-experience-copy h1 em {
+  color: #e8c98e;
+}
+
+.realiq-home .rq-experience-cta {
+  border-color: #dfc18b;
+  color: #fff8e9;
+}
+
+.realiq-home .rq-experience-cta:hover {
+  background: #d6b878;
+  color: #382b20;
+}
+
+.realiq-home .rq-journey-progress span {
+  background: #d6b878;
+}
+
+/* Warm surfaces for the remaining homepage sections */
+.realiq-home .rq-journey,
+.realiq-home .login-section,
+.realiq-home .register-section {
+  background-color: #f5f0e6;
+  color: #382b20;
+}
+
+.realiq-home .rq-journey-intro h2,
+.realiq-home .rq-journey-outro h2,
+.realiq-home .rq-journey-copy h3 {
+  color: #493522;
+}
+
+.realiq-home .rq-journey-intro p {
+  color: #786e60;
+}
+
+.realiq-home .rq-journey-kicker,
+.realiq-home .rq-journey-intro h2 em,
+.realiq-home .rq-journey-outro h2 em {
+  color: #a17b45;
+}
+
+.realiq-home .rq-journey-hint {
+  color: #9a713c;
+}
+
+/* Consistent luxury controls and cards */
+.realiq-home button,
+.realiq-home .btn-brass {
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+
+.realiq-home input,
+.realiq-home select,
+.realiq-home textarea {
+  background: #fffdf8;
+  color: #382b20;
+  border-color: #ded2bd;
+}
+
+.realiq-home input:focus,
+.realiq-home select:focus,
+.realiq-home textarea:focus {
+  border-color: #b58b4c;
+  box-shadow: 0 0 0 3px rgba(181, 139, 76, .13);
+}
+
+.realiq-home .role-card,
+.realiq-home .listing-card {
+  background: #fffdf8;
+  border-color: #e6dccb;
+}
+
+.realiq-home .role-card:hover,
+.realiq-home .listing-card:hover {
+  border-color: #c9aa75;
+}
+
+.realiq-home footer {
+  background: #493522;
+  color: #f5f0e6;
+}
+
+@media (max-width: 760px) {
+  .realiq-home .rq-nav-wrap {
+    background: rgba(249, 246, 238, .97);
+  }
+}
+
+
+/* =========================================================
+   REALIQ � FINAL ROYAL WARM THEME CORRECTIONS
+   ========================================================= */
+
+:root {
+  --navy-950: #493522;
+  --navy-900: #60452f;
+  --navy-800: #76583a;
+  --navy-700: #8c6a43;
+  --paper: #f5f0e6;
+  --paper-dim: #e8ddc9;
+  --brass: #b58b4c;
+  --brass-light: #d6b878;
+  --ink: #382b20;
+  --line: rgba(96, 69, 47, .15);
+}
+
+/* Main property experience � warm photographic treatment */
+.realiq-home .rq-experience {
+  background: #60452f;
+}
+
+.realiq-home .rq-journey-vignette {
+  background:
+    linear-gradient(90deg, rgba(54, 38, 23, .72), rgba(54, 38, 23, .32) 48%, rgba(54, 38, 23, .04) 100%),
+    linear-gradient(0deg, rgba(54, 38, 23, .38), transparent 48%);
+}
+
+/* Property search */
+.realiq-home .rq-search-zone {
+  background: #f5f0e6 !important;
+  color: #382b20;
+}
+
+.realiq-home .rq-search-intro h2 {
+  color: #493522;
+}
+
+.realiq-home .rq-search-card {
+  background: #fffdf8 !important;
+  border-color: #e6dccb;
+  box-shadow: 0 22px 60px rgba(96, 69, 47, .09);
+}
+
+.realiq-home .rq-search-label,
+.realiq-home .rq-search-foot {
+  color: #78634b;
+}
+
+.realiq-home .rq-search-row input {
+  background: #f9f6ee;
+  color: #382b20;
+  border-color: #ded2bd;
+}
+
+.realiq-home .rq-search-row button {
+  background: #a77b43;
+  color: #fffdf8;
+}
+
+.realiq-home .rq-search-row button:hover {
+  background: #876037;
+}
+
+/* Roles */
+.realiq-home #roles {
+  background: #eee5d6;
+  color: #382b20;
+}
+
+.realiq-home #roles h2,
+.realiq-home #roles h3 {
+  color: #493522;
+}
+
+.realiq-home .role-grid {
+  background: #e2d5c1;
+  border-color: #e2d5c1;
+}
+
+.realiq-home .role-card {
+  background: #fffdf8;
+  color: #493522;
+  border-color: #e6dccb;
+}
+
+.realiq-home .role-card p {
+  color: #786e60;
+}
+
+.realiq-home .role-tag {
+  color: #a77b43;
+}
+
+/* Property listings */
+.realiq-home #listings {
+  background: #f5f0e6 !important;
+  color: #382b20;
+  border-color: #e2d5c1 !important;
+}
+
+.realiq-home #listings h2,
+.realiq-home .listing-loc {
+  color: #493522;
+}
+
+.realiq-home .listing-card {
+  background: #fffdf8;
+  border-color: #e6dccb;
+  box-shadow: 0 12px 35px rgba(96, 69, 47, .07);
+}
+
+.realiq-home .listing-price {
+  color: #a77b43;
+}
+
+.realiq-home .listing-meta {
+  color: #786e60;
+}
+
+/* Statistics � walnut and champagne */
+.realiq-home .stats-band {
+  background-color: #60452f;
+}
+
+.realiq-home .stats-band::after {
+  background: linear-gradient(
+    90deg,
+    rgba(54, 38, 23, .94),
+    rgba(96, 69, 47, .82)
+  );
+}
+
+.realiq-home .stats-inner h2,
+.realiq-home .stats-inner h3,
+.realiq-home .stats-inner strong {
+  color: #fff8e9;
+}
+
+.realiq-home .stats-inner em,
+.realiq-home .stats-inner .stat-number {
+  color: #d6b878;
+}
+
+/* Closing section */
+.realiq-home .rq-closing {
+  background: #eee5d6 !important;
+  color: #493522;
+}
+
+.realiq-home .rq-closing h2 {
+  color: #493522;
+}
+
+.realiq-home .rq-closing h2 em {
+  color: #a77b43;
+}
+
+.realiq-home .rq-closing-cta {
+  background: #a77b43;
+  color: #fffdf8;
+}
+
+.realiq-home .rq-closing-cta:hover {
+  background: #876037;
+  color: #fffdf8;
+}
+
+/* Footer � rich walnut, not black */
+.realiq-home footer {
+  background: #493522 !important;
+  color: #f5f0e6;
+}
+
+.realiq-home footer h4,
+.realiq-home footer .logo {
+  color: #e8ddc9;
+}
+
+.realiq-home footer p.desc,
+.realiq-home footer li a,
+.realiq-home .footer-bottom {
+  color: rgba(245, 240, 230, .72);
+}
+
+.realiq-home footer li a:hover {
+  color: #d6b878;
+}
+
+.realiq-home .footer-grid {
+  border-color: rgba(232, 221, 201, .2);
+}
+
+/* Consistent warm form controls */
+.realiq-home input,
+.realiq-home select,
+.realiq-home textarea {
+  background: #fffdf8;
+  color: #382b20;
+  border-color: #ded2bd;
+}
+
+/* Homepage expanded property inventory */
+.realiq-home .listing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 26px;
+}
+
+.realiq-home .listing-card {
+  overflow: hidden;
+  border-radius: 8px;
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.realiq-home .listing-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 18px 42px rgba(96, 69, 47, .14);
+}
+
+.realiq-home .listing-img {
+  height: 225px;
+  overflow: hidden;
+}
+
+.realiq-home .listing-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .5s ease;
+}
+
+.realiq-home .listing-card:hover .listing-img img {
+  transform: scale(1.045);
+}
+
+.realiq-home .listing-body {
+  padding: 22px;
+}
+
+.realiq-home .listing-body h3 {
+  margin: 10px 0;
+  color: #493522;
+  font: 600 18px/1.35 var(--rq-serif);
+}
+
+.realiq-home .listing-details-link {
+  display: inline-block;
+  margin-top: 18px;
+  color: #a77b43;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.realiq-home .listing-image-placeholder {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  background: #e8ddc9;
+  color: #806344;
+}
+
+@media (max-width: 760px) {
+  .realiq-home .listing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .realiq-home .listing-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================
+   REALIQ — SIMPLE ROYAL HOMEPAGE
+   ========================================================== */
+
+:root {
+  --rq-ivory: #F5F0E6;
+  --rq-champagne: #D6B878;
+  --rq-bronze: #A77B43;
+  --rq-walnut: #60452F;
+  --rq-deep-walnut: #493522;
+  --rq-cream: #E8DDC9;
+}
+
+.realiq-home {
+  background: var(--rq-ivory);
+  color: var(--rq-deep-walnut);
+}
+
+.realiq-home .rq-simple-hero {
+  min-height: 530px;
+  padding: 76px max(6%, calc((100% - 1240px)/2));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 52px;
+  background: var(--rq-ivory);
+}
+
+.rq-simple-hero-content { max-width: 570px; }
+
+.rq-simple-hero .rq-eyebrow {
+  color: var(--rq-bronze);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.rq-simple-hero h1 {
+  margin: 20px 0;
+  color: var(--rq-deep-walnut);
+  font: 600 clamp(40px, 5vw, 64px)/1.12 var(--rq-serif);
+  letter-spacing: -1.5px;
+}
+
+.rq-simple-hero h1 em { color: var(--rq-bronze); }
+
+.rq-simple-hero p {
+  max-width: 490px;
+  color: #75634F;
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.rq-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.rq-primary-cta,
+.rq-secondary-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 23px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: .2s ease;
+}
+
+.rq-primary-cta {
+  color: #fff;
+  background: var(--rq-walnut);
+}
+
+.rq-primary-cta:hover { background: var(--rq-bronze); }
+
+.rq-secondary-cta {
+  color: var(--rq-walnut);
+  border: 1px solid #C9B99E;
+}
+
+.rq-secondary-cta:hover { background: var(--rq-cream); }
+
+.rq-hero-trust {
+  margin-top: 27px;
+  color: #88765F;
+  font-size: 11px;
+  letter-spacing: .3px;
+}
+
+.rq-simple-hero-image {
+  height: 390px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--rq-cream);
+}
+
+.rq-simple-hero-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.realiq-home .rq-search-zone {
+  padding: 65px 6%;
+  background: #fffdf8;
+}
+
+.realiq-home .rq-search-card {
+  max-width: 1050px;
+  margin: 25px auto 0;
+  background: var(--rq-ivory);
+  border: 1px solid #E4D8C5;
+  box-shadow: 0 12px 35px rgba(96,69,47,.07);
+}
+
+.realiq-home .rq-search-zone h2,
+.realiq-home #roles h2,
+.realiq-home #listings h2 {
+  color: var(--rq-deep-walnut);
+}
+
+.realiq-home .rq-search-row button {
+  background: var(--rq-walnut);
+}
+
+.realiq-home .rq-search-row button:hover {
+  background: var(--rq-bronze);
+}
+
+.realiq-home #roles,
+.realiq-home #listings {
+  padding-top: 75px;
+  padding-bottom: 75px;
+  background: var(--rq-ivory) !important;
+}
+
+.realiq-home .role-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 22px;
+}
+
+.realiq-home .role-card,
+.realiq-home .listing-card {
+  background: #fffdf8;
+  border: 1px solid #E8DDC9;
+  border-radius: 6px;
+  box-shadow: 0 5px 20px rgba(96,69,47,.05);
+}
+
+.realiq-home .role-card h3,
+.realiq-home .listing-body h3 {
+  color: var(--rq-deep-walnut);
+}
+
+.realiq-home .role-tag,
+.realiq-home .listing-price {
+  color: var(--rq-bronze);
+}
+
+.realiq-home .rq-closing {
+  background: var(--rq-cream);
+}
+
+.realiq-home footer {
+  background: var(--rq-walnut);
+}
+
+@media (max-width: 800px) {
+  .realiq-home .rq-simple-hero {
+    grid-template-columns: 1fr;
+    padding: 55px 6%;
+    gap: 30px;
+  }
+
+  .rq-simple-hero-image { height: 300px; }
+
+  .realiq-home .role-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 520px) {
+  .rq-simple-hero-image { height: 230px; }
+  .rq-hero-actions { flex-direction: column; }
+  .rq-hero-actions a { width: 100%; }
+}

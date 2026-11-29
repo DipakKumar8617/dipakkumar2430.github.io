@@ -1,0 +1,186 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#17132d">
+  <title>Create Buyer Account | RealIQ</title>
+  <style>
+    :root {
+      --ink:#211b36; --muted:#777287; --royal:#292044;
+      --gold:#c49a52; --line:#e9e4ee; --bg:#f7f5f8;
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; min-height:100vh; display:grid; grid-template-columns:1fr 1fr;
+      background:var(--bg); color:var(--ink);
+      font-family:Inter,"Segoe UI",Arial,sans-serif;
+    }
+    .visual {
+      min-height:100vh; padding:54px clamp(28px,6vw,90px);
+      display:flex; flex-direction:column; justify-content:space-between;
+      color:white; background:linear-gradient(145deg,#17132d,#30234d 68%,#493858);
+    }
+    .brand,.mobile-brand { color:inherit; text-decoration:none; font-size:25px; font-weight:750; }
+    .brand span,.mobile-brand span { color:#d9b875; }
+    .visual-copy { max-width:490px; padding:60px 0; }
+    .eyebrow { color:#d9b875; text-transform:uppercase; letter-spacing:3px; font-size:11px; font-weight:700; }
+    .visual h1 { font-family:Georgia,serif; font-size:clamp(38px,5vw,64px); line-height:1.08; font-weight:400; margin:20px 0; }
+    .visual p { color:#d3cddd; font-size:16px; line-height:1.8; max-width:410px; }
+    .visual-foot { color:#bcb4ca; font-size:12px; }
+    .main { display:grid; place-items:center; padding:38px 24px; }
+    .panel { width:min(100%,450px); }
+    .mobile-brand { display:none; }
+    h2 { font-family:Georgia,serif; font-size:36px; font-weight:400; margin:0 0 9px; }
+    .intro { color:var(--muted); line-height:1.6; margin:0 0 22px; }
+    label { display:block; font-size:13px; font-weight:650; margin:14px 0 7px; }
+    input {
+      width:100%; border:1px solid var(--line); border-radius:9px;
+      padding:13px 14px; font-size:15px; background:white; color:var(--ink); outline:none;
+    }
+    input:focus { border-color:var(--gold); box-shadow:0 0 0 3px #c49a5220; }
+    button {
+      width:100%; border:0; border-radius:9px; padding:15px; margin-top:22px;
+      background:var(--royal); color:white; font-size:15px; font-weight:700; cursor:pointer;
+    }
+    button:hover { background:#3a2d5b; }
+    button:disabled { opacity:.6; cursor:wait; }
+    .message { min-height:22px; margin-top:13px; font-size:13px; line-height:1.5; }
+    .message.error { color:#b42318; }
+    .message.success { color:#18794e; }
+    .switch { text-align:center; color:var(--muted); font-size:14px; margin-top:20px; }
+    a { color:#6f542c; font-weight:650; text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .back { display:inline-block; margin-top:23px; font-size:13px; }
+    @media(max-width:760px) {
+      body { display:block; }
+      .visual { display:none; }
+      .main { min-height:100vh; padding:30px 23px; align-items:start; }
+      .panel { padding-top:8px; }
+      .mobile-brand { display:inline-block; margin-bottom:35px; color:var(--royal); font-size:23px; }
+      h2 { font-size:32px; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="visual">
+    <a class="brand" href="/">REAL<span>IQ</span></a>
+    <div class="visual-copy">
+      <div class="eyebrow">A smarter property journey</div>
+      <h1>Your next chapter starts with the right address.</h1>
+      <p>Create your Buyer account to save properties, request site visits and manage your property journey in one place.</p>
+    </div>
+    <div class="visual-foot">A smarter, more transparent property experience.</div>
+  </aside>
+
+  <main class="main">
+    <section class="panel">
+      <a class="mobile-brand" href="/">REAL<span>IQ</span></a>
+      <h2>Create your account</h2>
+      <p class="intro">Join RealIQ as a Buyer. It only takes a moment.</p>
+
+      <form id="buyerRegisterForm">
+        <label for="fullName">Full name</label>
+        <input id="fullName" name="fullName" type="text" minlength="2" maxlength="160" autocomplete="name" placeholder="Your full name" required>
+
+        <label for="phone">Phone number</label>
+        <input id="phone" name="phone" type="tel" minlength="7" maxlength="20" autocomplete="tel" placeholder="Your phone number" required>
+
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" required>
+
+        <label for="password">Create password</label>
+        <input id="password" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="At least 8 characters" required>
+
+        <label for="confirmPassword">Confirm password</label>
+        <input id="confirmPassword" name="confirmPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Enter your password again" required>
+
+        <button id="submitButton" type="submit">Create Buyer account</button>
+        <div id="formMessage" class="message" role="status" aria-live="polite"></div>
+      </form>
+
+      <div class="switch">Already have an account? <a id="loginLink" href="/buyer/login">Sign in</a></div>
+      <a class="back" id="backLink" href="/inventory">← Back to property discovery</a>
+    </section>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const propertyId = params.get("property_id");
+    const requestedNext = params.get("next");
+
+    function safeLocalDestination(value) {
+      if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\") || /[\r\n]/.test(value)) return null;
+      try {
+        const parsed = new URL(value, window.location.origin);
+        if (parsed.origin !== window.location.origin) return null;
+        return parsed.pathname + parsed.search + parsed.hash;
+      } catch {
+        return null;
+      }
+    }
+
+    const next = safeLocalDestination(requestedNext);
+    const state = new URLSearchParams();
+    if (propertyId && /^\d{1,10}$/.test(propertyId) && Number(propertyId) > 0) state.set("property_id", propertyId);
+    if (next) state.set("next", next);
+
+    const query = state.size ? "?" + state.toString() : "";
+    document.getElementById("loginLink").href = "/buyer/login" + query;
+    document.getElementById("backLink").href = next || (propertyId ? "/property/" + propertyId : "/inventory");
+
+    document.getElementById("buyerRegisterForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const message = document.getElementById("formMessage");
+      const button = document.getElementById("submitButton");
+      const password = document.getElementById("password").value;
+      const confirmPassword = document.getElementById("confirmPassword").value;
+
+      if (password !== confirmPassword) {
+        message.textContent = "Your passwords do not match.";
+        message.className = "message error";
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = "Creating account...";
+      message.textContent = "";
+      message.className = "message";
+
+      const payload = {
+        fullName: document.getElementById("fullName").value.trim(),
+        phone: document.getElementById("phone").value.trim(),
+        email: document.getElementById("email").value.trim(),
+        password,
+        confirmPassword,
+        role: "buyer"
+      };
+
+      if (propertyId && /^\d{1,10}$/.test(propertyId) && Number(propertyId) > 0) {
+        payload.property_id = Number(propertyId);
+      }
+
+      try {
+        const response = await fetch("/api/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.detail || "Unable to create your account. Please try again.");
+
+        const loginParams = new URLSearchParams(state);
+        loginParams.set("registered", "1");
+        window.location.assign("/buyer/login?" + loginParams.toString());
+      } catch (error) {
+        message.textContent = error.message || "Something went wrong. Please try again.";
+        message.className = "message error";
+        button.disabled = false;
+        button.textContent = "Create Buyer account";
+      }
+    });
+  </script>
+</body>
+</html>

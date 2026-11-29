@@ -1,0 +1,265 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#17132d">
+  <title>Buyer Sign In | RealIQ</title>
+  <style>
+
+:root {
+  color-scheme: light;
+  --ink: #242820;
+  --muted: #77796f;
+  --brass: #ad8950;
+  --paper: #f7f6f1;
+  --line: #e5e1d7;
+  --white: #fffefa;
+}
+* { box-sizing: border-box; }
+html { min-height: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  background:
+    linear-gradient(115deg, rgba(22, 25, 22, .78), rgba(31, 32, 27, .60)),
+    url("/images/realiq-journey-04-living-room.jpg") center/cover fixed;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+.visual { display: none !important; }
+.main {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 48px 24px;
+}
+.panel {
+  width: min(100%, 540px);
+  padding: clamp(30px, 5vw, 54px);
+  background: rgba(247, 246, 241, .97);
+  border: 1px solid rgba(229, 225, 215, .9);
+  border-radius: 5px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .25);
+}
+.mobile-brand {
+  display: inline-block;
+  margin-bottom: 38px;
+  color: var(--ink);
+  text-decoration: none;
+  font-family: Fraunces, Georgia, serif;
+  font-size: 27px;
+  font-weight: 600;
+  letter-spacing: .3px;
+}
+.mobile-brand span { color: var(--brass); }
+h2 {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-family: Fraunces, Georgia, serif;
+  font-size: clamp(34px, 5vw, 43px);
+  line-height: 1.12;
+  font-weight: 500;
+}
+.intro {
+  margin: 0 0 30px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.75;
+}
+label {
+  display: block;
+  margin: 19px 0 8px;
+  color: #55574e;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+}
+input {
+  display: block;
+  width: 100%;
+  min-height: 49px;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  outline: none;
+  background: var(--white);
+  color: var(--ink);
+  font: 14px Inter, "Segoe UI", Arial, sans-serif;
+  transition: border-color .2s, box-shadow .2s;
+}
+input:focus {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 3px rgba(173, 137, 80, .13);
+}
+button {
+  width: 100%;
+  min-height: 51px;
+  margin-top: 27px;
+  padding: 14px 18px;
+  border: 1px solid var(--brass);
+  border-radius: 3px;
+  background: var(--brass);
+  color: #fff;
+  font: 600 11px "IBM Plex Mono", monospace;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background .2s, border-color .2s;
+}
+button:hover {
+  background: #967341;
+  border-color: #967341;
+}
+button:disabled { opacity: .6; cursor: wait; }
+.message {
+  min-height: 22px;
+  margin-top: 15px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.message.error { color: #b42318; }
+.message.success { color: #18794e; }
+.switch {
+  margin-top: 25px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+  text-align: center;
+}
+a {
+  color: #8a693b;
+  font-weight: 600;
+  text-decoration: none;
+}
+a:hover { text-decoration: underline; }
+.back {
+  display: inline-block;
+  margin-top: 27px;
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+@media (max-width: 600px) {
+  .main { padding: 20px 14px; }
+  .panel { padding: 30px 23px; }
+  .mobile-brand { margin-bottom: 30px; }
+  h2 { font-size: 34px; }
+}
+
+  </style>
+    <link rel="stylesheet" href="/realiq-luxury-theme.css">
+</head>
+<body>
+  <aside class="visual">
+    <a class="brand" href="/">REAL<span>IQ</span></a>
+    <div class="visual-copy">
+      <div class="eyebrow">Your property journey</div>
+      <h1>A better way to find your place.</h1>
+      <p>Sign in to manage your saved properties, arrange visits and continue your buying journey with RealIQ.</p>
+    </div>
+    <div class="visual-foot">A smarter, more transparent property experience.</div>
+  </aside>
+
+  <main class="main">
+    <section class="panel">
+      <a class="mobile-brand" href="/">REAL<span>IQ</span></a>
+      <h2>Welcome back</h2>
+      <p class="intro">Sign in to your Buyer account to continue.</p>
+
+      <form id="buyerLoginForm">
+        <label for="identifier">Email address</label>
+        <input id="identifier" name="identifier" type="email" autocomplete="email" placeholder="you@example.com" required>
+
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+
+        <button id="submitButton" type="submit">Sign in to your account</button>
+        <div id="formMessage" class="message" role="status" aria-live="polite"></div>
+      </form>
+
+      <div class="switch">New to RealIQ? <a id="registerLink" href="/buyer/register">Create a Buyer account</a></div>
+      <a class="back" id="backLink" href="/inventory">← Back to property discovery</a>
+    </section>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const propertyId = params.get("property_id");
+    const requestedNext = params.get("next");
+    const resume = params.get("resume");
+
+    function safeLocalDestination(value) {
+      if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\") || /[\r\n]/.test(value)) return null;
+      try {
+        const parsed = new URL(value, window.location.origin);
+        if (parsed.origin !== window.location.origin) return null;
+        return parsed.pathname + parsed.search + parsed.hash;
+      } catch {
+        return null;
+      }
+    }
+
+    const validPropertyId = propertyId && /^\d{1,10}$/.test(propertyId) && Number(propertyId) > 0;
+    const next = safeLocalDestination(requestedNext) || (validPropertyId ? `/property/${propertyId}` : null);
+    const state = new URLSearchParams();
+    if (propertyId && /^\d{1,10}$/.test(propertyId) && Number(propertyId) > 0) state.set("property_id", propertyId);
+    if (next) state.set("next", next);
+    if (resume === "shortlist" || resume === "site_visit") state.set("resume", resume);
+
+    document.getElementById("registerLink").href = "/buyer/register" + (state.size ? "?" + state.toString() : "");
+    document.getElementById("backLink").href = next || (propertyId ? "/property/" + propertyId : "/inventory");
+
+    if (params.get("registered") === "1") {
+      const message = document.getElementById("formMessage");
+      message.textContent = "Your Buyer account has been created. Sign in to continue.";
+      message.className = "message success";
+    }
+
+    document.getElementById("buyerLoginForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = document.getElementById("submitButton");
+      const message = document.getElementById("formMessage");
+      button.disabled = true;
+      button.textContent = "Signing in...";
+      message.textContent = "";
+      message.className = "message";
+
+      const payload = {
+        identifier: document.getElementById("identifier").value.trim(),
+        password: document.getElementById("password").value
+      };
+      if (propertyId && /^\d{1,10}$/.test(propertyId) && Number(propertyId) > 0) {
+        payload.property_id = Number(propertyId);
+      }
+
+      try {
+        const response = await fetch("/api/auth/password/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.detail || "Unable to sign in. Check your details and try again.");
+
+        const destination = new URL(next || data.redirect || "/buyer", window.location.origin);
+        if (resume === "shortlist" || resume === "site_visit") {
+          destination.searchParams.set("resume", resume);
+        }
+        window.location.assign(destination.pathname + destination.search + destination.hash);
+      } catch (error) {
+        message.textContent = error.message || "Something went wrong. Please try again.";
+        message.className = "message error";
+        button.disabled = false;
+        button.textContent = "Sign in to your account";
+      }
+    });
+  </script>
+</body>
+</html>
+

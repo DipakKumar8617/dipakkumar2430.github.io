@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile | RealIQ</title>
+  <link rel="stylesheet" href="/realiq-luxury-theme.css">
+  <style>
+    :root {
+      --profile-green: #173d32;
+      --profile-green-dark: #102c25;
+      --profile-gold: #b18b50;
+      --profile-cream: #f7f5ef;
+      --profile-muted: #777b73;
+      --profile-border: #e8e4da;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--profile-cream);
+      color: #26342d;
+      font-family: Inter, Arial, sans-serif;
+    }
+    .profile-shell { min-height: 100vh; display: flex; }
+    .profile-sidebar {
+      width: 250px; flex: 0 0 250px; padding: 32px 20px;
+      background: var(--profile-green-dark); color: #fff;
+      display: flex; flex-direction: column;
+    }
+    .brand {
+      color: #fff; text-decoration: none; font-family: Georgia, serif;
+      font-size: 29px; letter-spacing: 1px; margin: 0 12px 42px;
+    }
+    .brand span { color: #c5a36d; }
+    .nav-label {
+      margin: 0 12px 14px; color: #aebdb4; font-size: 10px;
+      letter-spacing: 1.8px; text-transform: uppercase;
+    }
+    .profile-nav { display: grid; gap: 7px; }
+    .profile-nav a {
+      padding: 12px 14px; border-radius: 8px; color: #dce5df;
+      text-decoration: none; font-size: 13px; transition: .2s;
+    }
+    .profile-nav a:hover, .profile-nav a.active {
+      color: #fff; background: rgba(255,255,255,.12);
+    }
+    .profile-nav a.active { border-left: 3px solid var(--profile-gold); }
+    .sidebar-bottom { margin-top: auto; padding: 20px 12px 0; color: #aebdb4; font-size: 12px; }
+    .profile-main { flex: 1; min-width: 0; padding: 38px 5%; }
+    .topline {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 18px; margin-bottom: 30px;
+    }
+    .eyebrow { color: var(--profile-gold); text-transform: uppercase; letter-spacing: 2px; font-size: 10px; font-weight: 700; }
+    h1 { margin: 8px 0 6px; font: 38px Georgia, serif; color: var(--profile-green-dark); }
+    .subtitle { margin: 0; color: var(--profile-muted); font-size: 14px; }
+    .button {
+      border: 1px solid var(--profile-green); border-radius: 7px;
+      padding: 12px 19px; background: var(--profile-green); color: white;
+      cursor: pointer; font-weight: 600; font-size: 13px;
+    }
+    .button.secondary { background: transparent; color: var(--profile-green); }
+    .button:disabled { opacity: .6; cursor: wait; }
+    .identity-card {
+      display: flex; align-items: center; gap: 20px; padding: 27px 30px;
+      border-radius: 12px; background: var(--profile-green); color: white;
+      margin-bottom: 25px; box-shadow: 0 12px 30px rgba(20,48,38,.08);
+    }
+    .avatar {
+      width: 65px; height: 65px; border-radius: 50%; flex: 0 0 65px;
+      display: grid; place-items: center; background: #e8dcc5;
+      color: var(--profile-green-dark); font: 27px Georgia, serif;
+    }
+    .identity-card h2 { margin: 0 0 6px; font: 25px Georgia, serif; }
+    .identity-card p { margin: 0; color: #d4e0d8; font-size: 13px; }
+    .identity-tag {
+      margin-left: auto; padding: 8px 12px; border: 1px solid #789184;
+      border-radius: 30px; color: #f1e5ce; font-size: 11px;
+    }
+    .section-heading {
+      display: flex; align-items: end; justify-content: space-between;
+      margin: 30px 0 14px;
+    }
+    .section-heading h3 { margin: 0; font: 22px Georgia, serif; color: var(--profile-green-dark); }
+    .section-heading p { margin: 5px 0 0; color: var(--profile-muted); font-size: 12px; }
+    .details-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+    .detail-card {
+      min-width: 0; padding: 21px 22px; border: 1px solid var(--profile-border);
+      background: #fff; border-radius: 10px;
+    }
+    .detail-label { display: block; color: var(--profile-muted); font-size: 11px; margin-bottom: 9px; }
+    .detail-value { color: #24392f; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+    .detail-value.empty { color: #99988f; font-weight: 400; font-style: italic; }
+    .edit-panel {
+      display: none; margin-top: 25px; padding: 27px;
+      border: 1px solid var(--profile-border); background: #fff; border-radius: 12px;
+    }
+    .edit-panel.open { display: block; }
+    .edit-panel h3 { margin: 0 0 8px; font: 23px Georgia,serif; color: var(--profile-green-dark); }
+    .edit-panel > p { margin: 0 0 22px; color: var(--profile-muted); font-size: 13px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 17px; }
+    .field label { display: block; margin-bottom: 7px; font-size: 12px; font-weight: 600; color: #45564c; }
+    .field input, .field select {
+      width: 100%; min-height: 43px; border: 1px solid #dcded6;
+      border-radius: 6px; padding: 10px 12px; background: #fff;
+      color: #26342d; font: inherit; font-size: 13px;
+    }
+    .radio-row { display: flex; gap: 18px; flex-wrap: wrap; padding: 10px 0; }
+    .radio-row label { display: flex; gap: 7px; align-items: center; font-weight: 400; }
+    .form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+    .status { margin: 15px 0 0; font-size: 13px; color: var(--profile-muted); }
+    .status.error { color: #a33c32; }
+    .status.success { color: #28734d; }
+    .loading { padding: 35px; text-align: center; color: var(--profile-muted); }
+    @media(max-width:800px) {
+      .profile-sidebar { width: 205px; flex-basis: 205px; }
+      .profile-main { padding: 28px 22px; }
+      .identity-tag { display: none; }
+    }
+    @media(max-width:600px) {
+      .profile-shell { display: block; }
+      .profile-sidebar { width: 100%; padding: 17px; }
+      .brand { margin: 0 8px 15px; font-size: 25px; }
+      .nav-label, .sidebar-bottom { display: none; }
+      .profile-nav { display: flex; overflow-x: auto; gap: 5px; }
+      .profile-nav a { white-space: nowrap; padding: 10px; }
+      .profile-main { padding: 25px 16px; }
+      h1 { font-size: 31px; }
+      .topline { align-items: flex-start; flex-direction: column; }
+      .identity-card { padding: 20px; }
+      .details-grid, .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="profile-shell">
+  <aside class="profile-sidebar">
+    <a class="brand" href="/buyer/dashboard">Real<span>IQ</span></a>
+    <p class="nav-label">Buyer workspace</p>
+    <nav class="profile-nav">
+      <a href="/buyer/dashboard">Overview</a>
+      <a href="/buyer/discover">Discover Property</a>
+      <a href="/inventory">Live Inventory</a>
+      <a href="/buyer/journey">My Buying Journey</a>
+      <a href="/buyer-saved-properties.html">Saved Properties</a>
+      <a class="active" href="/buyer/profile">My Profile</a>
+    </nav>
+    <div class="sidebar-bottom">Your property journey, thoughtfully managed.</div>
+  </aside>
+
+  <main class="profile-main">
+    <div class="topline">
+      <div>
+        <div class="eyebrow">Account &amp; preferences</div>
+        <h1>My Profile</h1>
+        <p class="subtitle">Your personal details and property preferences in one place.</p>
+      </div>
+      <button class="button" id="editButton" type="button">Edit Profile</button>
+    </div>
+
+    <div id="loading" class="loading">Loading your profile details...</div>
+    <div id="profileContent" hidden>
+      <section class="identity-card">
+        <div class="avatar" id="avatar">B</div>
+        <div>
+          <h2 id="displayName">Buyer</h2>
+          <p id="displayType">Buyer account</p>
+        </div>
+        <span class="identity-tag">REALIQ BUYER</span>
+      </section>
+
+      <div class="section-heading">
+        <div><h3>Personal Information</h3><p>Your identity and buyer classification</p></div>
+      </div>
+      <div class="details-grid">
+        <div class="detail-card"><span class="detail-label">Full Name</span><div class="detail-value" id="v-name">?</div></div>
+        <div class="detail-card"><span class="detail-label">Buyer Category</span><div class="detail-value" id="v-type">?</div></div>
+      </div>
+
+      <div class="section-heading">
+        <div><h3>Residential Details</h3><p>Your location and regional settings</p></div>
+      </div>
+      <div class="details-grid">
+        <div class="detail-card"><span class="detail-label">Country of Residence</span><div class="detail-value" id="v-country">?</div></div>
+        <div class="detail-card"><span class="detail-label">Time Zone</span><div class="detail-value" id="v-timezone">?</div></div>
+      </div>
+
+      <div class="section-heading">
+        <div><h3>Property Preferences</h3><p>What you're looking for in your next property</p></div>
+      </div>
+      <div class="details-grid">
+        <div class="detail-card"><span class="detail-label">Preferred City</span><div class="detail-value" id="v-city">?</div></div>
+        <div class="detail-card"><span class="detail-label">Purchase Purpose</span><div class="detail-value" id="v-purpose">?</div></div>
+      </div>
+    </div>
+
+    <section class="edit-panel" id="editPanel">
+      <h3>Edit Your Details</h3>
+      <p>Update your information below and save your changes to your buyer account.</p>
+      <form id="profileForm">
+        <div class="field">
+          <label>Buyer Category</label>
+          <div class="radio-row">
+            <label><input type="radio" name="buyer_type" value="indian_resident" required> Indian Resident</label>
+            <label><input type="radio" name="buyer_type" value="nri_overseas" required> NRI / Overseas</label>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label for="fullName">Full Name</label><input id="fullName" name="full_name" maxlength="160" required></div>
+          <div class="field"><label for="preferredCity">Preferred City</label><input id="preferredCity" name="preferred_city" maxlength="100" placeholder="e.g. Kolkata"></div>
+          <div class="field"><label for="purpose">Purchase Purpose</label>
+            <select id="purpose" name="purchase_purpose">
+              <option value="">Select purpose</option>
+              <option value="self_use">Self Use</option>
+              <option value="investment">Investment</option>
+              <option value="commercial">Commercial</option>
+              <option value="land">Land</option>
+            </select>
+          </div>
+          <div class="field"><label for="country">Country of Residence</label><input id="country" name="country_of_residence" maxlength="100" placeholder="e.g. India"></div>
+          <div class="field"><label for="timezone">Time Zone</label><input id="timezone" name="timezone" maxlength="80" placeholder="e.g. Asia/Kolkata"></div>
+        </div>
+        <div class="form-actions">
+          <button class="button secondary" id="cancelEdit" type="button">Cancel</button>
+          <button class="button" id="saveButton" type="submit">Save Changes</button>
+        </div>
+        <p class="status" id="formStatus" role="status"></p>
+      </form>
+    </section>
+    <p class="status" id="pageStatus" role="status"></p>
+  </main>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let profile = null;
+
+  const labels = {
+    buyer_type: {
+      indian_resident: "Indian Resident",
+      nri_overseas: "NRI / Overseas"
+    },
+    purchase_purpose: {
+      self_use: "Self Use",
+      investment: "Investment",
+      commercial: "Commercial",
+      land: "Land"
+    }
+  };
+
+  function valueOrFallback(value) {
+    return value && String(value).trim() ? String(value) : "Not provided";
+  }
+
+  function setValue(id, value) {
+    const element = $(id);
+    const missing = !value || !String(value).trim();
+    element.textContent = missing ? "Not provided" : value;
+    element.classList.toggle("empty", missing);
+  }
+
+  function renderProfile(data) {
+    profile = data || {};
+    const name = valueOrFallback(profile.full_name);
+    const type = labels.buyer_type[profile.buyer_type] || "Not specified";
+    $("displayName").textContent = name;
+    $("displayType").textContent = type;
+    $("avatar").textContent = profile.full_name?.trim()?.charAt(0)?.toUpperCase() || "B";
+
+    setValue("v-name", profile.full_name);
+    setValue("v-type", labels.buyer_type[profile.buyer_type] || profile.buyer_type);
+    setValue("v-country", profile.country_of_residence);
+    setValue("v-timezone", profile.timezone);
+    setValue("v-city", profile.preferred_city);
+    setValue("v-purpose", labels.purchase_purpose[profile.purchase_purpose] || profile.purchase_purpose);
+
+    $("fullName").value = profile.full_name || "";
+    $("preferredCity").value = profile.preferred_city || "";
+    $("purpose").value = profile.purchase_purpose || "";
+    $("country").value = profile.country_of_residence || "";
+    $("timezone").value = profile.timezone || "";
+    document.querySelectorAll('input[name="buyer_type"]').forEach((radio) => {
+      radio.checked = radio.value === profile.buyer_type;
+    });
+    $("profileContent").hidden = false;
+  }
+
+  async function loadProfile() {
+    $("loading").hidden = false;
+    $("pageStatus").textContent = "";
+    try {
+      const response = await fetch("/api/buyer/profile", { credentials: "same-origin" });
+      if (response.status === 401 || response.status === 403) {
+        window.location.assign("/buyer/login");
+        return;
+      }
+      if (!response.ok) throw new Error("Could not load your profile. Please refresh and try again.");
+      const result = await response.json();
+      renderProfile(result.profile || {});
+      $("loading").hidden = true;
+    } catch (error) {
+      $("loading").textContent = error.message || "Unable to load profile details.";
+    }
+  }
+
+  function openEditor() {
+    $("editPanel").classList.add("open");
+    $("editPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  $("editButton").addEventListener("click", openEditor);
+  $("cancelEdit").addEventListener("click", () => {
+    renderProfile(profile);
+    $("formStatus").textContent = "";
+    $("editPanel").classList.remove("open");
+  });
+
+  $("profileForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const buyerType = document.querySelector('input[name="buyer_type"]:checked')?.value;
+    if (!buyerType) {
+      $("formStatus").textContent = "Please select your buyer category.";
+      $("formStatus").className = "status error";
+      return;
+    }
+
+    const payload = {
+      buyer_type: buyerType,
+      full_name: $("fullName").value.trim(),
+      preferred_city: $("preferredCity").value.trim() || null,
+      purchase_purpose: $("purpose").value || null,
+      country_of_residence: buyerType === "indian_resident" ? "India" : ($("country").value.trim() || null),
+      timezone: buyerType === "indian_resident" ? "Asia/Kolkata" : ($("timezone").value.trim() || null)
+    };
+
+    $("saveButton").disabled = true;
+    $("formStatus").textContent = "Saving your changes...";
+    $("formStatus").className = "status";
+
+    try {
+      const response = await fetch("/api/buyer/profile", {
+        method: "PUT",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.detail || "Unable to save your profile.");
+      renderProfile(result);
+      $("formStatus").textContent = "Your profile has been updated successfully.";
+      $("formStatus").className = "status success";
+      $("editPanel").classList.remove("open");
+    } catch (error) {
+      $("formStatus").textContent = error.message;
+      $("formStatus").className = "status error";
+    } finally {
+      $("saveButton").disabled = false;
+    }
+  });
+
+  loadProfile();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2199 @@
+
+======================================================================
+backend/app/transactions.py
+======================================================================
+
+def create_booking_endpoint(
+    transaction_id: int,
+    payload: BookingCreatePayload,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    account = resolve_session_account(request, db)
+
+    if str(account.role or "").strip().casefold() != "buyer":
+        raise HTTPException(
+            status_code=403,
+            detail="Only the transaction buyer can create a booking.",
+        )
+
+    try:
+        booking = create_booking(
+            db,
+            transaction_id=transaction_id,
+            buyer_account_id=account.id,
+            inventory_hold_id=payload.inventory_hold_id,
+        )
+        db.commit()
+        db.refresh(booking)
+        return {
+            "id": booking.id,
+            "transaction_id": booking.transaction_id,
+            "inventory_item_id": booking.inventory_item_id,
+            "inventory_hold_id": booking.inventory_hold_id,
+            "buyer_account_id": booking.buyer_account_id,
+            "agreed_amount": str(booking.agreed_amount),
+            "currency": booking.currency,
+            "status": booking.status,
+            "expires_at": booking.expires_at.isoformat(),
+        }
+    except (PermissionError, LookupError, ValueError) as exc:
+        db.rollback()
+        _raise_service_error(exc)
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Booking conflicts with an existing booking or inventory hold.",
+        ) from exc
+    except Exception:
+        db.rollback()
+        raise
+
+
+======================================================================
+backend/app/booking_service.py
+======================================================================
+
+def create_booking(
+    db: Session,
+    *,
+    transaction_id: int,
+    buyer_account_id: int,
+    inventory_hold_id: int,
+) -> Booking:
+    """Create a payable booking from an agreed transaction and active hold.
+
+    Caller owns commit/rollback.
+    """
+    now = _now()
+
+    transaction = db.scalar(
+        select(RealEstateTransaction)
+        .where(RealEstateTransaction.id == transaction_id)
+        .with_for_update()
+    )
+    if transaction is None:
+        raise LookupError("Transaction not found.")
+
+    if transaction.buyer_account_id != buyer_account_id:
+        raise PermissionError("Only the transaction buyer can create its booking.")
+
+    if transaction.status != "terms_agreed":
+        raise ValueError("Transaction must have agreed terms before booking.")
+
+    existing = db.scalar(
+        select(Booking)
+        .where(Booking.transaction_id == transaction_id)
+        .with_for_update()
+    )
+    if existing is not None:
+        if (
+            existing.buyer_account_id == buyer_account_id
+            and existing.inventory_hold_id == inventory_hold_id
+            and existing.status == "awaiting_payment"
+            and _as_naive_utc(existing.expires_at) > now
+        ):
+            return existing
+        raise ValueError("A booking already exists for this transaction.")
+
+    hold = db.scalar(
+        select(InventoryHold)
+        .where(InventoryHold.id == inventory_hold_id)
+        .with_for_update()
+    )
+    if hold is None:
+        raise LookupError("Inventory hold not found.")
+
+    if hold.buyer_account_id != buyer_account_id:
+        raise PermissionError("Inventory hold belongs to another buyer.")
+
+    if hold.inventory_item_id != transaction.inventory_item_id:
+        raise ValueError("Inventory hold does not match the transaction inventory.")
+
+    if hold.status != "active":
+        raise ValueError("Inventory hold is not active.")
+
+    hold_expiry = _as_naive_utc(hold.expires_at)
+    if hold_expiry <= now:
+        hold.status = "expired"
+        raise ValueError("Inventory hold has expired.")
+
+    inventory = db.scalar(
+        select(PropertyInventoryItem)
+        .where(PropertyInventoryItem.id == transaction.inventory_item_id)
+        .with_for_update()
+    )
+    if inventory is None:
+        raise LookupError("Inventory item not found.")
+
+    if inventory.property_listing_id != transaction.property_listing_id:
+        raise ValueError("Transaction inventory does not match its property.")
+
+    if inventory.availability_status != "available":
+        raise ValueError("Inventory item is no longer available.")
+
+    if transaction.transaction_type == "negotiation":
+        accepted_offer = db.scalar(
+            select(TransactionOffer)
+            .where(
+                TransactionOffer.transaction_id == transaction.id,
+                TransactionOffer.status == "accepted",
+            )
+            .order_by(TransactionOffer.id.desc())
+            .limit(1)
+            .with_for_update()
+        )
+        if accepted_offer is None:
+            raise ValueError("An accepted offer is required for negotiated booking.")
+        if accepted_offer.currency != "INR":
+            raise ValueError("Only INR bookings are currently supported.")
+        agreed_amount = _amount(accepted_offer.amount)
+    elif transaction.transaction_type == "direct_booking":
+        if inventory.price_inr is None:
+            raise ValueError("Inventory price is not configured.")
+        agreed_amount = _amount(inventory.price_inr)
+    else:
+        raise ValueError("Unsupported transaction type.")
+
+    booking = Booking(
+        transaction_id=transaction.id,
+        inventory_item_id=inventory.id,
+        inventory_hold_id=hold.id,
+        buyer_account_id=buyer_account_id,
+        agreed_amount=agreed_amount,
+        currency="INR",
+        status="awaiting_payment",
+        expires_at=hold_expiry,
+    )
+    db.add(booking)
+
+    previous_status = transaction.status
+    transaction.status = "booking_pending"
+    db.add(
+        TransactionEvent(
+            transaction_id=transaction.id,
+            actor_account_id=buyer_account_id,
+            event_type="booking_created",
+            from_status=previous_status,
+            to_status="booking_pending",
+            details={
+                "inventory_item_id": inventory.id,
+                "inventory_hold_id": hold.id,
+                "agreed_amount": str(agreed_amount),
+                "currency": "INR",
+            },
+        )
+    )
+
+    db.flush()
+    return booking
+
+def confirm_booking_after_capture(
+    db: Session,
+    *,
+    booking_id: int,
+    payment_attempt_id: int,
+) -> Booking:
+    """Confirm booking after the caller has independently verified capture.
+
+    Must be called in the same DB transaction as the payment ledger capture.
+    Caller owns commit/rollback.
+    """
+    from .models import PaymentAttempt
+
+    booking = db.scalar(
+        select(Booking)
+        .where(Booking.id == booking_id)
+        .with_for_update()
+    )
+    if booking is None:
+        raise LookupError("Booking not found.")
+
+    if booking.status not in {"awaiting_payment", "confirmed"}:
+        raise ValueError("Booking is not awaiting payment or already confirmed.")
+
+    payment = db.scalar(
+        select(PaymentAttempt)
+        .where(PaymentAttempt.id == payment_attempt_id)
+        .with_for_update()
+    )
+    if payment is None:
+        raise LookupError("Payment attempt not found.")
+
+    if payment.booking_id != booking.id:
+        raise ValueError("Payment attempt does not belong to this booking.")
+
+    if payment.status != "captured":
+        raise ValueError("Payment must be captured before booking confirmation.")
+
+    if payment.currency != booking.currency:
+        raise ValueError("Payment currency does not match booking currency.")
+
+    if _amount(payment.amount) != _amount(booking.agreed_amount):
+        raise ValueError("Payment amount does not match the booking amount.")
+
+    if booking.status == "confirmed":
+        confirmation_event = db.scalar(
+            select(TransactionEvent)
+            .where(
+                TransactionEvent.transaction_id == booking.transaction_id,
+                TransactionEvent.event_type == "booking_payment_confirmed",
+            )
+            .order_by(TransactionEvent.id.desc())
+            .limit(1)
+        )
+        details = (
+            confirmation_event.details
+            if confirmation_event is not None
+            and isinstance(confirmation_event.details, dict)
+            else {}
+        )
+        if str(details.get("payment_attempt_id") or "") != str(payment.id):
+            raise ValueError(
+                "Booking was already confirmed by a different payment attempt "
+                "or its confirmation record cannot be verified."
+            )
+        payment.failure_code = None
+        db.flush()
+        return booking
+
+    now = _now()
+    if _as_naive_utc(booking.expires_at) <= now:
+        raise ValueError("Booking has expired.")
+
+    transaction = db.scalar(
+        select(RealEstateTransaction)
+        .where(RealEstateTransaction.id == booking.transaction_id)
+        .with_for_update()
+    )
+    if transaction is None:
+        raise LookupError("Booking transaction not found.")
+
+    if transaction.status != "booking_pending":
+        raise ValueError("Transaction is not awaiting booking confirmation.")
+
+    hold = db.scalar(
+        select(InventoryHold)
+        .where(InventoryHold.id == booking.inventory_hold_id)
+        .with_for_update()
+    )
+    if hold is None:
+        raise LookupError("Booking inventory hold not found.")
+
+    if (
+        hold.status != "active"
+        or hold.buyer_account_id != booking.buyer_account_id
+        or hold.inventory_item_id != booking.inventory_item_id
+        or _as_naive_utc(hold.expires_at) <= now
+    ):
+        raise ValueError("Booking inventory hold is no longer valid.")
+
+    inventory = db.scalar(
+        select(PropertyInventoryItem)
+        .where(PropertyInventoryItem.id == booking.inventory_item_id)
+        .with_for_update()
+    )
+    if inventory is None:
+        raise LookupError("Booking inventory item not found.")
+
+    if inventory.availability_status != "available":
+        raise ValueError("Inventory item is no longer available.")
+
+    previous_status = transaction.status
+
+    hold.status = "converted"
+    inventory.availability_status = "reserved"
+    booking.status = "confirmed"
+    transaction.status = "booked"
+    payment.failure_code = None
+
+    db.add(
+        TransactionEvent(
+            transaction_id=transaction.id,
+            actor_account_id=None,
+            event_type="booking_payment_confirmed",
+            from_status=previous_status,
+            to_status="booked",
+            details={
+                "booking_id": booking.id,
+                "payment_attempt_id": payment.id,
+                "inventory_item_id": inventory.id,
+                "amount": str(booking.agreed_amount),
+                "currency": booking.currency,
+            },
+        )
+    )
+
+    db.flush()
+    return booking
+
+
+======================================================================
+backend/app/payments.py
+======================================================================
+
+def create_booking_payment(
+    booking_id: int,
+    request: Request,
+    idempotency_key: str = Header(
+        alias="Idempotency-Key",
+        min_length=1,
+        max_length=128,
+    ),
+    db: Session = Depends(get_db),
+):
+    account = _buyer_account(request, db)
+
+    try:
+        payment = create_payment_attempt(
+            db,
+            booking_id=booking_id,
+            buyer_account_id=account.id,
+            provider="razorpay",
+            idempotency_key=idempotency_key,
+        )
+        db.commit()
+        db.refresh(payment)
+
+        # A retry with the same key reuses an already-created Razorpay order.
+        if payment.provider_order_id:
+            return {
+                "payment": _payment_data(payment),
+                "checkout": {
+                    "key_id": RazorpayGateway().config.key_id,
+                    "order_id": payment.provider_order_id,
+                    "amount": int(payment.amount * 100),
+                    "currency": payment.currency,
+                },
+            }
+
+        gateway = RazorpayGateway()
+        order = gateway.create_order(
+            payment_attempt_id=payment.id,
+            amount=payment.amount,
+            currency=payment.currency,
+        )
+
+        payment.provider_order_id = order["id"]
+        update_payment_status(db, payment.id, "pending")
+        db.commit()
+        db.refresh(payment)
+
+        return {
+            "payment": _payment_data(payment),
+            "checkout": {
+                "key_id": gateway.config.key_id,
+                "order_id": order["id"],
+                "amount": order["amount"],
+                "currency": order["currency"],
+            },
+        }
+
+    except (PermissionError, LookupError, ValueError) as exc:
+        db.rollback()
+        _service_error(exc)
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="A conflicting payment attempt already exists. Retry with the same idempotency key.",
+        ) from exc
+    except RazorpayError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=502,
+            detail="Payment gateway is temporarily unavailable. Retry using the same idempotency key.",
+        ) from exc
+
+def create_payment_refund(
+    payment_attempt_id: int,
+    payload: RefundCreatePayload,
+    request: Request,
+    idempotency_key: str = Header(
+        alias="Idempotency-Key",
+        min_length=1,
+        max_length=128,
+    ),
+    db: Session = Depends(get_db),
+):
+    account = resolve_session_account(request, db)
+    if str(account.role or "").strip().casefold() != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Only administrators can initiate payment refunds.",
+        )
+
+    payment = db.scalar(
+        select(PaymentAttempt).where(
+            PaymentAttempt.id == payment_attempt_id
+        )
+    )
+    if payment is None:
+        raise HTTPException(status_code=404, detail="Payment attempt not found.")
+
+    if payment.provider != "razorpay" or not payment.provider_payment_id:
+        raise HTTPException(
+            status_code=409,
+            detail="Payment has no verified Razorpay payment ID.",
+        )
+
+    # Never resubmit an existing ambiguous request: the provider may
+    # already have accepted it even if our original request timed out.
+    existing = db.scalar(
+        select(PaymentRefund).where(
+            PaymentRefund.provider == payment.provider,
+            PaymentRefund.idempotency_key == idempotency_key,
+        )
+    )
+    if existing is not None:
+        same_request = (
+            existing.payment_attempt_id == payment.id
+            and Decimal(str(existing.amount)) == Decimal(str(payload.amount))
+            and existing.currency == payment.currency
+        )
+        if not same_request:
+            raise HTTPException(
+                status_code=409,
+                detail="Idempotency key was already used for a different refund request.",
+            )
+
+        return {
+            "id": existing.id,
+            "payment_attempt_id": existing.payment_attempt_id,
+            "amount": str(existing.amount),
+            "currency": existing.currency,
+            "status": existing.status,
+            "provider_refund_id": existing.provider_refund_id,
+            "message": "Existing refund request returned; no duplicate provider request was made.",
+        }
+
+    try:
+        refund = create_refund_request(
+            db,
+            payment_attempt_id=payment_attempt_id,
+            amount=payload.amount,
+            idempotency_key=idempotency_key,
+        )
+        db.commit()
+        db.refresh(refund)
+
+        # Atomically claim submission to prevent concurrent provider requests.
+        claim = db.execute(
+            update(PaymentRefund)
+            .where(
+                PaymentRefund.id == refund.id,
+                PaymentRefund.status == "requested",
+            )
+            .values(status="submitted")
+        )
+        db.commit()
+
+        if claim.rowcount != 1:
+            db.refresh(refund)
+            return {
+                "id": refund.id,
+                "payment_attempt_id": refund.payment_attempt_id,
+                "amount": str(refund.amount),
+                "currency": refund.currency,
+                "status": refund.status,
+                "provider_refund_id": refund.provider_refund_id,
+                "message": "Refund is already being processed; no duplicate provider request was made.",
+            }
+
+        gateway = RazorpayGateway()
+
+        provider_refund = gateway.create_refund(
+            payment_id=payment.provider_payment_id,
+            amount=refund.amount,
+            currency=refund.currency,
+            receipt=f"refund-{refund.id}",
+            notes={"internal_refund_id": str(refund.id)},
+        )
+
+        update_refund_submission(
+            db,
+            refund.id,
+            status="unknown",
+            provider_refund_id=provider_refund["id"],
+        )
+        db.commit()
+
+        verified = gateway.verify_refund(
+            refund_id=provider_refund["id"],
+            expected_payment_id=payment.provider_payment_id,
+            expected_amount=refund.amount,
+            expected_currency=refund.currency,
+        )
+
+        if verified["status"] == "processed":
+            record_provider_confirmed_refund(
+                db,
+                refund.id,
+                provider_refund_id=verified["id"],
+                provider_payment_id=verified["payment_id"],
+                amount=verified["amount"],
+                currency=verified["currency"],
+            )
+        else:
+            update_refund_submission(
+                db,
+                refund.id,
+                status=verified["status"],
+            )
+
+        db.commit()
+        db.refresh(refund)
+
+        return {
+            "id": refund.id,
+            "payment_attempt_id": refund.payment_attempt_id,
+            "amount": str(refund.amount),
+            "currency": refund.currency,
+            "status": refund.status,
+            "provider_refund_id": refund.provider_refund_id,
+        }
+
+    except (PermissionError, LookupError, ValueError) as exc:
+        db.rollback()
+        _service_error(exc)
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Refund conflicts with an existing request or ledger entry.",
+        ) from exc
+    except RazorpayVerificationError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=502,
+            detail="Refund provider state could not be verified. The request is retained for reconciliation.",
+        ) from exc
+    except RazorpayError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=502,
+            detail="Refund outcome is unknown. The request is retained; do not submit another refund.",
+        ) from exc
+
+def verify_checkout_payment(
+    payment_attempt_id: int,
+    payload: CheckoutVerification,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    account = _buyer_account(request, db)
+    payment = db.scalar(
+        select(PaymentAttempt).where(
+            PaymentAttempt.id == payment_attempt_id,
+            PaymentAttempt.buyer_account_id == account.id,
+        )
+    )
+    if payment is None:
+        raise HTTPException(status_code=404, detail="Payment attempt not found.")
+
+    if payment.provider != 'razorpay':
+        raise HTTPException(
+            status_code=409,
+            detail="Payment has no verified Razorpay payment ID.",
+        )
+
+    if payment.provider != "razorpay" or not payment.provider_order_id:
+        raise HTTPException(status_code=409, detail="Payment has no valid Razorpay order.")
+
+    try:
+        gateway = RazorpayGateway()
+
+        if payload.razorpay_order_id != payment.provider_order_id:
+            raise HTTPException(status_code=409, detail="Razorpay order does not match this payment.")
+
+        if not gateway.verify_checkout_signature(
+            order_id=payload.razorpay_order_id,
+            payment_id=payload.razorpay_payment_id,
+            signature=payload.razorpay_signature,
+        ):
+            raise HTTPException(status_code=400, detail="Payment signature is invalid.")
+
+        verified = gateway.verify_captured_payment(
+            payment_id=payload.razorpay_payment_id,
+            expected_order_id=payment.provider_order_id,
+            expected_amount=payment.amount,
+            expected_currency=payment.currency,
+        )
+
+        record_verified_capture(
+            db,
+            payment.id,
+            provider_transaction_id=verified["payment_id"],
+            provider_payment_id=verified["payment_id"],
+            amount=payment.amount,
+            currency=payment.currency,
+        )
+        # Preserve the verified capture even if booking confirmation fails.
+        db.commit()
+
+        try:
+            confirm_booking_after_capture(
+                db,
+                booking_id=payment.booking_id,
+                payment_attempt_id=payment.id,
+            )
+            db.commit()
+        except Exception as exc:
+            _mark_booking_confirmation_failed(db, payment.id)
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "Payment was captured, but booking confirmation failed. "
+                    "Reconciliation is required; retry verification later."
+                ),
+            ) from exc
+
+        db.refresh(payment)
+        return _payment_data(payment)
+
+    except HTTPException:
+        db.rollback()
+        raise
+    except (PermissionError, LookupError, ValueError) as exc:
+        db.rollback()
+        _service_error(exc)
+    except RazorpayVerificationError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except RazorpayError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to verify payment with the gateway. Please retry.",
+        ) from exc
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Payment verification conflicts with an existing ledger entry.",
+        ) from exc
+
+
+======================================================================
+backend/app/payment_service.py
+======================================================================
+
+def create_payment_attempt(
+    db: Session,
+    *,
+    booking_id: int,
+    buyer_account_id: int,
+    provider: str,
+    idempotency_key: str,
+):
+    """Return the booking's single provider order/attempt, creating it once.
+
+    The booking row is locked before checking for an existing attempt. This
+    serializes competing requests for the same booking on the production DB.
+    Razorpay payment retries should reuse the same order and internal attempt.
+    """
+    provider = _provider(provider)
+    key = _required_text(idempotency_key, "Idempotency key", 128)
+
+    def validate_key_match(attempt):
+        if (
+            attempt.booking_id != booking_id
+            or attempt.buyer_account_id != buyer_account_id
+        ):
+            raise ValueError("Idempotency key was already used for another payment.")
+        return attempt
+
+    existing = db.execute(
+        select(PaymentAttempt).where(
+            PaymentAttempt.provider == provider,
+            PaymentAttempt.idempotency_key == key,
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        return validate_key_match(existing)
+
+    booking = db.execute(
+        select(Booking)
+        .where(Booking.id == booking_id)
+        .with_for_update()
+    ).scalar_one_or_none()
+
+    if booking is None:
+        raise LookupError("Booking not found.")
+    if booking.buyer_account_id != buyer_account_id:
+        raise PermissionError("Only the booking buyer can initiate its payment.")
+
+    # Recheck after acquiring the booking lock. A concurrent request using
+    # the same key may have created the attempt while this request was waiting.
+    existing = db.execute(
+        select(PaymentAttempt).where(
+            PaymentAttempt.provider == provider,
+            PaymentAttempt.idempotency_key == key,
+        ).with_for_update()
+    ).scalar_one_or_none()
+    if existing is not None:
+        return validate_key_match(existing)
+
+    attempts = db.execute(
+        select(PaymentAttempt)
+        .where(PaymentAttempt.booking_id == booking.id)
+        .order_by(PaymentAttempt.id.asc())
+        .with_for_update()
+    ).scalars().all()
+
+    if len(attempts) > 1:
+        raise ValueError(
+            "Multiple payment attempts already exist for this booking; "
+            "manual reconciliation is required."
+        )
+
+    if attempts:
+        existing_attempt = attempts[0]
+        if (
+            existing_attempt.buyer_account_id != buyer_account_id
+            or existing_attempt.provider != provider
+        ):
+            raise ValueError(
+                "An existing payment attempt conflicts with this booking."
+            )
+        if existing_attempt.status == "cancelled":
+            raise ValueError(
+                "The existing payment attempt was cancelled; "
+                "administrator reconciliation is required."
+            )
+        # A failed Razorpay payment can be retried against the same order.
+        # Never create another order merely because the client sent a new key.
+        return existing_attempt
+
+    if booking.status != "awaiting_payment":
+        raise ValueError("Booking is not awaiting payment.")
+    if booking.expires_at <= _now():
+        raise ValueError("Booking payment window has expired.")
+    if booking.agreed_amount is None:
+        raise ValueError("Booking has no agreed payment amount.")
+
+    payment = PaymentAttempt(
+        booking_id=booking.id,
+        buyer_account_id=buyer_account_id,
+        provider=provider,
+        idempotency_key=key,
+        amount=_money(booking.agreed_amount),
+        currency=_currency(booking.currency),
+        status="created",
+    )
+    db.add(payment)
+    db.flush()
+    return payment
+
+def record_verified_capture(
+    db: Session,
+    payment_attempt_id: int,
+    *,
+    provider_transaction_id: str,
+    amount,
+    currency: str,
+    provider_payment_id: str | None = None,
+):
+    """Record a full capture after authoritative provider verification."""
+    payment = _locked_payment(db, payment_attempt_id)
+    transaction_id = _required_text(provider_transaction_id, "Provider transaction ID", 128)
+    amount = _money(amount)
+    currency = _currency(currency)
+
+    duplicate = db.execute(
+        select(PaymentLedgerEntry).where(
+            PaymentLedgerEntry.provider == payment.provider,
+            PaymentLedgerEntry.provider_transaction_id == transaction_id,
+        )
+    ).scalar_one_or_none()
+
+    if duplicate is not None:
+        if (
+            duplicate.payment_attempt_id != payment.id
+            or duplicate.entry_type != "capture"
+            or duplicate.amount != amount
+            or duplicate.currency != currency
+        ):
+            raise ValueError("Provider transaction ID conflicts with an existing ledger entry.")
+        return duplicate
+
+    # Razorpay can report one payment attempt as failed and then accept a
+    # retry against the same order. Only this independently verified capture
+    # path may recover that failed lifecycle state.
+    if payment.status not in {"created", "pending", "authorized", "failed"}:
+        raise ValueError("Payment is not eligible for capture.")
+    if amount != payment.amount or currency != payment.currency:
+        raise ValueError("Capture amount or currency does not match the payment attempt.")
+
+    entry = PaymentLedgerEntry(
+        payment_attempt_id=payment.id,
+        provider=payment.provider,
+        provider_transaction_id=transaction_id,
+        entry_type="capture",
+        amount=amount,
+        currency=currency,
+    )
+    db.add(entry)
+
+    payment.status = "captured"
+    if provider_payment_id:
+        payment.provider_payment_id = _required_text(
+            provider_payment_id, "Provider payment ID", 128
+        )
+    db.flush()
+    return entry
+
+
+======================================================================
+backend/app/refund_service.py
+======================================================================
+
+def get_refundable_balance(db: Session, payment: PaymentAttempt) -> Decimal:
+    entries = db.execute(
+        select(PaymentLedgerEntry).where(
+            PaymentLedgerEntry.payment_attempt_id == payment.id
+        )
+    ).scalars().all()
+
+    captured = sum(
+        (entry.amount for entry in entries if entry.entry_type == "capture"),
+        Decimal("0.00"),
+    )
+    deductions = sum(
+        (
+            entry.amount
+            for entry in entries
+            if entry.entry_type in {"refund", "reversal", "chargeback"}
+        ),
+        Decimal("0.00"),
+    )
+    return captured - deductions
+
+def create_refund_request(
+    db: Session,
+    *,
+    payment_attempt_id: int,
+    amount,
+    idempotency_key: str,
+) -> PaymentRefund:
+    """Reserve refundable balance. Caller owns commit/rollback."""
+    key = _required_text(idempotency_key, "Idempotency key")
+    payment = db.scalar(
+        select(PaymentAttempt)
+        .where(PaymentAttempt.id == payment_attempt_id)
+        .with_for_update()
+    )
+    if payment is None:
+        raise LookupError("Payment attempt not found.")
+
+    existing = db.scalar(
+        select(PaymentRefund).where(
+            PaymentRefund.provider == payment.provider,
+            PaymentRefund.idempotency_key == key,
+        )
+    )
+    amount = _money(amount)
+
+    if existing is not None:
+        if (
+            existing.payment_attempt_id != payment.id
+            or existing.amount != amount
+            or existing.currency != payment.currency
+        ):
+            raise ValueError("Idempotency key was already used for a different refund.")
+        return existing
+
+    if payment.status not in {"captured", "partially_refunded"}:
+        raise ValueError("Only captured payments can be refunded.")
+
+    balance = get_refundable_balance(db, payment)
+
+    active_refunds = db.execute(
+        select(PaymentRefund).where(
+            PaymentRefund.payment_attempt_id == payment.id,
+            PaymentRefund.status.in_(ACTIVE_REFUND_STATUSES),
+        )
+    ).scalars().all()
+
+    reserved = sum(
+        (refund.amount for refund in active_refunds),
+        Decimal("0.00"),
+    )
+
+    if amount > balance - reserved:
+        raise ValueError("Refund exceeds the unreserved captured balance.")
+
+    refund = PaymentRefund(
+        payment_attempt_id=payment.id,
+        provider=payment.provider,
+        idempotency_key=key,
+        amount=amount,
+        currency=payment.currency,
+        status="requested",
+    )
+    db.add(refund)
+    db.flush()
+    return refund
+
+def record_provider_confirmed_refund(
+    db: Session,
+    refund_id: int,
+    *,
+    provider_refund_id: str,
+    provider_payment_id: str,
+    amount,
+    currency: str,
+) -> PaymentRefund:
+    """Record only after independently verifying the provider reports processed."""
+    refund = db.scalar(
+        select(PaymentRefund)
+        .where(PaymentRefund.id == refund_id)
+        .with_for_update()
+    )
+    if refund is None:
+        raise LookupError("Refund request not found.")
+
+    provider_refund_id = _required_text(provider_refund_id, "Provider refund ID")
+    provider_payment_id = _required_text(provider_payment_id, "Provider payment ID")
+    amount = _money(amount)
+    currency = _required_text(currency, "Currency", 3).upper()
+
+    payment = db.scalar(
+        select(PaymentAttempt)
+        .where(PaymentAttempt.id == refund.payment_attempt_id)
+        .with_for_update()
+    )
+    if payment is None:
+        raise LookupError("Payment attempt not found.")
+
+    if payment.provider_payment_id != provider_payment_id:
+        raise ValueError("Refund belongs to a different provider payment.")
+
+    if amount != refund.amount or currency != refund.currency:
+        raise ValueError("Provider refund amount or currency does not match the request.")
+
+    if refund.provider_refund_id not in {None, provider_refund_id}:
+        raise ValueError("Provider refund ID does not match the request.")
+
+    if refund.status == "processed":
+        if refund.provider_refund_id != provider_refund_id:
+            raise ValueError("Processed refund has a conflicting provider ID.")
+        return refund
+
+    record_verified_refund(
+        db,
+        payment.id,
+        provider_transaction_id=provider_refund_id,
+        amount=amount,
+        currency=currency,
+    )
+
+    refund.provider_refund_id = provider_refund_id
+    refund.status = "processed"
+    refund.failure_code = None
+    db.flush()
+    return refund
+
+
+======================================================================
+tests/conftest.py
+======================================================================
+
+import os
+
+# Isolated, non-production configuration for automated tests.
+os.environ["APP_ENV"] = "development"
+os.environ["SESSION_SECRET"] = "ci-only-test-secret-never-use-in-production"
+os.environ["GOOGLE_CLIENT_ID"] = ""
+os.environ["DATABASE_URL"] = "sqlite+pysqlite:///:memory:"
+
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.app import main, models
+from backend.app.database import Base, engine
+
+if engine.dialect.name != "sqlite":
+    raise RuntimeError("Tests must use the isolated SQLite database.")
+
+
+
+@pytest.fixture
+def client():
+    Base.metadata.drop_all(bind=engine)
+    Base.metadata.create_all(bind=engine)
+    main.otp_records.clear()
+    with TestClient(main.app) as test_client:
+        yield test_client
+    main.otp_records.clear()
+    Base.metadata.drop_all(bind=engine)
+
+
+
+======================================================================
+tests/test_booking_service.py
+======================================================================
+
+def test_create_direct_booking_from_valid_hold():
+    db = MagicMock()
+    transaction = make_transaction()
+    hold = make_hold()
+    inventory = make_inventory()
+
+    db.scalar.side_effect = [transaction, None, hold, inventory]
+
+    booking = create_booking(
+        db,
+        transaction_id=10,
+        buyer_account_id=1,
+        inventory_hold_id=40,
+    )
+
+    assert booking.transaction_id == 10
+    assert booking.inventory_item_id == 20
+    assert booking.agreed_amount == Decimal("125000.00")
+    assert booking.currency == "INR"
+    assert booking.status == "awaiting_payment"
+    assert transaction.status == "booking_pending"
+    assert db.flush.called
+
+def test_create_booking_rejects_another_buyers_transaction():
+    db = MagicMock()
+    db.scalar.return_value = make_transaction(buyer_account_id=99)
+
+    with pytest.raises(PermissionError, match="transaction buyer"):
+        create_booking(
+            db,
+            transaction_id=10,
+            buyer_account_id=1,
+            inventory_hold_id=40,
+        )
+
+    db.add.assert_not_called()
+
+def test_create_booking_rejects_expired_hold():
+    db = MagicMock()
+    db.scalar.side_effect = [
+        make_transaction(),
+        None,
+        make_hold(expires_at=datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=1)),
+    ]
+
+    with pytest.raises(ValueError, match="expired"):
+        create_booking(
+            db,
+            transaction_id=10,
+            buyer_account_id=1,
+            inventory_hold_id=40,
+        )
+
+    db.add.assert_not_called()
+
+def test_create_booking_rejects_inventory_mismatch():
+    db = MagicMock()
+    db.scalar.side_effect = [
+        make_transaction(),
+        None,
+        make_hold(inventory_item_id=999),
+    ]
+
+    with pytest.raises(ValueError, match="does not match"):
+        create_booking(
+            db,
+            transaction_id=10,
+            buyer_account_id=1,
+            inventory_hold_id=40,
+        )
+
+    db.add.assert_not_called()
+
+def test_confirm_booking_after_verified_capture():
+    db = MagicMock()
+    booking = SimpleNamespace(
+        id=50,
+        transaction_id=10,
+        inventory_item_id=20,
+        inventory_hold_id=40,
+        buyer_account_id=1,
+        agreed_amount=Decimal("125000.00"),
+        currency="INR",
+        status="awaiting_payment",
+        expires_at=future(),
+    )
+    payment = SimpleNamespace(
+        id=60,
+        booking_id=50,
+        status="captured",
+        amount=Decimal("125000.00"),
+        currency="INR",
+    )
+    transaction = make_transaction(status="booking_pending")
+    hold = make_hold()
+    inventory = make_inventory()
+
+    db.scalar.side_effect = [booking, payment, transaction, hold, inventory]
+
+    result = confirm_booking_after_capture(
+        db,
+        booking_id=50,
+        payment_attempt_id=60,
+    )
+
+    assert result.status == "confirmed"
+    assert transaction.status == "booked"
+    assert hold.status == "converted"
+    assert inventory.availability_status == "reserved"
+    assert db.flush.called
+
+def test_confirmation_rejects_uncaptured_payment():
+    db = MagicMock()
+    booking = SimpleNamespace(
+        id=50,
+        status="awaiting_payment",
+        expires_at=future(),
+        agreed_amount=Decimal("125000.00"),
+        currency="INR",
+    )
+    payment = SimpleNamespace(
+        id=60,
+        booking_id=50,
+        status="pending",
+        amount=Decimal("125000.00"),
+        currency="INR",
+    )
+    db.scalar.side_effect = [booking, payment]
+
+    with pytest.raises(ValueError, match="captured"):
+        confirm_booking_after_capture(
+            db,
+            booking_id=50,
+            payment_attempt_id=60,
+        )
+
+    db.flush.assert_not_called()
+
+def test_confirmed_booking_replay_requires_same_payment_attempt():
+    db = MagicMock()
+    booking = SimpleNamespace(
+        id=50,
+        transaction_id=10,
+        status="confirmed",
+        agreed_amount=Decimal("125000.00"),
+        currency="INR",
+    )
+    payment = SimpleNamespace(
+        id=60,
+        booking_id=50,
+        status="captured",
+        amount=Decimal("125000.00"),
+        currency="INR",
+        failure_code="booking_confirmation_failed",
+    )
+    event = SimpleNamespace(details={"payment_attempt_id": 60})
+    db.scalar.side_effect = [booking, payment, event]
+
+    result = confirm_booking_after_capture(
+        db,
+        booking_id=50,
+        payment_attempt_id=60,
+    )
+
+    assert result is booking
+    assert payment.failure_code is None
+    db.add.assert_not_called()
+
+def test_confirmed_booking_rejects_a_different_payment_attempt():
+    db = MagicMock()
+    booking = SimpleNamespace(
+        id=50,
+        transaction_id=10,
+        status="confirmed",
+        agreed_amount=Decimal("125000.00"),
+        currency="INR",
+    )
+    payment = SimpleNamespace(
+        id=61,
+        booking_id=50,
+        status="captured",
+        amount=Decimal("125000.00"),
+        currency="INR",
+        failure_code=None,
+    )
+    event = SimpleNamespace(details={"payment_attempt_id": 60})
+    db.scalar.side_effect = [booking, payment, event]
+
+    with pytest.raises(ValueError, match="different payment attempt"):
+        confirm_booking_after_capture(
+            db,
+            booking_id=50,
+            payment_attempt_id=61,
+        )
+
+    db.add.assert_not_called()
+
+
+======================================================================
+tests/test_payments_api.py
+======================================================================
+
+def test_refund_api_returns_existing_identical_idempotent_request(monkeypatch):
+    payment, existing = make_case()
+
+    result = invoke_handler(monkeypatch, payment, existing)
+
+    assert result["id"] == 41
+    assert result["status"] == "processed"
+    assert "no duplicate provider request" in result["message"]
+
+def test_refund_api_rejects_conflicting_idempotency_key(monkeypatch, case):
+    payment, existing = make_case(**case)
+
+    with pytest.raises(HTTPException) as exc:
+        invoke_handler(monkeypatch, payment, existing)
+
+    assert exc.value.status_code == 409
+    assert "Idempotency key" in exc.value.detail
+
+def test_refund_recovery_does_not_resubmit_when_provider_match_missing(monkeypatch):
+    from backend.app import refund_service
+
+    refund, payment = recovery_refund_case()
+    db = RecoveryFakeDB([refund, payment])
+    make_recovery_admin(monkeypatch)
+    calls = []
+
+    monkeypatch.setattr(
+        payments, "RazorpayGateway",
+        lambda: SimpleNamespace(
+            fetch_payment_refunds=lambda *args, **kwargs: []
+        ),
+    )
+    def update(db, refund_id, **kwargs):
+        calls.append((refund_id, kwargs))
+        refund.status = kwargs["status"]
+
+    monkeypatch.setattr(refund_service, "update_refund_submission", update)
+
+    result = payments.recover_payment_refund(41, object(), db)
+
+    assert result["status"] == "unknown"
+    assert calls == [(
+        41, {"status": "unknown", "failure_code": "provider_refund_not_found"}
+    )]
+    assert db.commits == 1
+    assert db.rollbacks == 0
+
+def test_refund_recovery_rejects_multiple_provider_matches(monkeypatch):
+    from backend.app import refund_service
+
+    refund, payment = recovery_refund_case()
+    db = RecoveryFakeDB([refund, payment])
+    make_recovery_admin(monkeypatch)
+    calls = []
+    matches = [
+        {"id": "rfnd_1", "receipt": "refund-41", "notes": {}},
+        {"id": "rfnd_2", "receipt": "refund-41", "notes": {}},
+    ]
+
+    monkeypatch.setattr(
+        payments, "RazorpayGateway",
+        lambda: SimpleNamespace(
+            fetch_payment_refunds=lambda *args, **kwargs: matches
+        ),
+    )
+    monkeypatch.setattr(
+        refund_service, "update_refund_submission",
+        lambda db, refund_id, **kwargs: calls.append((refund_id, kwargs)),
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        payments.recover_payment_refund(41, object(), db)
+
+    assert exc.value.status_code == 409
+    assert calls == [(
+        41, {
+            "status": "unknown",
+            "failure_code": "multiple_provider_refunds_found",
+        }
+    )]
+    assert db.commits == 1
+    assert db.rollbacks == 1
+
+def test_refund_recovery_records_one_verified_provider_match(monkeypatch):
+    from backend.app import refund_service
+
+    refund, payment = recovery_refund_case()
+    db = RecoveryFakeDB([refund, payment])
+    make_recovery_admin(monkeypatch)
+    verified = {
+        "id": "rfnd_123",
+        "payment_id": "pay_verified_123",
+        "amount": Decimal("25.00"),
+        "currency": "INR",
+        "status": "processed",
+    }
+    gateway = SimpleNamespace(
+        fetch_payment_refunds=lambda *args, **kwargs: [{
+            "id": "rfnd_123",
+            "receipt": "refund-41",
+            "notes": {"internal_refund_id": "41"},
+        }],
+        verify_refund=lambda **kwargs: verified,
+    )
+    monkeypatch.setattr(payments, "RazorpayGateway", lambda: gateway)
+    recorded = []
+
+    def record(db, refund_id, **kwargs):
+        recorded.append((refund_id, kwargs))
+        refund.status = "processed"
+        refund.provider_refund_id = kwargs["provider_refund_id"]
+
+    monkeypatch.setattr(
+        refund_service, "record_provider_confirmed_refund", record
+    )
+
+    result = payments.recover_payment_refund(41, object(), db)
+
+    assert result["status"] == "processed"
+    assert result["provider_refund_id"] == "rfnd_123"
+    assert recorded == [(
+        41, {
+            "provider_refund_id": "rfnd_123",
+            "provider_payment_id": "pay_verified_123",
+            "amount": Decimal("25.00"),
+            "currency": "INR",
+        }
+    )]
+    assert db.commits == 1
+    assert db.rollbacks == 0
+
+def test_refund_recovery_requires_admin(monkeypatch):
+    monkeypatch.setattr(
+        payments, "resolve_session_account",
+        lambda request, db: SimpleNamespace(role="buyer"),
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        payments.recover_payment_refund(
+            41, object(), RecoveryFakeDB([])
+        )
+
+    assert exc.value.status_code == 403
+
+def test_captured_booking_recovery_retries_confirmation(monkeypatch):
+    payment = SimpleNamespace(id=7, status="captured", booking_id=12)
+    booking = SimpleNamespace(id=12, status="confirmed")
+    db = RecoveryFakeDB([payment])
+    make_recovery_admin(monkeypatch)
+    calls = []
+
+    monkeypatch.setattr(
+        payments, "confirm_booking_after_capture",
+        lambda db, **kwargs: (calls.append(kwargs), booking)[1],
+    )
+
+    result = payments.recover_captured_booking(7, object(), db)
+
+    assert result["booking_id"] == 12
+    assert result["booking_status"] == "confirmed"
+    assert calls == [{"booking_id": 12, "payment_attempt_id": 7}]
+    assert db.commits == 1
+    assert db.rollbacks == 0
+
+def test_refund_recovery_does_not_assume_uniqueness_after_search_limit(monkeypatch):
+    from backend.app import refund_service
+
+    refund, payment = recovery_refund_case()
+    db = RecoveryFakeDB([refund, payment])
+    make_recovery_admin(monkeypatch)
+    calls = []
+    verification_calls = []
+
+    def fetch(*args, **kwargs):
+        calls.append(kwargs["skip"])
+        return [
+            {
+                "id": f"rfnd_{kwargs['skip']}_{index}",
+                "receipt": "refund-41",
+                "notes": {},
+            }
+            for index in range(100)
+        ]
+
+    gateway = SimpleNamespace(
+        fetch_payment_refunds=fetch,
+        verify_refund=lambda **kwargs: verification_calls.append(kwargs),
+    )
+    monkeypatch.setattr(payments, "RazorpayGateway", lambda: gateway)
+
+    def update(db, refund_id, **kwargs):
+        refund.status = kwargs["status"]
+        calls.append(kwargs["failure_code"])
+
+    monkeypatch.setattr(
+        refund_service, "update_refund_submission", update
+    )
+
+    result = payments.recover_payment_refund(41, object(), db)
+
+    assert result["status"] == "unknown"
+    assert calls[:10] == list(range(0, 1000, 100))
+    assert calls[10] == "provider_refund_search_limit_reached"
+    assert verification_calls == []
+    assert db.commits == 1
+
+
+=== RELEVANT MODELS ===
+
+class PropertyInventoryItem(Base):
+    """One independently purchasable property or unit within a listing."""
+
+    __tablename__ = "property_inventory_items"
+
+    __table_args__ = (
+        CheckConstraint(
+            "item_type IN ('single', 'unit')",
+            name="ck_property_inventory_item_type",
+        ),
+        CheckConstraint(
+            "(item_type = 'single' AND unit_code IS NULL) OR "
+            "(item_type = 'unit' AND unit_code IS NOT NULL)",
+            name="ck_property_inventory_item_unit_code",
+        ),
+        CheckConstraint(
+            "availability_status IN ('available', 'reserved', 'sold')",
+            name="ck_property_inventory_item_availability",
+        ),
+        CheckConstraint(
+            "price_inr IS NULL OR price_inr >= 0",
+            name="ck_property_inventory_item_price",
+        ),
+        CheckConstraint(
+            "bedrooms IS NULL OR bedrooms >= 0",
+            name="ck_property_inventory_item_bedrooms",
+        ),
+        CheckConstraint(
+            "area_sqft IS NULL OR area_sqft > 0",
+            name="ck_property_inventory_item_area",
+        ),
+        Index(
+            "uq_property_inventory_id_listing",
+            "id",
+            "property_listing_id",
+            unique=True,
+        ),
+        UniqueConstraint(
+            "property_listing_id",
+            "unit_code",
+            name="uq_property_inventory_listing_unit_code",
+        ),
+        Index(
+            "uq_property_inventory_single_listing",
+            "single_property_listing_id",
+            unique=True,
+        ),
+        Index(
+            "ix_property_inventory_listing",
+            "property_listing_id",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+
+    property_listing_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "property_listings.id",
+            name="fk_property_inventory_item_listing",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
+    )
+
+    item_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    unit_code: Mapped[str | None] = mapped_column(String(50), nullable=True)
+
+    price_inr: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    bedrooms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    area_sqft: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+    availability_status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="available",
+        server_default="available",
+    )
+
+    single_property_listing_id: Mapped[int | None] = mapped_column(
+        Integer,
+        Computed(
+            "CASE WHEN item_type = 'single' "
+            "THEN property_listing_id ELSE NULL END",
+            persisted=True,
+        ),
+        nullable=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+class InventoryHold(Base):
+    """Temporary exclusive hold on one independently purchasable item."""
+
+    __tablename__ = "inventory_holds"
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('active', 'converted', 'released', 'expired')",
+            name="ck_inventory_hold_status",
+        ),
+        Index(
+            "uq_inventory_hold_active_item",
+            "active_inventory_item_id",
+            unique=True,
+        ),
+        Index(
+            "ix_inventory_hold_item_expiry",
+            "inventory_item_id",
+            "status",
+            "expires_at",
+        ),
+        Index(
+            "ix_inventory_hold_buyer_created",
+            "buyer_account_id",
+            "created_at",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+
+    inventory_item_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "property_inventory_items.id",
+            name="fk_inventory_hold_item",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
+    )
+
+    buyer_account_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "user_accounts.id",
+            name="fk_inventory_hold_buyer",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="active",
+        server_default="active",
+    )
+
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+    active_inventory_item_id: Mapped[int | None] = mapped_column(
+        Integer,
+        Computed(
+            "CASE WHEN status = 'active' "
+            "THEN inventory_item_id ELSE NULL END",
+            persisted=True,
+        ),
+        nullable=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+class RealEstateTransaction(Base):
+    """A buyer's direct-booking or negotiated property transaction."""
+
+    __tablename__ = "real_estate_transactions"
+
+    __table_args__ = (
+        CheckConstraint(
+            "transaction_type IN ('direct_booking', 'negotiation')",
+            name="ck_real_estate_transaction_type",
+        ),
+        CheckConstraint(
+            "status IN ('initiated', 'under_review', 'negotiating', "
+            "'terms_agreed', 'booking_pending', 'booked', 'completed', "
+            "'cancelled', 'rejected', 'expired')",
+            name="ck_real_estate_transaction_status",
+        ),
+        CheckConstraint(
+            "(channel_partner_assignment_id IS NULL "
+            "AND channel_partner_account_id IS NULL) OR "
+            "(channel_partner_assignment_id IS NOT NULL "
+            "AND channel_partner_account_id IS NOT NULL)",
+            name="ck_real_estate_transaction_cp_snapshot",
+        ),
+        ForeignKeyConstraint(
+            ["inventory_item_id", "property_listing_id"],
+            ["property_inventory_items.id", "property_inventory_items.property_listing_id"],
+            name="fk_real_estate_transaction_inventory_listing",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["channel_partner_assignment_id", "channel_partner_account_id"],
+            ["property_channel_partner_assignments.id", "property_channel_partner_assignments.channel_partner_account_id"],
+            name="fk_real_estate_transaction_cp_snapshot_assignment",
+            ondelete="RESTRICT",
+        ),
+        Index(
+            "ix_real_estate_transaction_buyer_created",
+            "buyer_account_id",
+            "created_at",
+        ),
+        Index(
+            "ix_real_estate_transaction_inventory_status",
+            "inventory_item_id",
+            "status",
+        ),
+        Index(
+            "ix_real_estate_transaction_developer_status",
+            "developer_organization_id",
+            "status",
+        ),
+        Index(
+            "ix_real_estate_transaction_cp_status",
+            "channel_partner_account_id",
+            "status",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+
+    buyer_account_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "user_accounts.id",
+            name="fk_real_estate_transaction_buyer",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
+    )
+
+    property_listing_id: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+    )
+
+    inventory_item_id: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+    )
+
+    developer_organization_id: Mapped[int | None] = mapped_column(
+        ForeignKey(
+            "developer_organizations.id",
+            name="fk_real_estate_transaction_developer",
+            ondelete="RESTRICT",
+        ),
+        nullable=True,
+    )
+
+    # Historical attribution snapshot: never replace these values when
+    # the property's active channel-partner assignment changes.
+    channel_partner_assignment_id: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+
+    channel_partner_account_id: Mapped[int | None] = mapped_column(
+        ForeignKey(
+            "user_accounts.id",
+            name="fk_real_estate_transaction_cp_account",
+            ondelete="RESTRICT",
+        ),
+        nullable=True,
+    )
+
+    transaction_type: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+        default="initiated",
+        server_default="initiated",
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        server_default=func.now(),
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+class TransactionEvent(Base):
+    """Append-only audit history for a real-estate transaction."""
+
+    __tablename__ = "transaction_events"
+
+    __table_args__ = (
+        CheckConstraint(
+            "from_status IS NULL OR from_status IN "
+            "('initiated', 'under_review', 'negotiating', 'terms_agreed', "
+            "'booking_pending', 'booked', 'completed', 'cancelled', "
+            "'rejected', 'expired')",
+            name="ck_transaction_event_from_status",
+        ),
+        CheckConstraint(
+            "to_status IS NULL OR to_status IN "
+            "('initiated', 'under_review', 'negotiating', 'terms_agreed', "
+            "'booking_pending', 'booked', 'completed', 'cancelled', "
+            "'rejected', 'expired')",
+            name="ck_transaction_event_to_status",
+        ),
+        Index(
+            "ix_transaction_event_transaction_created",
+            "transaction_id",
+            "created_at",
+        ),
+        Index(
+            "ix_transaction_event_actor_created",
+            "actor_account_id",
+            "created_at",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+
+    transaction_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "real_estate_transactions.id",
+            name="fk_transaction_event_transaction",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
+    )
+
+    actor_account_id: Mapped[int | None] = mapped_column(
+        ForeignKey(
+            "user_accounts.id",
+            name="fk_transaction_event_actor",
+            ondelete="RESTRICT",
+        ),
+        nullable=True,
+    )
+
+    event_type: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False,
+    )
+
+    from_status: Mapped[str | None] = mapped_column(
+        String(30),
+        nullable=True,
+    )
+
+    to_status: Mapped[str | None] = mapped_column(
+        String(30),
+        nullable=True,
+    )
+
+    details: Mapped[dict] = mapped_column(
+        JSON,
+        nullable=False,
+        default=dict,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        server_default=func.now(),
+    )
+
+class TransactionOffer(Base):
+    """An immutable negotiation proposal or counteroffer in a transaction."""
+
+    __tablename__ = "transaction_offers"
+
+    __table_args__ = (
+        CheckConstraint(
+            "amount > 0",
+            name="ck_transaction_offer_amount_positive",
+        ),
+        CheckConstraint(
+            "status IN ('pending', 'accepted', 'rejected', "
+            "'countered', 'withdrawn', 'expired')",
+            name="ck_transaction_offer_status",
+        ),
+        Index(
+            "uq_transaction_offer_active_pending",
+            "active_pending_transaction_id",
+            unique=True,
+        ),
+        Index(
+            "ix_transaction_offer_transaction_created",
+            "transaction_id",
+            "created_at",
+        ),
+        Index(
+            "ix_transaction_offer_proposer_created",
+            "proposer_account_id",
+            "created_at",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+
+    transaction_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "real_estate_transactions.id",
+            name="fk_transaction_offer_transaction",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
+    )
+
+    proposer_account_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "user_accounts.id",
+            name="fk_transaction_offer_proposer",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
+    )
+
+    parent_offer_id: Mapped[int | None] = mapped_column(
+        ForeignKey(
+            "transaction_offers.id",
+            name="fk_transaction_offer_parent",
+            ondelete="RESTRICT",
+        ),
+        nullable=True,
+    )
+
+    amount: Mapped[Decimal] = mapped_column(
+        Numeric(14, 2),
+        nullable=False,
+    )
+
+    currency: Mapped[str] = mapped_column(
+        String(3),
+        nullable=False,
+        default="INR",
+        server_default="INR",
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="pending",
+        server_default="pending",
+    )
+
+    expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime,
+        nullable=True,
+    )
+
+    responded_at: Mapped[datetime | None] = mapped_column(
+        DateTime,
+        nullable=True,
+    )
+
+    active_pending_transaction_id: Mapped[int | None] = mapped_column(
+        Integer,
+        Computed(
+            "CASE WHEN status = 'pending' THEN transaction_id ELSE NULL END",
+            persisted=True,
+        ),
+        nullable=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        server_default=func.now(),
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+class Booking(Base):
+    """A booking created through the shared transaction engine."""
+
+    __tablename__ = "bookings"
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('requested', 'awaiting_payment', 'confirmed', "
+            "'cancelled', 'expired')",
+            name="ck_booking_status",
+        ),
+        CheckConstraint(
+            "agreed_amount IS NULL OR agreed_amount > 0",
+            name="ck_booking_agreed_amount_positive",
+        ),
+        Index(
+            "uq_booking_transaction",
+            "transaction_id",
+            unique=True,
+        ),
+        Index(
+            "uq_booking_active_inventory_item",
+            "active_inventory_item_id",
+            unique=True,
+        ),
+        Index(
+            "ix_booking_buyer_created",
+            "buyer_account_id",
+            "created_at",
+        ),
+        Index(
+            "ix_booking_status_expiry",
+            "status",
+            "expires_at",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+
+    transaction_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "real_estate_transactions.id",
+            name="fk_booking_transaction",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
+    )
+
+    inventory_item_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "property_inventory_items.id",
+            name="fk_booking_inventory_item",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
+    )
+
+    inventory_hold_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "inventory_holds.id",
+            name="fk_booking_inventory_hold",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
+        unique=True,
+    )
+
+    buyer_account_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "user_accounts.id",
+            name="fk_booking_buyer",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
+    )
+
+    agreed_amount: Mapped[Decimal | None] = mapped_column(
+        Numeric(14, 2),
+        nullable=True,
+    )
+
+    currency: Mapped[str] = mapped_column(
+        String(3),
+        nullable=False,
+        default="INR",
+        server_default="INR",
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="requested",
+        server_default="requested",
+    )
+
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+    )
+
+    active_inventory_item_id: Mapped[int | None] = mapped_column(
+        Integer,
+        Computed(
+            "CASE WHEN status IN ('requested', 'awaiting_payment', "
+            "'confirmed') THEN inventory_item_id ELSE NULL END",
+            persisted=True,
+        ),
+        nullable=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        server_default=func.now(),
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+class PaymentAttempt(Base):
+    """A provider-backed attempt to collect a booking payment."""
+
+    __tablename__ = "payment_attempts"
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="ck_payment_attempt_amount_positive"),
+        CheckConstraint(
+            "status IN ('created', 'pending', 'authorized', 'captured', "
+            "'failed', 'cancelled', 'partially_refunded', 'refunded')",
+            name="ck_payment_attempt_status",
+        ),
+        UniqueConstraint(
+            "provider", "idempotency_key",
+            name="uq_payment_attempt_provider_idempotency",
+        ),
+        UniqueConstraint(
+            "provider", "provider_order_id",
+            name="uq_payment_attempt_provider_order",
+        ),
+        UniqueConstraint(
+            "provider", "provider_payment_id",
+            name="uq_payment_attempt_provider_payment",
+        ),
+        Index("ix_payment_attempt_booking_created", "booking_id", "created_at"),
+        Index("ix_payment_attempt_status_created", "status", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    booking_id: Mapped[int] = mapped_column(
+        ForeignKey("bookings.id", name="fk_payment_attempt_booking", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    buyer_account_id: Mapped[int] = mapped_column(
+        ForeignKey("user_accounts.id", name="fk_payment_attempt_buyer", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    provider: Mapped[str] = mapped_column(String(30), nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    provider_order_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    provider_payment_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="created", server_default="created"
+    )
+    failure_code: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+class PaymentLedgerEntry(Base):
+    """Append-only record of a provider-confirmed financial movement."""
+
+    __tablename__ = "payment_ledger_entries"
+    __table_args__ = (
+        CheckConstraint(
+            "entry_type IN ('capture', 'refund', 'reversal', 'chargeback')",
+            name="ck_payment_ledger_entry_type",
+        ),
+        CheckConstraint("amount > 0", name="ck_payment_ledger_amount_positive"),
+        UniqueConstraint(
+            "provider", "provider_transaction_id",
+            name="uq_payment_ledger_provider_transaction",
+        ),
+        Index("ix_payment_ledger_payment_created", "payment_attempt_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    payment_attempt_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "payment_attempts.id",
+            name="fk_payment_ledger_payment_attempt",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
+    )
+    provider: Mapped[str] = mapped_column(String(30), nullable=False)
+    provider_transaction_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    entry_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+
+class PaymentRefund(Base):
+    __tablename__ = "payment_refunds"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "provider",
+            "idempotency_key",
+            name="uq_payment_refund_provider_idempotency",
+        ),
+        UniqueConstraint(
+            "provider",
+            "provider_refund_id",
+            name="uq_payment_refund_provider_refund_id",
+        ),
+        CheckConstraint(
+            "amount > 0",
+            name="ck_payment_refund_positive_amount",
+        ),
+        CheckConstraint(
+            "status IN ('requested', 'submitted', 'pending', 'unknown', 'processed', 'failed')",
+            name="ck_payment_refund_status",
+        ),
+        Index("ix_payment_refunds_payment_created", "payment_attempt_id", "created_at"),
+        Index("ix_payment_refunds_status_created", "status", "created_at"),
+    )
+
+    id = Column(Integer, primary_key=True)
+    payment_attempt_id = Column(
+        Integer,
+        ForeignKey("payment_attempts.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    provider = Column(String(40), nullable=False)
+    idempotency_key = Column(String(128), nullable=False)
+    provider_refund_id = Column(String(128), nullable=True)
+    amount = Column(Numeric(14, 2), nullable=False)
+    currency = Column(String(3), nullable=False, default="INR")
+    status = Column(String(20), nullable=False, default="requested")
+    failure_code = Column(String(100), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(
+        DateTime,
+        nullable=False,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+    )

@@ -1,0 +1,1587 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Discover and search published RealIQ property listings.">
+  <title>Property Discovery | RealIQ</title>
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+
+  <style>
+    body {
+      min-height: 100vh;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .inventory-main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 52px 28px 76px;
+    }
+
+    .inventory-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+
+    .inventory-head h1 {
+      font-size: clamp(34px, 5vw, 52px);
+      line-height: 1.1;
+      margin: 10px 0;
+    }
+
+    .inventory-head p {
+      max-width: 650px;
+      color: var(--slate);
+      line-height: 1.7;
+    }
+
+    .inventory-tools {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .inventory-search {
+      width: 100%;
+      max-width: 650px;
+      min-height: 48px;
+      padding: 12px 14px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      color: var(--ink);
+      font: 14px 'Inter', sans-serif;
+    }
+
+    .inventory-search:focus,
+    .inventory-filter:focus {
+      outline: 2px solid var(--brass);
+      outline-offset: 2px;
+    }
+
+    .inventory-filters {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      padding: 20px;
+      margin-bottom: 22px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+    }
+
+    .filter-field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      color: var(--slate);
+      font: 11px 'IBM Plex Mono', monospace;
+    }
+
+    .inventory-filter {
+      width: 100%;
+      min-width: 0;
+      min-height: 42px;
+      padding: 9px 10px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      color: var(--ink);
+      font: 13px 'Inter', sans-serif;
+    }
+
+    .filter-actions {
+      display: flex;
+      align-items: end;
+      gap: 10px;
+    }
+
+    .filter-reset,
+    .pagination-button {
+      min-height: 42px;
+      padding: 10px 15px;
+      background: var(--navy-950);
+      color: var(--white);
+      border: 1px solid var(--navy-950);
+      border-radius: 2px;
+      font: 600 11px 'Inter', sans-serif;
+      cursor: pointer;
+    }
+
+    .filter-reset:hover,
+    .pagination-button:hover:not(:disabled) {
+      background: var(--navy-700);
+    }
+
+    .inventory-status {
+      margin: 16px 0;
+      color: var(--slate);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .property-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
+    }
+
+    .property-card {
+      min-width: 0;
+      overflow: hidden;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      box-shadow: 0 12px 26px rgba(16, 24, 38, .06);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .property-image {
+      height: 190px;
+      width: 100%;
+      object-fit: cover;
+      background: var(--paper-dim);
+    }
+
+    .property-image-placeholder {
+      height: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--navy-950);
+      color: var(--brass-light);
+      font: 11px 'IBM Plex Mono', monospace;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .property-body {
+      padding: 22px;
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .property-type {
+      font: 10px 'IBM Plex Mono', monospace;
+      color: var(--emerald);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .property-body h2 {
+      font-size: 23px;
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+    }
+
+    .property-location {
+      font-size: 13px;
+      color: var(--slate);
+    }
+
+    .property-price {
+      font: 24px 'Fraunces', serif;
+      color: var(--ink);
+    }
+
+    .property-meta {
+      font: 11px 'IBM Plex Mono', monospace;
+      color: var(--slate);
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+    }
+
+    .property-description {
+      font-size: 13px;
+      color: var(--slate);
+      line-height: 1.65;
+      overflow-wrap: anywhere;
+    }
+
+    .select-property-button {
+      margin-top: auto;
+      min-height: 46px;
+      padding: 12px 14px;
+      background: var(--brass);
+      color: var(--navy-950);
+      border: 1px solid transparent;
+      border-radius: 2px;
+      font: 600 12px 'Inter', sans-serif;
+      cursor: pointer;
+    }
+
+    .select-property-button:hover {
+      background: var(--brass-light);
+    }
+
+    .select-property-button:focus-visible {
+      outline: 3px solid var(--navy-700);
+      outline-offset: 3px;
+    }
+
+    .pagination-controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      margin: 30px 0;
+    }
+
+    .pagination-info {
+      color: var(--slate);
+      font: 12px 'IBM Plex Mono', monospace;
+    }
+
+    .pagination-button:disabled {
+      opacity: .4;
+      cursor: not-allowed;
+    }
+
+    .empty-state {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 32px;
+      max-width: 760px;
+    }
+
+    .empty-state h2 {
+      font-size: 26px;
+      margin-bottom: 10px;
+    }
+
+    .empty-state p {
+      color: var(--slate);
+      line-height: 1.7;
+    }
+
+    .back-link {
+      display: inline-block;
+      margin-top: 20px;
+      color: var(--navy-950);
+      text-decoration: underline;
+      font-size: 13px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (max-width: 900px) {
+      .property-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .inventory-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .inventory-main {
+        padding: 34px 18px 56px;
+      }
+
+      .property-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .property-image,
+      .property-image-placeholder {
+        height: 210px;
+      }
+
+      .inventory-head h1 {
+        font-size: 36px;
+      }
+
+      .inventory-filters {
+        grid-template-columns: 1fr;
+      }
+
+      .pagination-controls {
+        gap: 10px;
+      }
+
+      .pagination-button {
+        padding: 9px 11px;
+      }
+
+      .pagination-info {
+        font-size: 11px;
+      }
+    }
+  </style>
+
+  <style>
+    .saved-searches-panel, .recently-viewed-section {
+      margin: 28px 0;
+      padding: 20px;
+      border: 1px solid #e3e7ed;
+      border-radius: 12px;
+      background: #fff;
+    }
+    .saved-searches-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .saved-searches-heading p, .saved-search-card p,
+    .recently-viewed-card p { color: #64748b; }
+    .saved-searches-list, .recently-viewed-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .saved-search-card, .recently-viewed-card {
+      padding: 16px;
+      border: 1px solid #e3e7ed;
+      border-radius: 10px;
+      min-width: 0;
+    }
+    .saved-search-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .saved-search-actions button {
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    .saved-search-delete { color: #a12b2b; }
+    .recently-viewed-link {
+      display: block;
+      color: inherit;
+      text-decoration: none;
+    }
+    .recently-viewed-link:hover { text-decoration: underline; }
+    .recently-viewed-price { font-weight: 700; }
+    @media (max-width: 600px) {
+      .saved-searches-panel, .recently-viewed-section { padding: 14px; }
+    }
+  </style>
+
+
+  <style>
+    .layout {
+      display: grid;
+      grid-template-columns: 250px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      background: var(--navy-950);
+      color: var(--white);
+      padding: 28px 18px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--white);
+      padding: 0 12px 28px;
+      text-decoration: none;
+      font-family: 'Fraunces', serif;
+      font-size: 25px;
+    }
+
+    .sidebar .mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      background: var(--brass);
+      color: var(--navy-950);
+      font: 700 16px 'Inter', sans-serif;
+    }
+
+    .side-label {
+      font: 10px 'IBM Plex Mono', monospace;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: #b9c3cc;
+      padding: 18px 12px 8px;
+    }
+
+    .side-nav {
+      display: grid;
+      gap: 4px;
+    }
+
+    .side-nav a {
+      display: block;
+      padding: 11px 12px;
+      color: #e3e8eb;
+      text-decoration: none;
+      font-size: 13px;
+      border-left: 2px solid transparent;
+      transition: background .2s ease, color .2s ease;
+    }
+
+    .side-nav a.active {
+      border-left-color: var(--brass);
+      background: rgba(255,255,255,.07);
+      color: var(--brass-light);
+    }
+
+    .side-nav a:hover {
+      background: rgba(255,255,255,.06);
+    }
+
+    .side-bottom {
+      margin-top: auto;
+      padding: 24px 12px 0;
+      color: #bdc5cc;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .inventory-main {
+      width: 100%;
+      max-width: none;
+      min-width: 0;
+      margin: 0;
+      padding: 32px clamp(18px, 4vw, 54px) 60px;
+    }
+
+    .inventory-head {
+      margin-bottom: 30px;
+    }
+
+    .inventory-head h1 {
+      font-size: clamp(34px, 4vw, 48px);
+    }
+
+    .inventory-filters,
+    .saved-searches-panel {
+      border-radius: 12px;
+      box-shadow: 0 12px 26px rgba(16,24,38,.06);
+    }
+
+    .property-card {
+      border-radius: 12px;
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .property-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 16px 32px rgba(16,24,38,.10);
+    }
+
+    .property-image,
+    .property-image-placeholder {
+      height: 210px;
+    }
+
+    .inventory-search,
+    .inventory-filter {
+      border-radius: 6px;
+    }
+
+    .filter-reset,
+    .pagination-button {
+      background: var(--brass);
+      color: var(--navy-950);
+      border-color: var(--brass);
+      border-radius: 4px;
+    }
+
+    .filter-reset:hover,
+    .pagination-button:hover:not(:disabled) {
+      background: var(--brass-light);
+      color: var(--navy-950);
+    }
+
+    .select-property-button {
+      border-radius: 4px;
+    }
+
+    @media (max-width: 930px) {
+      .layout {
+        grid-template-columns: 200px minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 650px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: relative;
+        top: auto;
+        height: auto;
+        padding: 15px 16px;
+      }
+
+      .sidebar .logo {
+        padding: 0 8px 10px;
+      }
+
+      .side-label,
+      .side-bottom {
+        display: none;
+      }
+
+      .side-nav {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .side-nav a {
+        padding: 8px;
+      }
+
+      .inventory-main {
+        padding: 23px 16px 45px;
+      }
+    }
+  </style>
+\n  <link rel="stylesheet" href="/realiq-luxury-theme.css">
+</head>
+
+<body>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="logo" href="/">
+        <span class="mark">R</span>RealIQ
+      </a>
+
+      <div class="side-label">Buyer workspace</div>
+      <nav class="side-nav" aria-label="Buyer navigation">
+        <a href="/buyer/dashboard">Overview</a>
+        <a href="/buyer/discover">Discover Property</a>
+        <a href="/inventory" class="active" aria-current="page">Live Inventory</a>
+        <a href="/buyer/journey">My Buying Journey</a>
+        <a href="/buyer-saved-properties.html">Saved Properties</a>
+        <a href="/buyer/profile">My Profile</a>
+      </nav>
+
+      <div class="side-bottom">
+        Your property search, all in one place.
+      </div>
+    </aside>
+<main class="inventory-main">
+
+    <div class="inventory-head">
+      <div>
+        <div class="eyebrow">RealIQ inventory</div>
+
+        <h1>Find a property that fits.</h1>
+
+        <p>
+          Discover properties published to RealIQ and marked available.
+          Search by location, property type, budget and your preferred
+          property requirements.
+        </p>
+      </div>
+    </div>
+
+    <!-- Keyword search -->
+
+    <div class="inventory-tools">
+      <input
+        id="inventorySearch"
+        class="inventory-search"
+        type="search"
+        placeholder="Search title, description, property type, city or state"
+        aria-label="Search available properties"
+        autocomplete="off"
+      >
+    </div>
+
+    <!-- Property filters -->
+
+    <section class="inventory-filters" aria-label="Property filters">
+
+      <label class="filter-field">
+        CITY
+
+        <input
+          id="filterCity"
+          class="inventory-filter"
+          type="text"
+          maxlength="100"
+          placeholder="e.g. Kolkata"
+        >
+      </label>
+
+      <label class="filter-field">
+        STATE
+
+        <input
+          id="filterState"
+          class="inventory-filter"
+          type="text"
+          maxlength="100"
+          placeholder="e.g. West Bengal"
+        >
+      </label>
+
+      <label class="filter-field">
+        PROPERTY TYPE
+
+        <select id="filterType" class="inventory-filter">
+          <option value="">All property types</option>
+          <option value="apartment">Apartment</option>
+          <option value="villa">Villa</option>
+          <option value="plot">Plot</option>
+          <option value="commercial">Commercial</option>
+          <option value="other">Other</option>
+        </select>
+      </label>
+
+      <label class="filter-field">
+        SORT BY
+
+        <select id="filterSort" class="inventory-filter">
+          <option value="newest">Newest first</option>
+          <option value="price_asc">Price: low to high</option>
+          <option value="price_desc">Price: high to low</option>
+          <option value="area_asc">Area: small to large</option>
+          <option value="area_desc">Area: large to small</option>
+        </select>
+      </label>
+
+      <label class="filter-field">
+        MINIMUM BUDGET (₹)
+
+        <input
+          id="minPrice"
+          class="inventory-filter"
+          type="number"
+          min="0"
+          step="1"
+          placeholder="No minimum"
+        >
+      </label>
+
+      <label class="filter-field">
+        MAXIMUM BUDGET (₹)
+
+        <input
+          id="maxPrice"
+          class="inventory-filter"
+          type="number"
+          min="0"
+          step="1"
+          placeholder="No maximum"
+        >
+      </label>
+
+      <label class="filter-field">
+        MINIMUM BEDROOMS
+
+        <input
+          id="minBedrooms"
+          class="inventory-filter"
+          type="number"
+          min="0"
+          step="1"
+          placeholder="Any"
+        >
+      </label>
+
+      <label class="filter-field">
+        MAXIMUM BEDROOMS
+
+        <input
+          id="maxBedrooms"
+          class="inventory-filter"
+          type="number"
+          min="0"
+          step="1"
+          placeholder="Any"
+        >
+      </label>
+
+      <label class="filter-field">
+        MINIMUM AREA (SQ.FT.)
+
+        <input
+          id="minArea"
+          class="inventory-filter"
+          type="number"
+          min="1"
+          step="1"
+          placeholder="No minimum"
+        >
+      </label>
+
+      <label class="filter-field">
+        MAXIMUM AREA (SQ.FT.)
+
+        <input
+          id="maxArea"
+          class="inventory-filter"
+          type="number"
+          min="1"
+          step="1"
+          placeholder="No maximum"
+        >
+      </label>
+
+      <label class="filter-field">
+        RESULTS PER PAGE
+
+        <select id="pageSize" class="inventory-filter">
+          <option value="12">12 results</option>
+          <option value="24">24 results</option>
+          <option value="48">48 results</option>
+        </select>
+      </label>
+
+      <div class="filter-actions">
+        <button
+          id="resetFilters"
+          class="filter-reset"
+          type="button"
+        >
+          Reset filters
+        </button>
+      </div>
+
+    </section>
+
+    <!-- Search status -->
+
+    <p
+      id="inventoryStatus"
+      class="inventory-status"
+      role="status"
+      aria-live="polite"
+    >
+      Loading published inventory...
+    </p>
+
+    <!-- Property cards -->
+
+    <section
+      id="propertyGrid"
+      class="property-grid"
+      aria-label="Available properties"
+      aria-busy="false"
+    ></section>
+
+    <!-- Pagination -->
+
+    <nav
+      id="pagination"
+      class="pagination-controls"
+      aria-label="Property search pagination"
+      hidden
+    >
+      <button
+        id="previousPage"
+        class="pagination-button"
+        type="button"
+      >
+        Previous
+      </button>
+
+      <span
+        id="pageInfo"
+        class="pagination-info"
+        aria-live="polite"
+      >
+        Page 1 of 1
+      </span>
+
+      <button
+        id="nextPage"
+        class="pagination-button"
+        type="button"
+      >
+        Next
+      </button>
+    </nav>
+
+    <!-- No inventory -->
+
+    <section id="emptyState" class="empty-state" hidden>
+      <h2>No published properties are currently available.</h2>
+
+      <p>
+        RealIQ has no listings matching this view right now.
+        Please check again later or return to the homepage.
+        No demonstration listings are being shown as live inventory.
+      </p>
+
+      <a class="back-link" href="/">Return to RealIQ homepage</a>
+    </section>
+
+    <!-- No search matches -->
+
+    <p id="noMatches" class="inventory-status" hidden>
+      No published properties match your search.
+      Try changing or resetting your filters.
+    </p>
+
+
+    <section class="saved-searches-panel" aria-labelledby="savedSearchesHeading">
+      <div class="saved-searches-heading">
+        <div>
+          <h2 id="savedSearchesHeading">Saved searches</h2>
+          <p>Save your current filters and reuse them later.</p>
+        </div>
+        <button type="button" id="saveCurrentSearch" class="secondary-button">Save current search</button>
+      </div>
+      <p id="savedSearchesStatus" class="inventory-status" role="status" aria-live="polite">Your saved searches will appear here.</p>
+      <div id="savedSearchesList" class="saved-searches-list"></div>
+    </section>
+
+
+  </main>\n  </div><!-- /.layout -->
+
+  <script>
+    // --------------------------------------------------
+    // DOM ELEMENTS
+    // --------------------------------------------------
+
+    const grid = document.getElementById('propertyGrid');
+    const statusNode = document.getElementById('inventoryStatus');
+    const emptyState = document.getElementById('emptyState');
+    const noMatches = document.getElementById('noMatches');
+
+    const searchInput = document.getElementById('inventorySearch');
+    const cityInput = document.getElementById('filterCity');
+    const stateInput = document.getElementById('filterState');
+    const typeInput = document.getElementById('filterType');
+    const sortInput = document.getElementById('filterSort');
+
+    const minPriceInput = document.getElementById('minPrice');
+    const maxPriceInput = document.getElementById('maxPrice');
+
+    const minBedroomsInput = document.getElementById('minBedrooms');
+    const maxBedroomsInput = document.getElementById('maxBedrooms');
+
+    const minAreaInput = document.getElementById('minArea');
+    const maxAreaInput = document.getElementById('maxArea');
+
+    const pageSizeInput = document.getElementById('pageSize');
+    const resetButton = document.getElementById('resetFilters');
+
+    const pagination = document.getElementById('pagination');
+    const previousPageButton = document.getElementById('previousPage');
+    const nextPageButton = document.getElementById('nextPage');
+    const pageInfo = document.getElementById('pageInfo');
+
+    // --------------------------------------------------
+    // SEARCH STATE
+    // --------------------------------------------------
+
+    let listings = [];
+    let currentPage = 1;
+    let totalPages = 0;
+    let totalListings = 0;
+
+    let searchTimer = null;
+    let activeController = null;
+    let latestRequestId = 0;
+
+    // --------------------------------------------------
+    // HELPERS
+    // --------------------------------------------------
+
+    function safeImageUrl(value) {
+      if (!value) return null;
+
+      try {
+        const parsed = new URL(value, window.location.origin);
+
+        if (
+          parsed.protocol !== 'https:' &&
+          parsed.origin !== window.location.origin
+        ) {
+          return null;
+        }
+
+        if (parsed.protocol === 'javascript:') {
+          return null;
+        }
+
+        return parsed.href;
+      } catch {
+        return null;
+      }
+    }
+
+    function addText(parent, tag, className, value) {
+      const element = document.createElement(tag);
+
+      if (className) {
+        element.className = className;
+      }
+
+      element.textContent = value;
+      parent.appendChild(element);
+
+      return element;
+    }
+
+    function formatPrice(value) {
+      if (value === null || value === undefined) {
+        return 'Price on enquiry';
+      }
+
+      return new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        maximumFractionDigits: 0
+      }).format(value);
+    }
+
+    function hasActiveFilters() {
+      return Boolean(
+        searchInput.value.trim() ||
+        cityInput.value.trim() ||
+        stateInput.value.trim() ||
+        typeInput.value ||
+        minPriceInput.value ||
+        maxPriceInput.value ||
+        minBedroomsInput.value ||
+        maxBedroomsInput.value ||
+        minAreaInput.value ||
+        maxAreaInput.value
+      );
+    }
+
+    // --------------------------------------------------
+
+    // --------------------------------------------------
+    // SAVED SEARCHES
+    // --------------------------------------------------
+
+    const savedSearchesList = document.getElementById('savedSearchesList');
+    const savedSearchesStatus = document.getElementById('savedSearchesStatus');
+    const saveCurrentSearchButton = document.getElementById('saveCurrentSearch');
+
+    function currentSearchCriteria() {
+      const criteria = {};
+      const textFields = {
+        q: searchInput.value,
+        city: cityInput.value,
+        state: stateInput.value
+      };
+      const numericFields = {
+        min_price: minPriceInput.value,
+        max_price: maxPriceInput.value,
+        min_bedrooms: minBedroomsInput.value,
+        max_bedrooms: maxBedroomsInput.value,
+        min_area: minAreaInput.value,
+        max_area: maxAreaInput.value
+      };
+
+      Object.entries(textFields).forEach(([key, value]) => {
+        if (value.trim()) criteria[key] = value.trim();
+      });
+
+      if (typeInput.value) criteria.property_type = typeInput.value;
+
+      Object.entries(numericFields).forEach(([key, value]) => {
+        if (value !== '') criteria[key] = Number(value);
+      });
+
+      if (sortInput.value) criteria.sort = sortInput.value;
+      return criteria;
+    }
+
+    function applySearchCriteria(criteria) {
+      searchInput.value = criteria.q ?? '';
+      cityInput.value = criteria.city ?? '';
+      stateInput.value = criteria.state ?? '';
+      typeInput.value = criteria.property_type ?? '';
+      minPriceInput.value = criteria.min_price ?? '';
+      maxPriceInput.value = criteria.max_price ?? '';
+      minBedroomsInput.value = criteria.min_bedrooms ?? '';
+      maxBedroomsInput.value = criteria.max_bedrooms ?? '';
+      minAreaInput.value = criteria.min_area ?? '';
+      maxAreaInput.value = criteria.max_area ?? '';
+      sortInput.value = criteria.sort ?? 'newest';
+      loadInventory(1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function loadSavedSearches() {
+      savedSearchesStatus.textContent = 'Loading saved searches...';
+      savedSearchesList.replaceChildren();
+
+      try {
+        const response = await fetch('/api/buyer/saved-searches', {
+          headers: { Accept: 'application/json' }
+        });
+
+        if (!response.ok) {
+          savedSearchesStatus.textContent = response.status === 401
+            ? 'Sign in as a buyer to save and access searches.'
+            : 'Saved searches are currently unavailable.';
+          return;
+        }
+
+        const searches = await response.json();
+
+        if (!Array.isArray(searches) || searches.length === 0) {
+          savedSearchesStatus.textContent = 'You have no saved searches yet.';
+          return;
+        }
+
+        savedSearchesStatus.textContent = `${searches.length} saved search${searches.length === 1 ? '' : 'es'}.`;
+
+        searches.forEach((search) => {
+          const card = document.createElement('article');
+          card.className = 'saved-search-card';
+
+          const heading = document.createElement('strong');
+          heading.textContent = search.name || 'Untitled search';
+          card.appendChild(heading);
+
+          const details = document.createElement('p');
+          const criteria = search.criteria || {};
+          const summary = Object.entries(criteria)
+            .filter(([, value]) => value !== null && value !== '')
+            .map(([key, value]) => `${key.replaceAll('_', ' ')}: ${value}`)
+            .join(' ? ');
+          details.textContent = summary || 'All available properties';
+          card.appendChild(details);
+
+          const actions = document.createElement('div');
+          actions.className = 'saved-search-actions';
+
+          const applyButton = document.createElement('button');
+          applyButton.type = 'button';
+          applyButton.textContent = 'Apply';
+          applyButton.addEventListener('click', () => applySearchCriteria(criteria));
+          actions.appendChild(applyButton);
+
+          const deleteButton = document.createElement('button');
+          deleteButton.type = 'button';
+          deleteButton.textContent = 'Delete';
+          deleteButton.className = 'saved-search-delete';
+          deleteButton.addEventListener('click', async () => {
+            deleteButton.disabled = true;
+            try {
+              const result = await fetch(`/api/buyer/saved-searches/${search.id}`, {
+                method: 'DELETE',
+                headers: { Accept: 'application/json' }
+              });
+              if (!result.ok) throw new Error('Delete failed');
+              await loadSavedSearches();
+            } catch {
+              savedSearchesStatus.textContent = 'Unable to delete this saved search. Please try again.';
+              deleteButton.disabled = false;
+            }
+          });
+          actions.appendChild(deleteButton);
+
+          card.appendChild(actions);
+          savedSearchesList.appendChild(card);
+        });
+      } catch {
+        savedSearchesStatus.textContent = 'Unable to load saved searches. Please try again later.';
+      }
+    }
+
+    saveCurrentSearchButton.addEventListener('click', async () => {
+      const name = window.prompt('Give this search a name:');
+      if (name === null) return;
+
+      if (!name.trim()) {
+        savedSearchesStatus.textContent = 'Enter a name before saving your search.';
+        return;
+      }
+
+      saveCurrentSearchButton.disabled = true;
+      try {
+        const response = await fetch('/api/buyer/saved-searches', {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            name: name.trim(),
+            criteria: currentSearchCriteria()
+          })
+        });
+
+        if (response.status === 409) {
+          savedSearchesStatus.textContent = 'A saved search with that name already exists.';
+          return;
+        }
+        if (!response.ok) throw new Error('Save failed');
+
+        savedSearchesStatus.textContent = 'Search saved successfully.';
+        await loadSavedSearches();
+      } catch {
+        savedSearchesStatus.textContent = 'Unable to save this search. Please try again.';
+      } finally {
+        saveCurrentSearchButton.disabled = false;
+      }
+    });
+
+    // BUILD API QUERY
+    // --------------------------------------------------
+
+    function buildSearchParams(page) {
+      const params = new URLSearchParams();
+
+      const values = {
+        q: searchInput.value.trim(),
+        city: cityInput.value.trim(),
+        state: stateInput.value.trim(),
+        property_type: typeInput.value,
+
+        min_price: minPriceInput.value,
+        max_price: maxPriceInput.value,
+
+        min_bedrooms: minBedroomsInput.value,
+        max_bedrooms: maxBedroomsInput.value,
+
+        min_area: minAreaInput.value,
+        max_area: maxAreaInput.value,
+
+        sort: sortInput.value,
+        page: String(page),
+        page_size: pageSizeInput.value
+      };
+
+      for (const [key, value] of Object.entries(values)) {
+        if (value !== '') {
+          params.set(key, value);
+        }
+      }
+
+      return params;
+    }
+
+    // --------------------------------------------------
+    // CLIENT-SIDE FILTER VALIDATION
+    // --------------------------------------------------
+
+    function validateFilterRanges() {
+      const ranges = [
+        {
+          min: minPriceInput.value,
+          max: maxPriceInput.value,
+          label: 'Budget'
+        },
+        {
+          min: minBedroomsInput.value,
+          max: maxBedroomsInput.value,
+          label: 'Bedrooms'
+        },
+        {
+          min: minAreaInput.value,
+          max: maxAreaInput.value,
+          label: 'Area'
+        }
+      ];
+
+      for (const range of ranges) {
+        if (range.min !== '' && range.max !== '') {
+          if (Number(range.min) > Number(range.max)) {
+            return `Minimum ${range.label.toLowerCase()} cannot exceed maximum ${range.label.toLowerCase()}.`;
+          }
+        }
+      }
+
+      return null;
+    }
+
+    function showSearchError(message) {
+      grid.replaceChildren();
+      grid.setAttribute('aria-busy', 'false');
+
+      pagination.hidden = true;
+      emptyState.hidden = true;
+      noMatches.hidden = true;
+
+      statusNode.textContent = message;
+    }
+
+    // --------------------------------------------------
+    // PROPERTY CARD RENDERING
+    // --------------------------------------------------
+
+    function renderListings() {
+      grid.replaceChildren();
+
+      for (const item of listings) {
+        const card = document.createElement('article');
+        card.className = 'property-card';
+
+        // Property image
+
+        const imageUrl = safeImageUrl(item.image_url);
+
+        if (imageUrl) {
+          const image = document.createElement('img');
+
+          image.className = 'property-image';
+          image.src = imageUrl;
+          image.alt = item.title;
+          image.loading = 'lazy';
+
+          card.appendChild(image);
+        } else {
+          addText(
+            card,
+            'div',
+            'property-image-placeholder',
+            'RealIQ Property'
+          );
+        }
+
+        // Property information
+
+        const body = document.createElement('div');
+        body.className = 'property-body';
+
+        addText(
+          body,
+          'div',
+          'property-type',
+          String(item.property_type || '').replaceAll('_', ' ')
+        );
+
+        addText(body, 'h2', '', item.title);
+
+        addText(
+          body,
+          'p',
+          'property-location',
+          `${item.city}, ${item.state}`
+        );
+
+        addText(
+          body,
+          'p',
+          'property-price',
+          formatPrice(item.price_inr)
+        );
+
+        // Property metadata
+
+        const metadata = [];
+
+        if (item.bedrooms !== null && item.bedrooms !== undefined) {
+          metadata.push(
+            `${item.bedrooms} bedroom${item.bedrooms === 1 ? '' : 's'}`
+          );
+        }
+
+        if (item.area_sqft !== null && item.area_sqft !== undefined) {
+          metadata.push(
+            `${Number(item.area_sqft).toLocaleString('en-IN')} sq.ft.`
+          );
+        }
+
+        if (metadata.length) {
+          addText(body, 'p', 'property-meta', metadata.join(' · '));
+        }
+
+        if (item.description) {
+          addText(
+            body,
+            'p',
+            'property-description',
+            item.description
+          );
+        }
+
+        // Open property details
+
+const propertyId = Number(item.id);
+
+if (Number.isSafeInteger(propertyId) && propertyId > 0) {
+  const detailButton = document.createElement('button');
+
+  detailButton.type = 'button';
+  detailButton.className = 'select-property-button';
+  detailButton.textContent = 'View property details';
+
+  detailButton.addEventListener('click', () => {
+    window.location.assign(`/property/${propertyId}`);
+  });
+
+  body.appendChild(detailButton);
+}
+
+        card.appendChild(body);
+        grid.appendChild(card);
+      }
+    }
+
+    // --------------------------------------------------
+    // UPDATE PAGINATION
+    // --------------------------------------------------
+
+    function updatePagination() {
+      const displayTotalPages = Math.max(totalPages, 1);
+
+      pagination.hidden = totalPages <= 1;
+
+      pageInfo.textContent =
+        `Page ${currentPage} of ${displayTotalPages}`;
+
+      previousPageButton.disabled = currentPage <= 1;
+      nextPageButton.disabled =
+        currentPage >= totalPages;
+    }
+
+    // --------------------------------------------------
+    // UPDATE SEARCH RESULTS
+    // --------------------------------------------------
+
+    function updateResults(result) {
+      listings = result.items;
+
+      currentPage = result.page;
+      totalPages = result.total_pages;
+      totalListings = result.total;
+
+      renderListings();
+      updatePagination();
+
+      grid.setAttribute('aria-busy', 'false');
+
+      const filtered = hasActiveFilters();
+
+      if (totalListings === 0) {
+        statusNode.textContent = filtered
+          ? 'No published properties match your search.'
+          : 'No published properties are currently available.';
+
+        emptyState.hidden = filtered;
+        noMatches.hidden = !filtered;
+
+        return;
+      }
+
+      emptyState.hidden = true;
+      noMatches.hidden = true;
+
+      statusNode.textContent =
+        `${totalListings} published available propert${totalListings === 1 ? 'y' : 'ies'} found. ` +
+        `Showing ${listings.length} on this page.`;
+    }
+
+    // --------------------------------------------------
+    // SERVER-SIDE SEARCH
+    // --------------------------------------------------
+
+    async function loadInventory(page = 1) {
+      clearTimeout(searchTimer);
+
+      const validationError = validateFilterRanges();
+
+      if (validationError) {
+        showSearchError(validationError);
+        return;
+      }
+
+      currentPage = page;
+
+      // Prevent older requests from replacing newer results.
+
+      if (activeController) {
+        activeController.abort();
+      }
+
+      const controller = new AbortController();
+      activeController = controller;
+
+      const requestId = ++latestRequestId;
+
+      const params = buildSearchParams(page);
+
+      grid.setAttribute('aria-busy', 'true');
+      statusNode.textContent = 'Searching published properties...';
+
+      try {
+        const response = await fetch(
+          `/api/buyer/inventory/search?${params.toString()}`,
+          {
+            method: 'GET',
+            headers: {
+              'Accept': 'application/json'
+            },
+            signal: controller.signal
+          }
+        );
+
+        const result = await response.json().catch(() => null);
+
+        if (requestId !== latestRequestId) {
+          return;
+        }
+
+        if (!response.ok) {
+          let message = 'Inventory could not be loaded. Please try again.';
+
+          if (typeof result?.detail === 'string') {
+            message = result.detail;
+          } else if (Array.isArray(result?.detail)) {
+            message = result.detail
+              .map((error) => error.msg || 'Invalid search input.')
+              .join(' ');
+          }
+
+          throw new Error(message);
+        }
+
+        if (
+          !result ||
+          !Array.isArray(result.items) ||
+          !Number.isInteger(result.total) ||
+          !Number.isInteger(result.total_pages)
+        ) {
+          throw new Error(
+            'The inventory server returned an invalid response.'
+          );
+        }
+
+        updateResults(result);
+
+      } catch (error) {
+        if (error.name === 'AbortError') {
+          return;
+        }
+
+        if (requestId === latestRequestId) {
+          showSearchError(
+            error.message ||
+            'Inventory could not be loaded. Please try again later.'
+          );
+        }
+
+      } finally {
+        if (requestId === latestRequestId) {
+          grid.setAttribute('aria-busy', 'false');
+
+          if (activeController === controller) {
+            activeController = null;
+          }
+        }
+      }
+    }
+
+    // --------------------------------------------------
+    // DEBOUNCED SEARCH
+    // --------------------------------------------------
+
+    function scheduleSearch() {
+      clearTimeout(searchTimer);
+
+      searchTimer = setTimeout(() => {
+        loadInventory(1);
+      }, 350);
+    }
+
+    // --------------------------------------------------
+    // EVENT LISTENERS
+    // --------------------------------------------------
+
+    // Text and numeric inputs: debounce requests.
+
+    const debouncedInputs = [
+      searchInput,
+      cityInput,
+      stateInput,
+      minPriceInput,
+      maxPriceInput,
+      minBedroomsInput,
+      maxBedroomsInput,
+      minAreaInput,
+      maxAreaInput
+    ];
+
+    debouncedInputs.forEach((input) => {
+      input.addEventListener('input', scheduleSearch);
+    });
+
+    // Dropdowns: execute search immediately.
+
+    [
+      typeInput,
+      sortInput,
+      pageSizeInput
+    ].forEach((input) => {
+      input.addEventListener('change', () => {
+        loadInventory(1);
+      });
+    });
+
+    // Previous page.
+
+    previousPageButton.addEventListener('click', () => {
+      if (currentPage > 1) {
+        loadInventory(currentPage - 1);
+      }
+    });
+
+    // Next page.
+
+    nextPageButton.addEventListener('click', () => {
+      if (currentPage < totalPages) {
+        loadInventory(currentPage + 1);
+      }
+    });
+
+    // Reset every search field.
+
+    resetButton.addEventListener('click', () => {
+      searchInput.value = '';
+      cityInput.value = '';
+      stateInput.value = '';
+
+      typeInput.value = '';
+      sortInput.value = 'newest';
+
+      minPriceInput.value = '';
+      maxPriceInput.value = '';
+
+      minBedroomsInput.value = '';
+      maxBedroomsInput.value = '';
+
+      minAreaInput.value = '';
+      maxAreaInput.value = '';
+
+      pageSizeInput.value = '12';
+
+      loadInventory(1);
+    });
+
+    // --------------------------------------------------
+    // INITIAL INVENTORY LOAD
+    // --------------------------------------------------
+
+    loadSavedSearches();
+    loadInventory(1);
+  </script>
+
+</body>
+</html>

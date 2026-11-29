@@ -1,75 +1,130 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f8f7f3">
-  <meta name="description" content="Discover exceptional properties with RealIQ — a smarter, more considered real-estate experience.">
+  <meta name="description" content="Discover exceptional properties with RealIQ Ã¢â‚¬â€ a smarter, more considered real-estate experience.">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <title>RealIQ — Find a place worth coming home to</title>
+  <title>RealIQ Ã¢â‚¬â€ Find a place worth coming home to</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/cinematic.css">
+  <link rel="stylesheet" href="/realiq-home.css?v=8">
+<style id="realiq-desktop-hero-fix">
+@media (min-width: 701px) {
+  body.realiq-home main > section.rq-simple-hero {
+    display: grid !important;
+    grid-template-columns: minmax(0, 46%) minmax(0, 54%) !important;
+    align-items: center !important;
+    gap: 0 !important;
+    width: 100% !important;
+    min-height: 540px !important;
+    padding: 55px 0 55px 6% !important;
+    overflow: hidden !important;
+  }
+
+  body.realiq-home main > section.rq-simple-hero > .rq-simple-hero-content {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    max-width: 570px !important;
+    padding: 20px 35px 20px 0 !important;
+  }
+
+  body.realiq-home main > section.rq-simple-hero > .rq-simple-hero-image {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    display: block !important;
+    width: 100% !important;
+    height: 440px !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    border-radius: 12px 0 0 12px !important;
+  }
+
+  body.realiq-home .rq-simple-hero-image img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+  }
+
+  body.realiq-home .rq-simple-hero h1 {
+    font-size: clamp(48px, 4.5vw, 70px) !important;
+    line-height: 1.12 !important;
+    margin: 22px 0 18px !important;
+  }
+
+  body.realiq-home .rq-simple-hero p {
+    font-size: 16px !important;
+    line-height: 1.8 !important;
+  }
+}
+</style>
 </head>
 <body class="realiq-home">
 <header class="rq-nav-wrap">
   <div class="rq-nav">
-    <a class="rq-brand" href="/" aria-label="RealIQ home"><span class="rq-brand-mark">R</span><span>real<span>IQ</span></span></a>
-    <nav class="rq-nav-links" aria-label="Main navigation">
-      <a href="#discover">Discover</a><a href="#listings">Featured homes</a><a href="#roles">Our platform</a>
-    </nav>
-    <div class="rq-nav-actions"><a class="rq-login-link" href="/login.html">Log in</a><a class="rq-register-link" href="/register.html">Get started <span>↗</span></a><button class="rq-logout-link" type="button" hidden>Logout</button></div>
-    <button class="rq-menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <a class="rq-brand" href="/" aria-label="CREIT home">
+      <span class="rq-brand-mark">C</span>
+      <span>CREIT</span>
+    </a>
+    <div class="rq-nav-actions">
+      <a class="rq-login-link" href="/login.html">Login</a>
+    </div>
   </div>
 </header>
+
+
+<aside class="rq-sidebar" id="rq-sidebar" aria-label="Main navigation">
+  <div class="rq-sidebar-head">
+    <a class="rq-sidebar-brand" href="/">CREIT</a>
+    <button class="rq-sidebar-close" type="button" aria-label="Close navigation">&times;</button>
+  </div>
+
+  <div class="rq-sidebar-label">EXPLORE CREIT</div>
+
+  <nav class="rq-nav-links" aria-label="Main navigation">
+    <a href="#property-search">Buy Properties</a>
+    <a href="#listings">Featured Homes</a>
+    <a href="#roles">How It Works</a>
+  </nav>
+
+  <div class="rq-sidebar-actions">
+    <a class="rq-register-link" href="/register.html">Get Started</a>
+    <a class="rq-register-link rq-dashboard-link" href="/dashboard" hidden>Dashboard</a>
+    <button class="rq-logout-link" type="button" hidden>Logout</button>
+  </div>
+
+  <div class="rq-sidebar-footer">A MORE CONSIDERED WAY TO FIND HOME.</div>
+</aside>
 <main>
-  <section class="rq-hero" id="discover">
-    <div class="rq-hero-image" aria-hidden="true"></div>
-    <div class="rq-hero-shade"></div>
-    <div class="rq-hero-content">
-      <div class="rq-kicker rq-reveal"><span></span> A more considered way to find home</div>
-      <h1 class="rq-reveal">Find a place<br>that feels like <em>you.</em></h1>
-      <p class="rq-hero-copy rq-reveal">Exceptional spaces. Clear decisions. Every detail, thoughtfully brought together.</p>
-      <a class="rq-hero-cta rq-reveal" href="#property-search">Explore properties <span>↗</span></a>
+  <section class="rq-simple-hero" id="discover">
+  <div class="rq-simple-hero-content">
+    <span class="rq-eyebrow">A MORE CONSIDERED WAY TO FIND HOME</span>
+    <h1>Find a place<br>that feels like <em>yours.</em></h1>
+    <p>Discover properties, compare your options and take the next step towards your dream home with RealIQ.</p>
+    <div class="rq-hero-actions">
+      <a href="#property-search" class="rq-primary-cta">Explore properties</a>
+      <a href="/register.html" class="rq-secondary-cta">List your property</a>
     </div>
-    <div class="rq-hero-caption"><span>01 / 04</span><span>Spaces that inspire a different perspective</span></div>
-    <div class="rq-scroll-cue"><span></span> SCROLL TO DISCOVER</div>
-  </section>
+    <div class="rq-hero-trust">Discover homes Â· Compare properties Â· Connect with confidence</div>
+  </div>
+  <div class="rq-simple-hero-image">
+    <img src="/images/hero-building.jpg" alt="Modern residential property">
+  </div>
+</section>
 
-  <section class="rq-journey" id="rq-cinematic-journey" aria-label="A journey into your next home">
-    <div class="rq-journey-intro">
-      <span class="rq-eyebrow">A DIFFERENT WAY TO DISCOVER</span>
-      <h2>Not just a property.<br><em>A feeling you recognise.</em></h2>
-      <p>Move through the spaces. Imagine the everyday. Then find the home that feels right.</p>
-      <span class="rq-journey-hint">SCROLL TO MOVE THROUGH THE HOME <i>↓</i></span>
-    </div>
-    <div class="rq-journey-stage">
-      <div class="rq-journey-image rq-journey-image--exterior" role="img" aria-label="Contemporary luxury residence"></div>
-      <div class="rq-journey-image rq-journey-image--lobby" role="img" aria-label="Warm residential lobby"></div>
-      <div class="rq-journey-image rq-journey-image--lift" role="img" aria-label="Minimalist residential interior"></div>
-      <div class="rq-journey-image rq-journey-image--home" role="img" aria-label="Sunlit luxury apartment"></div>
-      <div class="rq-journey-vignette"></div>
-      <div class="rq-journey-topline"><span>THE REALIQ EXPERIENCE</span><span class="rq-scene-count">01 <i>/</i> 04</span></div>
-      <div class="rq-journey-copy">
-        <span class="rq-journey-kicker">01 — THE ARRIVAL</span>
-        <h3>Come home<br>to something<br><em>extraordinary.</em></h3>
-        <p>Architecture that welcomes you before you even step inside.</p>
-      </div>
-      <div class="rq-journey-progress"><span></span></div>
-      <div class="rq-journey-bottom"><span>KOLKATA · A NEW PERSPECTIVE</span><span>SCROLL TO EXPLORE ↓</span></div>
-    </div>
-    <div class="rq-journey-outro"><span class="rq-eyebrow">THE SPACE IS YOURS</span><h2>Now, let's find <em>your place.</em></h2></div>
-  </section>
-
-  <section class="rq-search-zone" id="property-search">
+<section class="rq-search-zone" id="property-search">
     <div class="rq-search-intro"><span class="rq-eyebrow">THE RIGHT PLACE STARTS HERE</span><h2>What does home look like to you?</h2></div>
     <div class="rq-search-card">
-      <div class="rq-search-label"><span class="rq-search-icon">⌕</span><label for="searchInput">Describe your ideal property</label></div>
-      <form id="searchForm" class="rq-search-row" autocomplete="off"><input id="searchInput" type="text" placeholder="3 BHK in New Town, under ₹2 Cr..." autocomplete="off"><button type="submit" id="searchBtn">Explore <span>→</span></button></form>
+      <div class="rq-search-label"><span class="rq-search-icon">Ã¢Å’â€¢</span><label for="searchInput">Describe your ideal property</label></div>
+      <form id="searchForm" class="rq-search-row" autocomplete="off"><input id="searchInput" type="text" placeholder="3 BHK in New Town, under Ã¢â€šÂ¹2 Cr..." autocomplete="off"><button type="submit" id="searchBtn">Explore <span>Ã¢â€ â€™</span></button></form>
       <div class="parse-strip" id="parseStrip" aria-live="polite"></div>
-      <div class="rq-search-foot"><span>✦ Powered by intelligent property search</span><span>Find your fit, not just a listing.</span></div>
+      <div class="rq-search-foot"><span>Ã¢Å“Â¦ Powered by intelligent property search</span><span>Find your fit, not just a listing.</span></div>
     </div>
   </section>
   <!-- Existing RealIQ role and inventory content is retained. -->
@@ -79,7 +134,7 @@
     <div class="section-head">
       <div class="eyebrow">One schema, three vantage points</div>
       <h2>Built for every seat at the closing table.</h2>
-      <p>Each role sees the same live inventory through permissions built for how they actually work — not a shared dashboard with things hidden.</p>
+      <p>Each role sees the same live inventory through permissions built for how they actually work Ã¢â‚¬â€ not a shared dashboard with things hidden.</p>
     </div>
     
     <!-- Added inline style to force 3 equal columns -->
@@ -135,8 +190,8 @@
           <div class="listing-status">Ready to move</div>
         </div>
         <div class="listing-body">
-          <div class="listing-price">₹1.92 Cr</div>
-          <div class="listing-loc">Meridian Heights — New Town, East Kolkata</div>
+          <div class="listing-price">Ã¢â€šÂ¹1.92 Cr</div>
+          <div class="listing-loc">Meridian Heights Ã¢â‚¬â€ New Town, East Kolkata</div>
           <div class="listing-meta">
             <span><b>3</b> BHK</span>
             <span><b>1,420</b> sq.ft</span>
@@ -150,8 +205,8 @@
           <div class="listing-status">Under construction</div>
         </div>
         <div class="listing-body">
-          <div class="listing-price">₹3.4 Cr</div>
-          <div class="listing-loc">Orchid Residences — Rajarhat</div>
+          <div class="listing-price">Ã¢â€šÂ¹3.4 Cr</div>
+          <div class="listing-loc">Orchid Residences Ã¢â‚¬â€ Rajarhat</div>
           <div class="listing-meta">
             <span><b>4</b> BHK</span>
             <span><b>2,180</b> sq.ft</span>
@@ -165,8 +220,8 @@
           <div class="listing-status">New launch</div>
         </div>
         <div class="listing-body">
-          <div class="listing-price">₹94 L</div>
-          <div class="listing-loc">Birchwood Court — EM Bypass</div>
+          <div class="listing-price">Ã¢â€šÂ¹94 L</div>
+          <div class="listing-loc">Birchwood Court Ã¢â‚¬â€ EM Bypass</div>
           <div class="listing-meta">
             <span><b>2</b> BHK</span>
             <span><b>980</b> sq.ft</span>
@@ -178,26 +233,14 @@
   </div>
 </section>
   </div>
-  <section class="stats-band" id="stats">
-  <img class="bg-img" src="images/skyline-dusk.jpg" alt="City skyline at dusk" />
-  <div class="wrap stats-inner">
-    <h2>A single ledger, from first search to final registration.</h2>
-    <div class="stat-row">
-      <div><div class="num">140+</div><div class="lbl">Cities covered</div></div>
-      <div><div class="num">18.4K</div><div class="lbl">Units live</div></div>
-      <div><div class="num">3,200</div><div class="lbl">Active channel partners</div></div>
-      <div><div class="num">₹9,600 Cr</div><div class="lbl">Bookings tracked</div></div>
-    </div>
-  </div>
-</section>
-  <section class="rq-closing"><div class="rq-closing-inner"><span class="rq-eyebrow">YOUR NEXT CHAPTER</span><h2>Good spaces change<br><em>the way life feels.</em></h2><a href="/register.html" class="rq-closing-cta">Begin your search <span>↗</span></a></div></section>
+  <section class="rq-closing"><div class="rq-closing-inner"><span class="rq-eyebrow">YOUR NEXT CHAPTER</span><h2>Good spaces change<br><em>the way life feels.</em></h2><a href="/register.html" class="rq-closing-cta">Begin your search <span>Ã¢â€ â€”</span></a></div></section>
 </main>
 <footer>
   <div class="wrap">
     <div class="footer-grid">
       <div>
-        <div class="logo" style="color:var(--white);"><span class="mark">π</span>RealIQ</div>
-        <p class="desc">A centralized platform for buyers, channel partners, developers — one inventory, three ways to work with it.</p>
+        <div class="logo" style="color:var(--white);"><span class="mark">Ãâ‚¬</span>RealIQ</div>
+        <p class="desc">A centralized platform for buyers, channel partners, developers Ã¢â‚¬â€ one inventory, three ways to work with it.</p>
       </div>
       <div>
         <h4>Platform</h4>
@@ -225,14 +268,14 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <span>© 2026 RealIQ Technologies</span>
-      <span>MULTI-ROLE · RBAC · REAL-TIME INVENTORY</span>
+      <span>Ã‚Â© 2026 RealIQ Technologies</span>
+      <span>MULTI-ROLE Ã‚Â· RBAC Ã‚Â· REAL-TIME INVENTORY</span>
     </div>
   </div>
 </footer>
 <script>
 /* ============================================================
-     AI SEARCH — fixed behavior:
+     AI SEARCH Ã¢â‚¬â€ fixed behavior:
      - While the box is EMPTY and NOT focused, it rotates example
        queries through the placeholder only (never touches value).
      - The moment the user focuses or types, rotation stops dead
@@ -241,7 +284,7 @@
      ============================================================ */
 
   const exampleQueries = [
-    "3 BHK under ₹2 Cr in New Town, East Kolkata, possession within 2 years",
+    "3 BHK under Ã¢â€šÂ¹2 Cr in New Town, East Kolkata, possession within 2 years",
     "Ready-to-move luxury apartment under 5 crore",
     "East-facing 4 BHK with balcony near the airport",
     "2 BHK under 80 lakh in Rajarhat"
@@ -268,18 +311,18 @@
       if (lower.includes(t)) { tokens.push(["property_type", t === "flat" ? "apartment" : t]); break; }
     }
 
-    let m = lower.match(/(?:under|below|within|less than)\s*₹?\s*([\d.]+)\s*(cr|crore)/);
-    if (m) tokens.push(["max_budget", `₹${parseFloat(m[1])} Cr`]);
+    let m = lower.match(/(?:under|below|within|less than)\s*Ã¢â€šÂ¹?\s*([\d.]+)\s*(cr|crore)/);
+    if (m) tokens.push(["max_budget", `Ã¢â€šÂ¹${parseFloat(m[1])} Cr`]);
     else {
-      m = lower.match(/(?:under|below|within|less than)\s*₹?\s*([\d.]+)\s*(l|lakh|lac)\b/);
-      if (m) tokens.push(["max_budget", `₹${parseFloat(m[1])} L`]);
+      m = lower.match(/(?:under|below|within|less than)\s*Ã¢â€šÂ¹?\s*([\d.]+)\s*(l|lakh|lac)\b/);
+      if (m) tokens.push(["max_budget", `Ã¢â€šÂ¹${parseFloat(m[1])} L`]);
     }
 
     m = lower.match(/(north|south|east|west)[\s-]?facing/);
     if (m) tokens.push(["facing", m[1]]);
 
     m = lower.match(/possession(?:\s*within)?\s*(\d+)\s*(year|yr)/);
-    if (m) tokens.push(["possession", `≤ ${m[1]} yrs`]);
+    if (m) tokens.push(["possession", `Ã¢â€°Â¤ ${m[1]} yrs`]);
 
     if (lower.includes("ready to move") || lower.includes("ready-to-move")) tokens.push(["construction_status", "ready_to_move"]);
     else if (lower.includes("under construction")) tokens.push(["construction_status", "under_construction"]);
@@ -314,10 +357,10 @@
 
   function renderTokens(tokens, emptyHint){
     if (!tokens.length) {
-      strip.innerHTML = `<span class="arrow">→</span><span class="hint">${emptyHint}</span>`;
+      strip.innerHTML = `<span class="arrow">Ã¢â€ â€™</span><span class="hint">${emptyHint}</span>`;
       return;
     }
-    strip.innerHTML = '<span class="arrow">→</span>' + tokens.map(
+    strip.innerHTML = '<span class="arrow">Ã¢â€ â€™</span>' + tokens.map(
       ([k, v]) => `<span class="token">${k}<b> = </b>${v}</span>`
     ).join('');
   }
@@ -325,7 +368,7 @@
   function showPlaceholderFrame(){
     const q = exampleQueries[cycleIndex];
     input.setAttribute('placeholder', q);
-    renderTokens(parseQuery(q), "Example — click the box and type your own search");
+    renderTokens(parseQuery(q), "Example Ã¢â‚¬â€ click the box and type your own search");
     cycleIndex = (cycleIndex + 1) % exampleQueries.length;
   }
 
@@ -343,7 +386,7 @@
   function reactToUserInput(){
     stopCycle();
     const tokens = parseQuery(input.value);
-    renderTokens(tokens, "Keep typing — bedrooms, budget, location, facing…");
+    renderTokens(tokens, "Keep typing Ã¢â‚¬â€ bedrooms, budget, location, facingÃ¢â‚¬Â¦");
   }
 
   input.addEventListener('focus', reactToUserInput);
@@ -355,7 +398,7 @@
   function runSearch(){
     stopCycle();
     const tokens = parseQuery(input.value);
-    renderTokens(tokens, "Type a search above — e.g. bedrooms, budget, location");
+    renderTokens(tokens, "Type a search above Ã¢â‚¬â€ e.g. bedrooms, budget, location");
     document.getElementById('listings').scrollIntoView({ behavior: 'smooth' });
   }
 
@@ -369,8 +412,8 @@
 
 
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
-<script src="/cinematic.js" defer></script>
+<script src="/homepage-navigation.js" defer></script>
+
+  <script src="/homepage-inventory.js" defer></script>
 </body>
 </html>

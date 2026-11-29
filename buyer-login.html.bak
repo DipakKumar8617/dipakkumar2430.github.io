@@ -1,0 +1,175 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#17132d">
+  <title>Buyer Sign In | RealIQ</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #211b36;
+      --muted: #777287;
+      --royal: #292044;
+      --gold: #c49a52;
+      --line: #e9e4ee;
+      --paper: #fff;
+      --bg: #f7f5f8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      display: grid; grid-template-columns: 1fr 1fr;
+    }
+    .visual {
+      background: linear-gradient(145deg, #17132d, #30234d 68%, #493858);
+      color: white; padding: 54px clamp(28px, 6vw, 90px);
+      display: flex; flex-direction: column; justify-content: space-between;
+      min-height: 100vh;
+    }
+    .brand { color: white; text-decoration: none; font-size: 25px; font-weight: 750; letter-spacing: .5px; }
+    .brand span { color: #d9b875; }
+    .visual-copy { max-width: 490px; padding: 70px 0; }
+    .eyebrow { color: #d9b875; text-transform: uppercase; letter-spacing: 3px; font-size: 11px; font-weight: 700; }
+    .visual h1 { font-family: Georgia, serif; font-size: clamp(38px, 5vw, 64px); line-height: 1.08; font-weight: 400; margin: 20px 0; }
+    .visual p { color: #d3cddd; font-size: 16px; line-height: 1.8; max-width: 410px; }
+    .visual-foot { color: #bcb4ca; font-size: 12px; }
+    .main { display: grid; place-items: center; padding: 42px 24px; }
+    .panel { width: min(100%, 440px); }
+    .mobile-brand { display: none; }
+    h2 { font-family: Georgia, serif; font-size: 36px; font-weight: 400; margin: 0 0 10px; }
+    .intro { color: var(--muted); line-height: 1.6; margin: 0 0 30px; }
+    label { display: block; font-size: 13px; font-weight: 650; margin: 18px 0 8px; }
+    input {
+      width: 100%; border: 1px solid var(--line); border-radius: 9px;
+      padding: 14px 15px; font-size: 15px; background: white; color: var(--ink);
+      outline: none; transition: border .2s, box-shadow .2s;
+    }
+    input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px #c49a5220; }
+    button {
+      width: 100%; border: 0; border-radius: 9px; padding: 15px;
+      background: var(--royal); color: white; font-size: 15px;
+      font-weight: 700; cursor: pointer; margin-top: 25px;
+    }
+    button:hover { background: #3a2d5b; }
+    button:disabled { opacity: .6; cursor: wait; }
+    .message { min-height: 22px; margin-top: 15px; font-size: 13px; line-height: 1.5; }
+    .message.error { color: #b42318; }
+    .message.success { color: #18794e; }
+    .switch { text-align: center; color: var(--muted); font-size: 14px; margin-top: 24px; }
+    a { color: #6f542c; font-weight: 650; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .back { display: inline-block; margin-top: 28px; font-size: 13px; }
+    @media (max-width: 760px) {
+      body { display: block; }
+      .visual { display: none; }
+      .main { min-height: 100vh; padding: 34px 23px; align-items: start; }
+      .panel { padding-top: 10px; }
+      .mobile-brand { display: inline-block; margin-bottom: 48px; color: var(--royal); font-size: 23px; font-weight: 750; }
+      .mobile-brand span { color: var(--gold); }
+      h2 { font-size: 32px; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="visual">
+    <a class="brand" href="/">REAL<span>IQ</span></a>
+    <div class="visual-copy">
+      <div class="eyebrow">Your property journey</div>
+      <h1>A better way to find your place.</h1>
+      <p>Sign in to manage your saved properties, arrange visits and continue your buying journey with RealIQ.</p>
+    </div>
+    <div class="visual-foot">A smarter, more transparent property experience.</div>
+  </aside>
+
+  <main class="main">
+    <section class="panel">
+      <a class="mobile-brand" href="/">REAL<span>IQ</span></a>
+      <h2>Welcome back</h2>
+      <p class="intro">Sign in to your Buyer account to continue.</p>
+
+      <form id="buyerLoginForm">
+        <label for="identifier">Email address</label>
+        <input id="identifier" name="identifier" type="email" autocomplete="email" placeholder="you@example.com" required>
+
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+
+        <button id="submitButton" type="submit">Sign in to your account</button>
+        <div id="formMessage" class="message" role="status" aria-live="polite"></div>
+      </form>
+
+      <div class="switch">New to RealIQ? <a id="registerLink" href="/buyer/register">Create a Buyer account</a></div>
+      <a class="back" id="backLink" href="/inventory">← Back to property discovery</a>
+    </section>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const propertyId = params.get("property_id");
+    const requestedNext = params.get("next");
+
+    function safeLocalDestination(value) {
+      if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\") || /[\r\n]/.test(value)) return null;
+      try {
+        const parsed = new URL(value, window.location.origin);
+        if (parsed.origin !== window.location.origin) return null;
+        return parsed.pathname + parsed.search + parsed.hash;
+      } catch {
+        return null;
+      }
+    }
+
+    const next = safeLocalDestination(requestedNext);
+    const state = new URLSearchParams();
+    if (propertyId && /^\d{1,10}$/.test(propertyId) && Number(propertyId) > 0) state.set("property_id", propertyId);
+    if (next) state.set("next", next);
+
+    document.getElementById("registerLink").href = "/buyer/register" + (state.size ? "?" + state.toString() : "");
+    document.getElementById("backLink").href = next || (propertyId ? "/property/" + propertyId : "/inventory");
+
+    if (params.get("registered") === "1") {
+      const message = document.getElementById("formMessage");
+      message.textContent = "Your Buyer account has been created. Sign in to continue.";
+      message.className = "message success";
+    }
+
+    document.getElementById("buyerLoginForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = document.getElementById("submitButton");
+      const message = document.getElementById("formMessage");
+      button.disabled = true;
+      button.textContent = "Signing in...";
+      message.textContent = "";
+      message.className = "message";
+
+      const payload = {
+        identifier: document.getElementById("identifier").value.trim(),
+        password: document.getElementById("password").value
+      };
+      if (propertyId && /^\d{1,10}$/.test(propertyId) && Number(propertyId) > 0) {
+        payload.property_id = Number(propertyId);
+      }
+
+      try {
+        const response = await fetch("/api/auth/password/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.detail || "Unable to sign in. Check your details and try again.");
+
+        window.location.assign(next || data.redirect || "/buyer");
+      } catch (error) {
+        message.textContent = error.message || "Something went wrong. Please try again.";
+        message.className = "message error";
+        button.disabled = false;
+        button.textContent = "Sign in to your account";
+      }
+    });
+  </script>
+</body>
+</html>
