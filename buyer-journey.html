@@ -327,12 +327,19 @@ h2{font:500 clamp(23px,2.5vw,30px) Fraunces,serif;margin:6px 0 5px;color:#1b352e
           const warning=paymentRecord?.status==='captured'&&bookingRecord?.status!=='confirmed'
             ? '<p class="status">Payment captured. Booking confirmation is still pending verification.</p>'
             : '';
+          const propertyId=Number(item.property?.id);
+          const canContinue=propertyId>0&&['terms_agreed','booking_pending'].includes(
+            String(item.transaction_status||'').toLowerCase()
+          );
+          const continueHtml=canContinue
+            ? `<div class="actions"><a class="btn primary" href="/buyer-purchase.html?property_id=${propertyId}">Continue to booking</a></div>`
+            : '';
           return `<article class="item"><div class="item-body">
             <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
               <span class="status-pill ${statusClass(transactionStatus)}">${esc(transactionStatus)}</span>
               <span class="meta-chip">Purchase request ${index+1}</span>
             </div>
-            <p>${esc(bookingText)}</p><p>${paymentText}</p>${offersHtml}${warning}
+            <p>${esc(bookingText)}</p><p>${paymentText}</p>${offersHtml}${warning}${continueHtml}
           </div></article>`;
         }).join('');
 
