@@ -91,6 +91,12 @@ h2{font:500 clamp(23px,2.5vw,30px) Fraunces,serif;margin:6px 0 5px;color:#1b352e
 @media(max-width:900px){.shell{grid-template-columns:205px minmax(0,1fr)}main{padding-left:24px;padding-right:24px}.list{grid-template-columns:1fr}}
 @media(max-width:700px){.shell{grid-template-columns:1fr}aside{padding:14px 14px 10px}.logo{padding:0 8px 12px}.nav-label{display:none}nav{grid-template-columns:repeat(2,minmax(0,1fr))}nav a{padding:9px;font-size:12px} .buyer-sidebar-logout{margin:10px 4px 2px;padding-top:10px}.buyer-logout-button{padding:10px 12px}main{padding:23px 16px 48px}.hero{min-height:230px;padding:25px 21px}.stats{gap:8px}.stat{padding:12px 10px;gap:8px}.stat-icon{width:32px;height:32px;font-size:15px}.stat strong{font-size:21px}.stat span:last-child{font-size:9px}.progress-card{padding:17px 13px}.timeline{gap:3px}.timeline:before{left:8%;right:8%}.mile-dot{width:29px;height:29px;font-size:11px;margin-bottom:9px}.milestone b{font-size:9px}.milestone small{font-size:8px}.next-card{align-items:flex-start;flex-direction:column}.future-grid{grid-template-columns:1fr}}
 @media(max-width:390px){.timeline{grid-template-columns:repeat(5,minmax(0,1fr))}.milestone b{font-size:8px}.milestone small{font-size:7px}.stats{grid-template-columns:1fr}.stat{padding:11px 14px}}
+
+.offer-history{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#faf9f4}
+.offer-entry{padding:12px 0;border-top:1px solid var(--line)}
+.offer-entry p{margin:6px 0}
+.offer-entry input{max-width:220px;padding:10px;border:1px solid var(--line);border-radius:8px}
+.offer-entry .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -297,6 +303,27 @@ h2{font:500 clamp(23px,2.5vw,30px) Fraunces,serif;margin:6px 0 5px;color:#1b352e
             ? 'Payment ? '+esc(String(paymentRecord.status||'pending').replaceAll('_',' '))+
               (paymentRecord.amount!=null?' ? '+esc(paymentRecord.currency||'INR')+' '+esc(Number(paymentRecord.amount).toLocaleString('en-IN')):'')
             : 'No payment record';
+          const offers=item.offers||[];
+          const offersHtml=offers.length
+            ? `<div class="offer-history"><strong>Negotiation history</strong>${
+                offers.map(offer=>{
+                  const status=String(offer.status||'pending').replaceAll('_',' ');
+                  const amount=esc(offer.currency||'INR')+' '+esc(Number(offer.amount).toLocaleString('en-IN'));
+                  const actions=!offer.is_mine&&offer.status==='pending'
+                    ? `<div class="actions">
+                        <button class="btn primary" type="button" data-offer-action="accept" data-transaction-id="${esc(item.transaction_id)}" data-offer-id="${esc(offer.id)}">Accept offer</button>
+                        <button class="btn" type="button" data-offer-action="reject" data-transaction-id="${esc(item.transaction_id)}" data-offer-id="${esc(offer.id)}">Reject</button>
+                        <input type="number" min="1" step="10000" placeholder="Counter amount (INR)" aria-label="Counter amount" id="counter-${esc(offer.id)}">
+                        <button class="btn" type="button" data-offer-action="counter" data-transaction-id="${esc(item.transaction_id)}" data-offer-id="${esc(offer.id)}">Send counter-offer</button>
+                      </div>`
+                    : '';
+                  return `<div class="offer-entry">
+                    <div><strong>${offer.is_mine?'Your offer':'Developer offer'}</strong> · ${amount}</div>
+                    <p>Status: ${esc(status)}</p>${actions}
+                  </div>`;
+                }).join('')
+              }</div>`
+            : '';
           const warning=paymentRecord?.status==='captured'&&bookingRecord?.status!=='confirmed'
             ? '<p class="status">Payment captured. Booking confirmation is still pending verification.</p>'
             : '';
@@ -305,9 +332,64 @@ h2{font:500 clamp(23px,2.5vw,30px) Fraunces,serif;margin:6px 0 5px;color:#1b352e
               <span class="status-pill ${statusClass(transactionStatus)}">${esc(transactionStatus)}</span>
               <span class="meta-chip">Purchase request ${index+1}</span>
             </div>
-            <p>${esc(bookingText)}</p><p>${paymentText}</p>${warning}
+            <p>${esc(bookingText)}</p><p>${paymentText}</p>${offersHtml}${warning}
           </div></article>`;
         }).join('');
+
+        historyList.onclick=async event=>{
+          const button=event.target.closest('[data-offer-action]');
+          if(!button)return;
+          const action=button.dataset.offerAction;
+          const transactionId=button.dataset.transactionId;
+          const offerId=button.dataset.offerId;
+          const amountInput=document.getElementById('counter-'+offerId);
+          const amount=Number(amountInput?.value);
+
+          if(action==='counter'&&(!amount||amount<=0)){
+            if(amountInput)amountInput.focus();
+            return;
+          }
+
+          const buttons=historyList.querySelectorAll(
+            `[data-offer-id="${offerId}"]`
+          );
+          buttons.forEach(b=>b.disabled=true);
+
+          try{
+            const response=await fetch(
+              `/api/transactions/${transactionId}/offers/${offerId}/respond`,
+              {
+                method:'POST',
+                credentials:'same-origin',
+                headers:{
+                  'Accept':'application/json',
+                  'Content-Type':'application/json'
+                },
+                body:JSON.stringify(
+                  action==='counter'
+                    ? {action:'counter',amount,currency:'INR'}
+                    : {action}
+                )
+              }
+            );
+            const data=await response.json().catch(()=>({}));
+            if(!response.ok){
+              throw new Error(data.detail||'Could not submit your offer response.');
+            }
+            if(historyStatus){
+              historyStatus.textContent=action==='accept'
+                ? 'Offer accepted. Terms are agreed; booking still requires the applicable booking and inventory steps.'
+                : action==='reject'
+                  ? 'Offer rejected.'
+                  : 'Counter-offer submitted. Waiting for the developer response.';
+            }
+            await loadPurchaseJourney();
+          }catch(error){
+            if(historyStatus)historyStatus.textContent=error.message;
+            buttons.forEach(b=>b.disabled=false);
+          }
+        };
+
         if(!journeys.length) historyList.innerHTML='<div class="empty"><strong>No purchase requests yet</strong>Verified purchase activity will appear here.</div>';
       }
     }catch(error){

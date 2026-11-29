@@ -1022,6 +1022,14 @@ def get_buyer_journey(
                 .limit(1)
             )
 
+        from .models import TransactionOffer
+
+        offers = db.scalars(
+            select(TransactionOffer)
+            .where(TransactionOffer.transaction_id == transaction.id)
+            .order_by(TransactionOffer.created_at.desc(), TransactionOffer.id.desc())
+        ).all()
+
         listing = db.get(PropertyListing, transaction.property_listing_id)
 
         result.append({
@@ -1049,6 +1057,22 @@ def get_buyer_journey(
                 "currency": payment.currency,
                 "created_at": payment.created_at,
             } if payment else None,
+            "offers": [
+                {
+                    "id": offer.id,
+                    "transaction_id": offer.transaction_id,
+                    "proposer_account_id": offer.proposer_account_id,
+                    "is_mine": offer.proposer_account_id == account.id,
+                    "parent_offer_id": offer.parent_offer_id,
+                    "amount": str(offer.amount),
+                    "currency": offer.currency,
+                    "status": offer.status,
+                    "expires_at": offer.expires_at,
+                    "created_at": offer.created_at,
+                    "responded_at": offer.responded_at,
+                }
+                for offer in offers
+            ],
         })
 
     return result
