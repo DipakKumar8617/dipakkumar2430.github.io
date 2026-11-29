@@ -173,9 +173,9 @@ h2{font:500 clamp(23px,2.5vw,30px) Fraunces,serif;margin:6px 0 5px;color:#1b352e
 <div><div class="section-kicker">What comes next</div><h2>Beyond the visits</h2><p>These stages become relevant when you move forward with a property.</p></div>
 </div>
 <section class="future-grid">
-<article class="future"><div class="future-icon">?</div><strong>Booking &amp; confirmation</strong><p>Review the booking details and confirmation once a booking is created.</p><span>Not started</span></article>
-<article class="future"><div class="future-icon">?</div><strong>Documents &amp; payments</strong><p>Keep track of paperwork and payment milestones when they become available.</p><span>Not started</span></article>
-<article class="future"><div class="future-icon">?</div><strong>Handover &amp; move-in</strong><p>The final step: follow handover updates and prepare for your new home.</p><span>Not started</span></article>
+<article class="future"><div class="future-icon">?</div><strong>Booking &amp; confirmation</strong><p>Review the booking details and confirmation once a booking is created.</p><span id="bookingJourneyStatus">Awaiting a purchase request</span></article>
+<article class="future"><div class="future-icon">?</div><strong>Documents &amp; payments</strong><p>Keep track of paperwork and payment milestones when they become available.</p><span id="paymentJourneyStatus">No payment initiated</span></article>
+<article class="future"><div class="future-icon">?</div><strong>Handover &amp; move-in</strong><p>The final step: follow handover updates and prepare for your new home.</p><span id="handoverJourneyStatus">Awaiting confirmed booking</span></article>
 </section>
 <div class="footer-note">Your journey reflects the information currently available in your RealIQ account. Booking, payment and handover milestones will appear here when those records are available.</div>
 </main>
@@ -236,6 +236,40 @@ h2{font:500 clamp(23px,2.5vw,30px) Fraunces,serif;margin:6px 0 5px;color:#1b352e
    }).join('');
    if(!savedRows.length)shortList.innerHTML='<div class="empty"><strong>Your shortlist starts here</strong>Save properties you like from live inventory and they will appear in this space.<div class="actions" style="justify-content:center"><a class="btn primary" href="/inventory">Explore live inventory</a></div></div>';
  }catch(e){shortStatus.textContent='Could not load your saved properties. Please refresh to try again.';shortList.innerHTML='<div class="empty">Your saved properties could not be loaded right now.</div>'}
+
+ const loadPurchaseJourney=async()=>{
+   const bookingNode=document.getElementById('bookingJourneyStatus');
+   const paymentNode=document.getElementById('paymentJourneyStatus');
+   const handoverNode=document.getElementById('handoverJourneyStatus');
+   if(!bookingNode||!paymentNode||!handoverNode)return;
+   try{
+     const rows=await get('/api/buyer/journey');
+     const bookings=rows.filter(x=>x.booking);
+     const payments=rows.filter(x=>x.payment);
+     const latest=rows[0];
+     const booking=bookings[0]?.booking;
+     const payment=payments[0]?.payment;
+     bookingNode.textContent=booking
+       ? 'Booking #'+booking.id+' · '+booking.status.replaceAll('_',' ')
+       : latest
+         ? 'Purchase request · '+latest.transaction_status.replaceAll('_',' ')
+         : 'No purchase request yet';
+     paymentNode.textContent=payment
+       ? payment.status==='captured'
+         ? 'Payment verified · '+payment.currency+' '+Number(payment.amount).toLocaleString('en-IN')
+         : 'Payment '+payment.status.replaceAll('_',' ')+' · '+payment.currency+' '+Number(payment.amount).toLocaleString('en-IN')
+       : booking
+         ? 'Awaiting payment'
+         : 'No payment initiated';
+     handoverNode.textContent=bookings.some(x=>x.booking.status==='confirmed')
+       ? 'Booking confirmed · Handover updates pending'
+       : 'Awaiting confirmed booking';
+   }catch(error){
+     bookingNode.textContent='Unable to load booking status';
+     paymentNode.textContent='Unable to load payment status';
+     handoverNode.textContent='Status temporarily unavailable';
+   }
+ };
  const loadVisits=async()=>{
    try{
      const rows=await get('/api/buyer/site-visits');
@@ -260,6 +294,7 @@ h2{font:500 clamp(23px,2.5vw,30px) Fraunces,serif;margin:6px 0 5px;color:#1b352e
    renderProgress();
  };
  await loadVisits();
+ await loadPurchaseJourney();
  renderProgress();
 })();
 </script>

@@ -14,6 +14,7 @@ from sqlalchemy import case, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from .database import get_db
+from .auth_dependencies import resolve_session_account
 from .models import (
     AuthIdentity,
     BuyerEnquiry,
@@ -25,6 +26,7 @@ from .models import (
     RecentlyViewedProperty,
     SavedPropertySearch,
     BuyerSiteVisit,
+    RealEstateTransaction,
 )
 
 router = APIRouter(prefix="/api/buyer", tags=["buyer"])
@@ -967,6 +969,77 @@ def get_recently_viewed_properties(
         for record, listing in rows
     ]
 
+
+
+
+@router.get("/journey")
+def get_buyer_journey(
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Return only the authenticated buyer's transaction and payment journey."""
+    account = resolve_session_account(request, db)
+    if getattr(account, "role", None) != "buyer":
+        raise HTTPException(status_code=403, detail="Buyer access required.")
+
+    transactions = db.scalars(
+        select(RealEstateTransaction)
+        .where(RealEstateTransaction.buyer_account_id == account.id)
+        .order_by(RealEstateTransaction.created_at.desc())
+    ).all()
+
+    result = []
+    for transaction in transactions:
+        booking = db.scalar(
+            select(Booking)
+            .where(
+                Booking.transaction_id == transaction.id,
+                Booking.buyer_account_id == account.id,
+            )
+        )
+
+        payment = None
+        if booking:
+            payment = db.scalar(
+                select(PaymentAttempt)
+                .where(
+                    PaymentAttempt.booking_id == booking.id,
+                    PaymentAttempt.buyer_account_id == account.id,
+                )
+                .order_by(PaymentAttempt.created_at.desc())
+                .limit(1)
+            )
+
+        listing = db.get(PropertyListing, transaction.property_listing_id)
+
+        result.append({
+            "transaction_id": transaction.id,
+            "transaction_type": transaction.transaction_type,
+            "transaction_status": transaction.status,
+            "created_at": transaction.created_at,
+            "property": {
+                "id": listing.id,
+                "title": listing.title,
+                "city": listing.city,
+                "state": listing.state,
+            } if listing else None,
+            "booking": {
+                "id": booking.id,
+                "status": booking.status,
+                "amount": str(booking.agreed_amount) if booking.agreed_amount is not None else None,
+                "currency": booking.currency,
+                "created_at": booking.created_at,
+            } if booking else None,
+            "payment": {
+                "id": payment.id,
+                "status": payment.status,
+                "amount": str(payment.amount),
+                "currency": payment.currency,
+                "created_at": payment.created_at,
+            } if payment else None,
+        })
+
+    return result
 
 @router.get("/profile")
 def get_buyer_profile(
