@@ -212,6 +212,16 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
   }
 }
 
+
+#investorDemoPanel .demo-step{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:10px;background:#f5f4ed;color:#62675d;font-size:13px}
+#investorDemoPanel .demo-step.done{background:#eaf1e8;color:#31533a}
+#investorDemoPanel .demo-step.active{border:1px solid #b99a65;background:#faf5e9;color:#354838}
+#investorDemoPanel .demo-dot{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#deded4;font-size:11px;font-weight:800;flex:0 0 auto}
+#investorDemoPanel .demo-step.done .demo-dot{background:#31533a;color:white}
+#investorDemoPanel .demo-choice{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}
+#investorDemoPanel .demo-choice button{border:1px solid #b99a65;border-radius:9px;padding:11px 14px;background:#fffefa;color:#304638;font-weight:750;cursor:pointer}
+#investorDemoPanel .demo-choice button.primary{background:#304638;color:white}
+
 </style>
 </head>
 <body>
@@ -325,6 +335,17 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
 
         <button class="primary-btn" id="continuePurchase" disabled>Continue with selected option</button>
         <div class="status" id="statusMessage" role="status"></div>
+        <section id="investorDemoPanel" class="panel" style="display:none;margin-top:18px;border:2px solid #b99a65">
+          <div class="eyebrow">INVESTOR PRESENTATION · DEMO ONLY</div>
+          <h2 id="demoStageTitle">Demo purchase journey</h2>
+          <p class="sub" id="demoStageDescription">Simulate the complete purchase workflow without creating a real transaction.</p>
+          <div id="demoStageList" style="display:grid;gap:9px;margin:16px 0"></div>
+          <div id="demoDecisionArea"></div>
+          <button type="button" class="primary-btn" id="demoAdvanceButton">Start demo journey</button>
+          <button type="button" class="primary-btn" id="demoResetButton" style="background:#777">Reset investor demo</button>
+          <p class="demo-note">All approvals, holds, bookings and payments shown here are simulated. No real money is collected and no real booking is created.</p>
+        </section>
+
       </section>
     </div>
 
@@ -800,7 +821,237 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
     $('continuePurchase').textContent = 'Booking confirmed';
   }
 
+
+  // Investor demo state is isolated from real transactions and payment APIs.
+  const DEMO_KEY = 'realiq-investor-demo-v1';
+  const demoMode = params.get('demo') === '1';
+  let demoRecord = null;
+
+  function readDemoRecords() {
+    try { return JSON.parse(localStorage.getItem(DEMO_KEY) || '{}') || {}; }
+    catch (_) { return {}; }
+  }
+
+  function writeDemoRecord(record) {
+    const records = readDemoRecords();
+    records[String(propertyId)] = record;
+    localStorage.setItem(DEMO_KEY, JSON.stringify(records));
+    demoRecord = record;
+    renderDemo();
+  }
+
+  function demoSteps() {
+    if (demoRecord?.type === 'negotiation') {
+      return [
+        'Buyer submits negotiation offer',
+        'Developer reviews the offer',
+        'Buyer accepts agreed terms',
+        'Inventory hold simulated',
+        'Booking created (demo)',
+        'Payment completed (demo)'
+      ];
+    }
+    return [
+      'Buyer submits direct purchase request',
+      'Developer approval simulated',
+      'Inventory hold simulated',
+      'Booking created (demo)',
+      'Payment completed (demo)'
+    ];
+  }
+
+  function renderDemo() {
+    if (!demoMode) return;
+    const panel = $('investorDemoPanel');
+    panel.style.display = 'block';
+    $('demoStageList').innerHTML = '';
+    const steps = demoSteps();
+    const stage = demoRecord?.stage ?? -1;
+
+    steps.forEach((label, index) => {
+      const row = document.createElement('div');
+      row.className = 'demo-step' + (index <= stage ? ' done' : '') +
+        (index === stage + 1 ? ' active' : '');
+      const dot = document.createElement('span');
+      dot.className = 'demo-dot';
+      dot.textContent = index <= stage ? '✓' : String(index + 1);
+      const text = document.createElement('span');
+      text.textContent = label;
+      row.append(dot, text);
+      $('demoStageList').append(row);
+    });
+
+    const decision = $('demoDecisionArea');
+    decision.innerHTML = '';
+    $('demoAdvanceButton').style.display = 'block';
+
+    if (!demoRecord) {
+      $('demoStageTitle').textContent = 'Ready for investor presentation';
+      $('demoStageDescription').textContent =
+        'Start a simulated direct purchase or negotiation journey for this property.';
+      $('demoAdvanceButton').textContent = 'Start demo journey';
+      return;
+    }
+
+    if (demoRecord.type === 'negotiation' && demoRecord.stage === 1) {
+      $('demoStageTitle').textContent = 'Developer response simulation';
+      $('demoStageDescription').textContent =
+        'Choose how the developer responds to the buyer offer.';
+      decision.innerHTML = '<div class="demo-choice">' +
+          '<button class="primary" id="demoAcceptOffer">Developer accepts offer</button>' +
+          '<button id="demoCounterOffer">Developer sends counter-offer</button></div>';
+      $('demoAdvanceButton').style.display = 'none';
+      $('demoAcceptOffer').onclick = () => {
+        demoRecord.stage = 2;
+        demoRecord.decision = 'accepted';
+        writeDemoRecord(demoRecord);
+      };
+      $('demoCounterOffer').onclick = () => {
+        demoRecord.stage = 2;
+        demoRecord.decision = 'countered';
+        demoRecord.counterAmount = Math.round(Number(demoRecord.offerAmount) * 1.02);
+        writeDemoRecord(demoRecord);
+      };
+      return;
+    }
+
+    if (demoRecord.type === 'negotiation' &&
+        demoRecord.stage === 2 && demoRecord.decision === 'countered') {
+      $('demoStageTitle').textContent = 'Developer counter-offer';
+      $('demoStageDescription').textContent =
+        'Illustrative counter-offer: ' +
+        money(demoRecord.counterAmount) +
+        '. The buyer can accept or reject this simulated response.';
+      decision.innerHTML = '<div class="demo-choice">' +
+        '<button class="primary" id="demoAcceptCounter">Buyer accepts counter-offer</button>' +
+        '<button id="demoRejectCounter">Buyer rejects counter-offer</button></div>';
+      $('demoAdvanceButton').style.display = 'none';
+      $('demoAcceptCounter').onclick = () => {
+        demoRecord.stage = 3;
+        demoRecord.decision = 'terms_agreed';
+        writeDemoRecord(demoRecord);
+      };
+      $('demoRejectCounter').onclick = () => {
+        demoRecord.stage = -2;
+        demoRecord.decision = 'rejected';
+        writeDemoRecord(demoRecord);
+      };
+      return;
+    }
+
+    if (demoRecord.stage === -2) {
+      $('demoStageTitle').textContent = 'Demo negotiation closed';
+      $('demoStageDescription').textContent =
+        'The simulated offer was rejected. No booking or payment was created.';
+      $('demoAdvanceButton').style.display = 'none';
+      return;
+    }
+
+    const finished = demoRecord.type === 'direct_booking'
+      ? demoRecord.stage >= 4
+      : demoRecord.stage >= 6;
+
+    $('demoStageTitle').textContent = finished
+      ? 'Demo journey completed'
+      : 'Investor demo in progress';
+    $('demoStageDescription').textContent = finished
+      ? 'The simulated buyer journey is complete. No real booking or payment exists.'
+      : (demoRecord.type === 'negotiation' && demoRecord.stage === 2
+        ? 'The developer accepted the original offer. Proceed to the simulated inventory hold.'
+        : 'Advance one step at a time to demonstrate the workflow.');
+    $('demoAdvanceButton').textContent = finished
+      ? 'Demo completed'
+      : demoRecord.stage < 0 ? 'Continue demo' : 'Simulate next step';
+    $('demoAdvanceButton').disabled = finished;
+  }
+
+  function advanceDemo() {
+    const selectedType =
+      document.querySelector('input[name="transactionType"]:checked')?.value;
+
+    if (!demoRecord) {
+      if (!property || !selectedUnitId) {
+        $('statusMessage').textContent =
+          'Select a property with an available unit before starting this demo.';
+        return;
+      }
+      if (selectedType === 'negotiation') {
+        const amount = Number($('offerAmount').value);
+        if (!amount || amount <= 0) {
+          $('statusMessage').textContent = 'Enter an illustrative offer amount first.';
+          $('offerAmount').focus();
+          return;
+        }
+        demoRecord = {
+          type: 'negotiation', stage: 0, offerAmount: amount,
+          propertyId, propertyName: property.title || 'Selected property',
+          unitId: selectedUnitId, createdAt: new Date().toISOString()
+        };
+      } else {
+        demoRecord = {
+          type: 'direct_booking', stage: 0,
+          propertyId, propertyName: property.title || 'Selected property',
+          unitId: selectedUnitId, createdAt: new Date().toISOString()
+        };
+      }
+      writeDemoRecord(demoRecord);
+      $('statusMessage').textContent = 'DEMO: Purchase request submitted. No real transaction was created.';
+      return;
+    }
+
+    if (demoRecord.type === 'negotiation' && demoRecord.stage === 2 &&
+        demoRecord.decision === 'accepted') {
+      demoRecord.stage = 3;
+    } else {
+      demoRecord.stage += 1;
+    }
+    writeDemoRecord(demoRecord);
+
+    const messages = demoRecord.type === 'direct_booking'
+      ? [
+          'DEMO: Direct purchase request submitted.',
+          'DEMO: Developer approval simulated.',
+          'DEMO: Inventory hold simulated.',
+          'DEMO: Booking reference DEMO-' + propertyId + ' created.',
+          'DEMO: Payment marked successful for presentation only.'
+        ]
+      : [
+          'DEMO: Negotiation offer submitted.',
+          'DEMO: Developer response simulated.',
+          'DEMO: Terms agreed in the demo.',
+          'DEMO: Inventory hold simulated.',
+          'DEMO: Booking reference DEMO-' + propertyId + ' created.',
+          'DEMO: Payment marked successful for presentation only.'
+        ];
+    $('statusMessage').textContent =
+      messages[Math.min(demoRecord.stage, messages.length - 1)] ||
+      'DEMO: Journey updated.';
+  }
+
+  if (demoMode) {
+    $('investorDemoPanel').style.display = 'block';
+    $('continuePurchase').textContent = 'Start investor demo';
+    $('continuePurchase').disabled = false;
+    const records = readDemoRecords();
+    demoRecord = records[String(propertyId)] || null;
+    $('demoAdvanceButton').onclick = advanceDemo;
+    $('demoResetButton').onclick = () => {
+      const all = readDemoRecords();
+      delete all[String(propertyId)];
+      localStorage.setItem(DEMO_KEY, JSON.stringify(all));
+      demoRecord = null;
+      $('statusMessage').textContent = 'Investor demo reset. No real transaction data was changed.';
+      renderDemo();
+    };
+    renderDemo();
+  }
+
   $('continuePurchase').addEventListener('click', async () => {
+    if (demoMode) {
+      advanceDemo();
+      return;
+    }
+
     if (purchaseState.completed) {
       $('statusMessage').textContent = 'This purchase is already marked complete.';
       return;
