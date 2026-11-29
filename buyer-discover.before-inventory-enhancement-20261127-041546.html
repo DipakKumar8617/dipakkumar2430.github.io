@@ -1,0 +1,325 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Discover Properties | RealIQ</title><link rel="stylesheet" href="/styles.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/realiq-luxury-theme.css"><style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper,#f5f2eb);color:var(--ink,#172b28);font-family:Inter,Arial,sans-serif}
+.shell{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+aside{background:#102b27;color:#fff;padding:28px 18px}
+.logo{display:block;color:#fff;text-decoration:none;padding:0 12px 30px;font:600 25px Fraunces,serif}
+.nav-label{font:10px 'IBM Plex Mono',monospace;color:#c5c9bd;letter-spacing:.14em;text-transform:uppercase;padding:12px}
+nav{display:grid;gap:5px}
+nav a{padding:12px;color:#e3e8eb;text-decoration:none;font-size:13px;border-left:2px solid transparent}
+nav a:hover,nav a.active{border-left-color:#c5a46d;background:#ffffff12;color:#e2c58f}
+main{padding:42px clamp(20px,5vw,64px);min-width:0}
+.crumb{font:10px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#77847d}
+h1{font:600 clamp(32px,4vw,48px) Fraunces,serif;margin:18px 0 8px}
+.lead{color:#68766f;line-height:1.7;max-width:720px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:32px 0 18px}
+.panel,.item{background:#fff;border:1px solid #e2dfd5;border-radius:10px;padding:20px}
+.list{display:grid;gap:12px}
+.item h3{font:600 19px Fraunces,serif;margin:0 0 8px}
+.item p,.muted{color:#68766f;font-size:13px;line-height:1.65}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.button{display:inline-block;padding:11px 15px;border:1px solid #d8d4c9;background:#fff;color:#17332d;text-decoration:none;cursor:pointer;font:600 12px Inter,sans-serif;border-radius:3px}
+.button.primary{background:#b99a65;border-color:#b99a65;color:#172b27}
+.button:disabled{opacity:.5;cursor:not-allowed}
+.status{padding:12px 0;color:#68766f;font-size:13px}
+.empty{padding:28px;background:#fff;border:1px solid #e2dfd5;border-radius:10px;color:#68766f}
+@media(max-width:700px){.shell{grid-template-columns:1fr}aside{padding:14px}.logo{padding:0 8px 12px}.nav-label{display:none}nav{grid-template-columns:repeat(2,minmax(0,1fr))}nav a{padding:9px}main{padding-top:24px}}
+
+/* REALIQ DISCOVER PAGE REFRESH */
+.discover-hero{position:relative;overflow:hidden;margin:24px 0 34px;padding:34px clamp(22px,4vw,42px);border-radius:18px;background:linear-gradient(115deg,#102b27 0%,#23483d 65%,#526b50 100%);color:#fff}
+.discover-hero:after{content:"";position:absolute;width:280px;height:280px;right:-75px;top:-125px;border:1px solid #ffffff30;border-radius:50%;box-shadow:0 0 0 30px #ffffff09,0 0 0 60px #ffffff06}
+.discover-kicker{font:10px 'IBM Plex Mono',monospace;letter-spacing:.18em;text-transform:uppercase;color:#dfc18c}
+.discover-hero h2{position:relative;z-index:1;max-width:620px;margin:12px 0;font:600 clamp(25px,3vw,36px) Fraunces,serif;line-height:1.2}
+.discover-hero p{position:relative;z-index:1;max-width:580px;color:#e0e8df;font-size:14px;line-height:1.7}
+.discover-hero .button{position:relative;z-index:1;margin-top:12px}
+.discover-section{margin:34px 0}
+.section-heading{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.section-heading h2{margin:0;font:600 25px Fraunces,serif;color:#17332d}
+.section-heading p{margin:5px 0 0;color:#718078;font-size:13px;line-height:1.6}
+.section-count{font:11px 'IBM Plex Mono',monospace;color:#8b7958;background:#f0eadc;padding:8px 11px;border-radius:30px}
+.recent-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.property-card{overflow:hidden;background:#fff;border:1px solid #e4e0d6;border-radius:14px;box-shadow:0 5px 18px #1a30200a;transition:transform .2s,box-shadow .2s}
+.property-card:hover{transform:translateY(-4px);box-shadow:0 14px 28px #1a302018}
+.property-photo{height:178px;background:linear-gradient(135deg,#dce4d8,#aebfac);position:relative;overflow:hidden}
+.property-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-placeholder{height:100%;display:grid;place-items:center;color:#476354;font:12px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase}
+.property-card-body{padding:17px}
+.property-type{font:10px 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#9a8054}
+.property-card h3{font:600 20px Fraunces,serif;color:#17332d;margin:8px 0}
+.property-location{font-size:12px;color:#78847c;line-height:1.5}
+.property-price{font-size:18px;font-weight:700;color:#23483d;margin:13px 0 10px}
+.property-facts{display:flex;gap:8px;flex-wrap:wrap}
+.property-facts span,.criteria-chip{font-size:11px;color:#52635a;background:#f2f3ed;border:1px solid #e6e8df;padding:7px 9px;border-radius:30px}
+.property-card-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;padding-top:13px;border-top:1px solid #eeece5}
+.viewed-time{font-size:10px;color:#8a938d}
+.saved-search-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:15px}
+.saved-search-card{background:#fff;border:1px solid #e3dfd4;border-radius:14px;padding:20px;box-shadow:0 5px 18px #1a30200a}
+.saved-search-top{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.saved-search-card h3{font:600 20px Fraunces,serif;color:#17332d;margin:0 0 7px}
+.saved-search-date{font-size:10px;color:#8b938c}
+.criteria-list{display:flex;flex-wrap:wrap;gap:7px;margin:16px 0}
+.saved-search-actions{display:flex;gap:9px;flex-wrap:wrap;padding-top:13px;border-top:1px solid #eeece5}
+.button.subtle{background:#f7f6f1;border-color:#e5e1d7}
+.button.danger{color:#9b4540;border-color:#ead6d3;background:#fff}
+.discover-empty{grid-column:1/-1;padding:30px;border:1px dashed #d6d4c9;border-radius:14px;background:#fff;text-align:center}
+.discover-empty h3{font:600 20px Fraunces,serif;color:#24443a;margin:0 0 7px}
+.discover-empty p{font-size:13px;color:#77837b;line-height:1.6;margin:0 0 15px}
+@media(max-width:700px){.discover-hero{padding:26px 22px}.recent-grid,.saved-search-grid{grid-template-columns:1fr}.property-photo{height:195px}}
+
+</style></head><body>
+<div class="shell"><aside>
+<a class="logo" href="/">RealIQ</a>
+<div class="nav-label">Buyer workspace</div>
+<nav aria-label="Buyer navigation">
+<a href="/buyer/dashboard">Overview</a>
+<a href="/buyer/discover">Discover property</a>
+<a href="/inventory">Live inventory</a>
+<a href="/buyer/journey">My buying journey</a>
+<a href="/buyer-saved-properties.html">Saved properties</a>
+<a href="/buyer/profile">My profile</a>
+</nav></aside>
+
+
+<main>
+  <div class="crumb">RealIQ / Buyer OS / Discover</div>
+  <h1>Discover properties</h1>
+  <p class="lead">A clearer view of the homes you've explored and the searches you're keeping close.</p>
+
+  <section class="discover-hero">
+    <div class="discover-kicker">Your next chapter starts here</div>
+    <h2>Find a place that feels like yours.</h2>
+    <p>Explore available homes, pick up where you left off, and return to the property searches that matter to you.</p>
+    <a class="button primary" href="/inventory">Explore live inventory&nbsp; ?</a>
+  </section>
+
+  <section class="discover-section" aria-labelledby="recentHeading">
+    <div class="section-heading">
+      <div>
+        <h2 id="recentHeading">Recently viewed</h2>
+        <p>Pick up where you left off. Your latest property visits appear here.</p>
+      </div>
+      <span class="section-count" id="recentCount">YOUR HISTORY</span>
+    </div>
+    <p class="status" id="recentStatus" role="status" aria-live="polite">Loading your recently viewed properties...</p>
+    <div class="recent-grid" id="recentList"></div>
+  </section>
+
+  <section class="discover-section" aria-labelledby="savedHeading">
+    <div class="section-heading">
+      <div>
+        <h2 id="savedHeading">Saved searches</h2>
+        <p>Your preferred locations, budgets and property requirements, all in one place.</p>
+      </div>
+      <a class="button subtle" href="/inventory">Create a search&nbsp; ?</a>
+    </div>
+    <p class="status" id="searchStatus" role="status" aria-live="polite">Loading saved searches...</p>
+    <div class="saved-search-grid" id="searchList"></div>
+  </section>
+</main>
+</div>
+
+<script>
+(async () => {
+  const recentStatus = document.getElementById('recentStatus');
+  const recentList = document.getElementById('recentList');
+  const recentCount = document.getElementById('recentCount');
+  const searchStatus = document.getElementById('searchStatus');
+  const searchList = document.getElementById('searchList');
+
+  const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+
+  const safeImageUrl = (value) => {
+    if (!value) return null;
+    try {
+      const parsed = new URL(value, window.location.origin);
+      if (parsed.protocol !== 'https:' && parsed.origin !== window.location.origin) return null;
+      return parsed.href;
+    } catch {
+      return null;
+    }
+  };
+
+  const get = async (url) => {
+    const response = await fetch(url, { credentials: 'same-origin' });
+    if (!response.ok) throw new Error(`Request failed (${response.status})`);
+    return response.json();
+  };
+
+  const formatPrice = (value) => {
+    if (value === null || value === undefined || value === '') return 'Price on request';
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency', currency: 'INR', maximumFractionDigits: 0
+    }).format(Number(value));
+  };
+
+  const formatDate = (value) => {
+    if (!value) return 'Recently viewed';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'Recently viewed';
+    return `Viewed ${date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`;
+  };
+
+  const renderRecent = (rows) => {
+    recentCount.textContent = `${rows.length} ${rows.length === 1 ? 'PROPERTY' : 'PROPERTIES'}`;
+    recentStatus.textContent = rows.length
+      ? 'Your latest property visits, ready to explore again.'
+      : 'No recently viewed properties yet.';
+
+    if (!rows.length) {
+      recentList.innerHTML = `
+        <div class="discover-empty">
+          <h3>Your property journey starts here</h3>
+          <p>When you open a property from live inventory, it will appear here for easy access.</p>
+          <a class="button primary" href="/inventory">Explore properties</a>
+        </div>`;
+      return;
+    }
+
+    recentList.innerHTML = rows.map((record) => {
+      const property = record.property || record;
+      const id = property.id || record.property_listing_id;
+      const title = property.title || `Property #${id ?? ''}`;
+      const location = [property.city, property.state].filter(Boolean).join(', ') || 'Location details unavailable';
+      const image = safeImageUrl(property.image_url);
+      const facts = [];
+
+      if (property.bedrooms !== null && property.bedrooms !== undefined) {
+        facts.push(`${property.bedrooms} ${Number(property.bedrooms) === 1 ? 'bedroom' : 'bedrooms'}`);
+      }
+      if (property.area_sqft !== null && property.area_sqft !== undefined) {
+        facts.push(`${Number(property.area_sqft).toLocaleString('en-IN')} sq.ft.`);
+      }
+
+      return `
+        <article class="property-card">
+          <div class="property-photo">
+            ${image
+              ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(title)}" loading="lazy">`
+              : '<div class="photo-placeholder">RealIQ property</div>'}
+          </div>
+          <div class="property-card-body">
+            <div class="property-type">${escapeHtml(String(property.property_type || 'Property').replaceAll('_', ' '))}</div>
+            <h3>${escapeHtml(title)}</h3>
+            <div class="property-location">${escapeHtml(location)}</div>
+            <div class="property-price">${escapeHtml(formatPrice(property.price_inr))}</div>
+            <div class="property-facts">${facts.map((fact) => `<span>${escapeHtml(fact)}</span>`).join('')}</div>
+            <div class="property-card-footer">
+              <span class="viewed-time">${escapeHtml(formatDate(record.viewed_at))}</span>
+              <a class="button primary" href="/property/${encodeURIComponent(id)}">View property&nbsp; ?</a>
+            </div>
+          </div>
+        </article>`;
+    }).join('');
+  };
+
+  const criteriaLabels = {
+    q: 'Keyword',
+    city: 'City',
+    state: 'State',
+    property_type: 'Type',
+    min_price: 'Min budget',
+    max_price: 'Max budget',
+    min_bedrooms: 'Min bedrooms',
+    max_bedrooms: 'Max bedrooms',
+    min_area: 'Min area',
+    max_area: 'Max area',
+    sort: 'Sort'
+  };
+
+  const formatCriterion = (key, value) => {
+    if (key === 'min_price' || key === 'max_price') return `${criteriaLabels[key]}: ${formatPrice(value)}`;
+    if (key === 'property_type') return `Type: ${String(value).replaceAll('_', ' ')}`;
+    if (key === 'min_area' || key === 'max_area') return `${criteriaLabels[key]}: ${Number(value).toLocaleString('en-IN')} sq.ft.`;
+    if (key === 'min_bedrooms' || key === 'max_bedrooms') return `${criteriaLabels[key]}: ${value}`;
+    if (key === 'sort') {
+      const sortNames = { newest: 'Newest first', price_asc: 'Price: low to high', price_desc: 'Price: high to low', area_asc: 'Area: low to high', area_desc: 'Area: high to low' };
+      return sortNames[value] || `Sort: ${value}`;
+    }
+    return `${criteriaLabels[key] || key}: ${value}`;
+  };
+
+  const renderSavedSearches = (rows) => {
+    searchStatus.textContent = rows.length
+      ? `${rows.length} saved ${rows.length === 1 ? 'search' : 'searches'} in your buyer workspace.`
+      : 'You have no saved searches yet.';
+
+    if (!rows.length) {
+      searchList.innerHTML = `
+        <div class="discover-empty">
+          <h3>Keep your ideal home criteria handy</h3>
+          <p>Set your preferred city, property type and budget in Live Inventory, then save the search to find it here.</p>
+          <a class="button primary" href="/inventory">Build your first search</a>
+        </div>`;
+      return;
+    }
+
+    searchList.innerHTML = rows.map((search) => {
+      const criteria = search.criteria || {};
+      const chips = Object.entries(criteria)
+        .filter(([, value]) => value !== null && value !== undefined && value !== '')
+        .map(([key, value]) => `<span class="criteria-chip">${escapeHtml(formatCriterion(key, value))}</span>`)
+        .join('');
+
+      return `
+        <article class="saved-search-card" data-search-id="${Number(search.id)}">
+          <div class="saved-search-top">
+            <div>
+              <h3>${escapeHtml(search.name || 'Untitled search')}</h3>
+              <div class="saved-search-date">Saved ${escapeHtml(formatDate(search.updated_at || search.created_at).replace(/^Viewed /, ''))}</div>
+            </div>
+            <span class="property-type">SAVED SEARCH</span>
+          </div>
+          <div class="criteria-list">${chips || '<span class="criteria-chip">No filters specified</span>'}</div>
+          <div class="saved-search-actions">
+            <a class="button primary" href="/inventory">Browse inventory&nbsp; ?</a>
+            <button class="button danger" type="button" data-delete-search="${Number(search.id)}">Delete</button>
+          </div>
+        </article>`;
+    }).join('');
+  };
+
+  searchList.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-delete-search]');
+    if (!button) return;
+
+    const searchId = button.dataset.deleteSearch;
+    if (!searchId || !window.confirm('Delete this saved search?')) return;
+
+    button.disabled = true;
+    try {
+      const response = await fetch(`/api/buyer/saved-searches/${encodeURIComponent(searchId)}`, {
+        method: 'DELETE',
+        credentials: 'same-origin'
+      });
+      if (!response.ok) throw new Error(`Delete failed (${response.status})`);
+      await loadSavedSearches();
+    } catch {
+      button.disabled = false;
+      searchStatus.textContent = 'Unable to delete this saved search. Please try again.';
+    }
+  });
+
+  async function loadSavedSearches() {
+    try {
+      const rows = await get('/api/buyer/saved-searches');
+      renderSavedSearches(Array.isArray(rows) ? rows : []);
+    } catch {
+      searchStatus.textContent = 'Could not load saved searches. Please refresh the page.';
+    }
+  }
+
+  try {
+    const rows = await get('/api/buyer/recently-viewed');
+    renderRecent(Array.isArray(rows) ? rows : []);
+  } catch {
+    recentStatus.textContent = 'Could not load recently viewed properties. Please refresh the page.';
+    recentCount.textContent = 'UNAVAILABLE';
+  }
+
+  await loadSavedSearches();
+})();
+</script>
+</body></html>

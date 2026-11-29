@@ -1,0 +1,1608 @@
+REALIQ BUYER FEATURE AUDIT
+
+=== BUYER BACKEND ROUTES ===
+
+  backend\app\buyer.py:19:    BuyerEnquiry,
+  backend\app\buyer.py:20:    BuyerProfile,
+  backend\app\buyer.py:21:    PropertyListing,
+> backend\app\buyer.py:22:    PropertyShortlist,
+  backend\app\buyer.py:23:    UserAccount,
+  backend\app\buyer.py:24:    RecentlyViewedProperty,
+  backend\app\buyer.py:25:    SavedPropertySearch,
+  backend\app\buyer.py:26:    BuyerSiteVisit,
+  backend\app\buyer.py:27:)
+  backend\app\buyer.py:28:
+  backend\app\buyer.py:73:    total_pages: int
+  backend\app\buyer.py:74:
+  backend\app\buyer.py:75:
+> backend\app\buyer.py:76:class PropertyShortlistData(BaseModel):
+> backend\app\buyer.py:77:    shortlist_id: int
+  backend\app\buyer.py:78:    created_at: datetime
+  backend\app\buyer.py:79:    property: PropertyListingData
+  backend\app\buyer.py:80:
+  backend\app\buyer.py:81:
+> backend\app\buyer.py:82:class PropertyShortlistSaveResponse(BaseModel):
+  backend\app\buyer.py:83:    saved: bool
+  backend\app\buyer.py:84:    already_saved: bool
+  backend\app\buyer.py:85:    property_id: int
+  backend\app\buyer.py:86:
+  backend\app\buyer.py:87:
+> backend\app\buyer.py:88:class PropertyShortlistDeleteResponse(BaseModel):
+  backend\app\buyer.py:89:    removed: bool
+  backend\app\buyer.py:90:    property_id: int
+  backend\app\buyer.py:91:
+  backend\app\buyer.py:92:
+  backend\app\buyer.py:93:class PropertyComparisonResponse(BaseModel):
+  backend\app\buyer.py:94:    items: list[PropertyListingData]
+  backend\app\buyer.py:290:    )
+  backend\app\buyer.py:291:
+  backend\app\buyer.py:292:
+> backend\app\buyer.py:293:@router.get("/inventory", response_model=list[PropertyListingData])
+  backend\app\buyer.py:294:def get_public_inventory(db: Session = Depends(get_db)):
+  backend\app\buyer.py:295:    """Return only listings explicitly published and marked available."""
+  backend\app\buyer.py:296:    return list(
+  backend\app\buyer.py:297:        db.scalars(
+  backend\app\buyer.py:298:            select(PropertyListing)
+  backend\app\buyer.py:299:            .where(
+  backend\app\buyer.py:305:    )
+  backend\app\buyer.py:306:
+  backend\app\buyer.py:307:
+> backend\app\buyer.py:308:@router.get("/inventory/search", response_model=InventorySearchResponse)
+  backend\app\buyer.py:309:def search_public_inventory(
+  backend\app\buyer.py:310:    q: str | None = Query(default=None, max_length=120),
+  backend\app\buyer.py:311:    city: str | None = Query(default=None, max_length=100),
+  backend\app\buyer.py:312:    state: str | None = Query(default=None, max_length=100),
+  backend\app\buyer.py:313:    property_type: Literal[
+  backend\app\buyer.py:314:        "apartment", "villa", "plot", "commercial", "other"
+  backend\app\buyer.py:421:    )
+  backend\app\buyer.py:422:
+  backend\app\buyer.py:423:
+> backend\app\buyer.py:424:@router.get(
+  backend\app\buyer.py:425:    "/inventory/{listing_id}",
+  backend\app\buyer.py:426:    response_model=PropertyListingData,
+  backend\app\buyer.py:427:)
+  backend\app\buyer.py:428:def get_public_property_detail(
+  backend\app\buyer.py:429:    listing_id: int,
+  backend\app\buyer.py:430:    db: Session = Depends(get_db),
+  backend\app\buyer.py:449:        )
+  backend\app\buyer.py:450:    return listing
+  backend\app\buyer.py:451:# --------------------------------------------------
+> backend\app\buyer.py:452:# BUYER PROPERTY SHORTLIST
+  backend\app\buyer.py:453:# --------------------------------------------------
+  backend\app\buyer.py:454:
+  backend\app\buyer.py:455:
+> backend\app\buyer.py:456:@router.post(
+> backend\app\buyer.py:457:    "/shortlist/{property_id}",
+> backend\app\buyer.py:458:    response_model=PropertyShortlistSaveResponse,
+  backend\app\buyer.py:459:    status_code=201,
+  backend\app\buyer.py:460:)
+> backend\app\buyer.py:461:def save_shortlisted_property(
+  backend\app\buyer.py:462:    property_id: int,
+  backend\app\buyer.py:463:    request: Request,
+  backend\app\buyer.py:464:    response: Response,
+  backend\app\buyer.py:465:    db: Session = Depends(get_db),
+  backend\app\buyer.py:466:):
+  backend\app\buyer.py:467:    """Save an available published property for the authenticated buyer."""
+  backend\app\buyer.py:478:            detail="Property not found.",
+  backend\app\buyer.py:479:        )
+  backend\app\buyer.py:480:    existing = db.scalar(
+> backend\app\buyer.py:481:        select(PropertyShortlist).where(
+> backend\app\buyer.py:482:            PropertyShortlist.account_id == account.id,
+> backend\app\buyer.py:483:            PropertyShortlist.property_listing_id == property_id,
+  backend\app\buyer.py:484:        )
+  backend\app\buyer.py:485:    )
+  backend\app\buyer.py:486:    if existing is not None:
+  backend\app\buyer.py:487:        response.status_code = 200
+> backend\app\buyer.py:488:        return PropertyShortlistSaveResponse(
+  backend\app\buyer.py:489:            saved=True,
+  backend\app\buyer.py:490:            already_saved=True,
+  backend\app\buyer.py:491:            property_id=property_id,
+  backend\app\buyer.py:492:        )
+  backend\app\buyer.py:493:    if listing.availability_status != "available":
+  backend\app\buyer.py:494:        raise HTTPException(
+  backend\app\buyer.py:495:            status_code=404,
+  backend\app\buyer.py:496:            detail="Property is unavailable.",
+  backend\app\buyer.py:497:        )
+> backend\app\buyer.py:498:    shortlist = PropertyShortlist(
+  backend\app\buyer.py:499:        account_id=account.id,
+  backend\app\buyer.py:500:        property_listing_id=property_id,
+  backend\app\buyer.py:501:    )
+> backend\app\buyer.py:502:    db.add(shortlist)
+  backend\app\buyer.py:503:    try:
+  backend\app\buyer.py:504:        db.commit()
+  backend\app\buyer.py:505:    except IntegrityError:
+  backend\app\buyer.py:506:        db.rollback()
+  backend\app\buyer.py:507:        existing = db.scalar(
+> backend\app\buyer.py:508:            select(PropertyShortlist).where(
+> backend\app\buyer.py:509:                PropertyShortlist.account_id == account.id,
+> backend\app\buyer.py:510:                PropertyShortlist.property_listing_id == property_id,
+  backend\app\buyer.py:511:            )
+  backend\app\buyer.py:512:        )
+  backend\app\buyer.py:513:        if existing is not None:
+  backend\app\buyer.py:514:            response.status_code = 200
+> backend\app\buyer.py:515:            return PropertyShortlistSaveResponse(
+  backend\app\buyer.py:516:                saved=True,
+  backend\app\buyer.py:517:                already_saved=True,
+  backend\app\buyer.py:518:                property_id=property_id,
+  backend\app\buyer.py:519:            )
+  backend\app\buyer.py:520:        raise HTTPException(
+  backend\app\buyer.py:521:            status_code=409,
+  backend\app\buyer.py:522:            detail="Property could not be saved. Please try again.",
+  backend\app\buyer.py:523:        )
+> backend\app\buyer.py:524:    return PropertyShortlistSaveResponse(
+  backend\app\buyer.py:525:        saved=True,
+  backend\app\buyer.py:526:        already_saved=False,
+  backend\app\buyer.py:527:        property_id=property_id,
+  backend\app\buyer.py:528:    )
+  backend\app\buyer.py:529:
+  backend\app\buyer.py:530:
+> backend\app\buyer.py:531:@router.get(
+> backend\app\buyer.py:532:    "/shortlist",
+> backend\app\buyer.py:533:    response_model=list[PropertyShortlistData],
+  backend\app\buyer.py:534:)
+> backend\app\buyer.py:535:def get_buyer_shortlist(
+  backend\app\buyer.py:536:    request: Request,
+  backend\app\buyer.py:537:    db: Session = Depends(get_db),
+  backend\app\buyer.py:538:):
+  backend\app\buyer.py:539:    """Return the authenticated buyer's published saved properties."""
+  backend\app\buyer.py:540:    account, _provider, _subject = authenticated_account(request, db)
+  backend\app\buyer.py:541:    rows = db.execute(
+> backend\app\buyer.py:542:        select(PropertyShortlist, PropertyListing)
+  backend\app\buyer.py:543:        .join(
+  backend\app\buyer.py:544:            PropertyListing,
+> backend\app\buyer.py:545:            PropertyListing.id == PropertyShortlist.property_listing_id,
+  backend\app\buyer.py:546:        )
+  backend\app\buyer.py:547:        .where(
+> backend\app\buyer.py:548:            PropertyShortlist.account_id == account.id,
+  backend\app\buyer.py:549:            PropertyListing.is_published.is_(True),
+  backend\app\buyer.py:550:        )
+  backend\app\buyer.py:551:        .order_by(
+> backend\app\buyer.py:552:            PropertyShortlist.created_at.desc(),
+> backend\app\buyer.py:553:            PropertyShortlist.id.desc(),
+  backend\app\buyer.py:554:        )
+  backend\app\buyer.py:555:    ).all()
+  backend\app\buyer.py:556:    return [
+> backend\app\buyer.py:557:        PropertyShortlistData(
+> backend\app\buyer.py:558:            shortlist_id=shortlist.id,
+> backend\app\buyer.py:559:            created_at=shortlist.created_at,
+  backend\app\buyer.py:560:            property=listing,
+  backend\app\buyer.py:561:        )
+> backend\app\buyer.py:562:        for shortlist, listing in rows
+  backend\app\buyer.py:563:    ]
+  backend\app\buyer.py:564:
+  backend\app\buyer.py:565:
+> backend\app\buyer.py:566:@router.delete(
+> backend\app\buyer.py:567:    "/shortlist/{property_id}",
+> backend\app\buyer.py:568:    response_model=PropertyShortlistDeleteResponse,
+  backend\app\buyer.py:569:)
+> backend\app\buyer.py:570:def remove_shortlisted_property(
+  backend\app\buyer.py:571:    property_id: int,
+  backend\app\buyer.py:572:    request: Request,
+  backend\app\buyer.py:573:    db: Session = Depends(get_db),
+  backend\app\buyer.py:574:):
+> backend\app\buyer.py:575:    """Remove a property only from the authenticated buyer's shortlist."""
+  backend\app\buyer.py:576:    account, _provider, _subject = authenticated_account(request, db)
+> backend\app\buyer.py:577:    shortlist = db.scalar(
+> backend\app\buyer.py:578:        select(PropertyShortlist).where(
+> backend\app\buyer.py:579:            PropertyShortlist.account_id == account.id,
+> backend\app\buyer.py:580:            PropertyShortlist.property_listing_id == property_id,
+  backend\app\buyer.py:581:        )
+  backend\app\buyer.py:582:    )
+> backend\app\buyer.py:583:    if shortlist is None:
+> backend\app\buyer.py:584:        return PropertyShortlistDeleteResponse(
+  backend\app\buyer.py:585:            removed=False,
+  backend\app\buyer.py:586:            property_id=property_id,
+  backend\app\buyer.py:587:        )
+> backend\app\buyer.py:588:    db.delete(shortlist)
+  backend\app\buyer.py:589:    db.commit()
+> backend\app\buyer.py:590:    return PropertyShortlistDeleteResponse(
+  backend\app\buyer.py:591:        removed=True,
+  backend\app\buyer.py:592:        property_id=property_id,
+  backend\app\buyer.py:593:    )
+  backend\app\buyer.py:594:# --------------------------------------------------
+  backend\app\buyer.py:595:# BUYER PROPERTY COMPARISON
+  backend\app\buyer.py:596:# --------------------------------------------------
+  backend\app\buyer.py:597:
+  backend\app\buyer.py:598:
+> backend\app\buyer.py:599:@router.get(
+> backend\app\buyer.py:600:    "/shortlist/compare",
+  backend\app\buyer.py:601:    response_model=PropertyComparisonResponse,
+  backend\app\buyer.py:602:)
+> backend\app\buyer.py:603:def compare_shortlisted_properties(
+  backend\app\buyer.py:604:    request: Request,
+  backend\app\buyer.py:605:    property_ids: list[int] = Query(...),
+  backend\app\buyer.py:606:    db: Session = Depends(get_db),
+  backend\app\buyer.py:607:):
+> backend\app\buyer.py:608:    """Compare two to four properties saved by the authenticated buyer."""
+  backend\app\buyer.py:609:    if not 2 <= len(property_ids) <= 4:
+  backend\app\buyer.py:610:        raise HTTPException(
+  backend\app\buyer.py:611:            status_code=422,
+> backend\app\buyer.py:612:            detail="Select between two and four properties to compare.",
+  backend\app\buyer.py:613:        )
+  backend\app\buyer.py:614:    if any(property_id <= 0 for property_id in property_ids):
+  backend\app\buyer.py:615:        raise HTTPException(
+  backend\app\buyer.py:616:            status_code=422,
+  backend\app\buyer.py:617:            detail="Property IDs must be positive integers.",
+  backend\app\buyer.py:618:        )
+  backend\app\buyer.py:625:    listings = db.scalars(
+  backend\app\buyer.py:626:        select(PropertyListing)
+  backend\app\buyer.py:627:        .join(
+> backend\app\buyer.py:628:            PropertyShortlist,
+> backend\app\buyer.py:629:            PropertyShortlist.property_listing_id == PropertyListing.id,
+  backend\app\buyer.py:630:        )
+  backend\app\buyer.py:631:        .where(
+> backend\app\buyer.py:632:            PropertyShortlist.account_id == account.id,
+  backend\app\buyer.py:633:            PropertyListing.id.in_(property_ids),
+  backend\app\buyer.py:634:            PropertyListing.is_published.is_(True),
+  backend\app\buyer.py:635:        )
+  backend\app\buyer.py:636:    ).all()
+  backend\app\buyer.py:637:    listings_by_id = {
+  backend\app\buyer.py:638:        listing.id: listing
+  backend\app\buyer.py:641:    if len(listings_by_id) != len(property_ids):
+  backend\app\buyer.py:642:        raise HTTPException(
+  backend\app\buyer.py:643:            status_code=404,
+> backend\app\buyer.py:644:            detail="One or more properties are not in your shortlist.",
+  backend\app\buyer.py:645:        )
+  backend\app\buyer.py:646:    # Preserve the order selected by the buyer.
+  backend\app\buyer.py:647:    ordered_listings = [
+  backend\app\buyer.py:648:        listings_by_id[property_id]
+  backend\app\buyer.py:649:        for property_id in property_ids
+  backend\app\buyer.py:650:    ]
+  backend\app\buyer.py:654:    )
+  backend\app\buyer.py:655:
+  backend\app\buyer.py:656:
+> backend\app\buyer.py:657:@router.post("/enquiries", status_code=201)
+  backend\app\buyer.py:658:def create_buyer_enquiry(
+  backend\app\buyer.py:659:    payload: BuyerEnquiryInput,
+  backend\app\buyer.py:660:    request: Request,
+  backend\app\buyer.py:661:    db: Session = Depends(get_db),
+  backend\app\buyer.py:662:):
+  backend\app\buyer.py:663:    """Save a visitor enquiry before requiring account registration."""
+  backend\app\buyer.py:694:        "redirect": "/inventory",
+  backend\app\buyer.py:695:    }
+  backend\app\buyer.py:696:# --------------------------------------------------
+> backend\app\buyer.py:697:# BUYER SAVED SEARCHES
+  backend\app\buyer.py:698:# --------------------------------------------------
+  backend\app\buyer.py:699:
+  backend\app\buyer.py:700:
+> backend\app\buyer.py:701:@router.post(
+> backend\app\buyer.py:702:    "/saved-searches",
+  backend\app\buyer.py:703:    response_model=SavedPropertySearchData,
+  backend\app\buyer.py:704:    response_model_exclude_none=True,
+  backend\app\buyer.py:705:    status_code=201,
+  backend\app\buyer.py:706:)
+  backend\app\buyer.py:707:def create_saved_property_search(
+  backend\app\buyer.py:708:    payload: SavedPropertySearchInput,
+  backend\app\buyer.py:721:    if existing is not None:
+  backend\app\buyer.py:722:        raise HTTPException(
+  backend\app\buyer.py:723:            status_code=409,
+> backend\app\buyer.py:724:            detail="A saved search with this name already exists.",
+  backend\app\buyer.py:725:        )
+> backend\app\buyer.py:726:    saved_search = SavedPropertySearch(
+  backend\app\buyer.py:727:        account_id=account.id,
+  backend\app\buyer.py:728:        name=payload.name,
+  backend\app\buyer.py:729:        criteria=criteria,
+  backend\app\buyer.py:730:    )
+> backend\app\buyer.py:731:    db.add(saved_search)
+  backend\app\buyer.py:732:    try:
+  backend\app\buyer.py:733:        db.commit()
+  backend\app\buyer.py:734:    except IntegrityError:
+  backend\app\buyer.py:735:        db.rollback()
+  backend\app\buyer.py:736:        raise HTTPException(
+  backend\app\buyer.py:737:            status_code=409,
+> backend\app\buyer.py:738:            detail="A saved search with this name already exists.",
+  backend\app\buyer.py:739:        )
+> backend\app\buyer.py:740:    db.refresh(saved_search)
+> backend\app\buyer.py:741:    return saved_search
+  backend\app\buyer.py:742:
+  backend\app\buyer.py:743:
+> backend\app\buyer.py:744:@router.get(
+> backend\app\buyer.py:745:    "/saved-searches",
+  backend\app\buyer.py:746:    response_model=list[SavedPropertySearchData],
+  backend\app\buyer.py:747:    response_model_exclude_none=True,
+  backend\app\buyer.py:748:)
+  backend\app\buyer.py:749:def get_saved_property_searches(
+  backend\app\buyer.py:750:    request: Request,
+  backend\app\buyer.py:751:    db: Session = Depends(get_db),
+  backend\app\buyer.py:752:):
+> backend\app\buyer.py:753:    """List saved searches belonging to the authenticated buyer."""
+  backend\app\buyer.py:754:    account, _provider, _subject = authenticated_account(request, db)
+  backend\app\buyer.py:755:    return db.scalars(
+  backend\app\buyer.py:756:        select(SavedPropertySearch)
+  backend\app\buyer.py:757:        .where(SavedPropertySearch.account_id == account.id)
+  backend\app\buyer.py:758:        .order_by(
+  backend\app\buyer.py:759:            SavedPropertySearch.updated_at.desc(),
+  backend\app\buyer.py:762:    ).all()
+  backend\app\buyer.py:763:
+  backend\app\buyer.py:764:
+> backend\app\buyer.py:765:@router.delete(
+> backend\app\buyer.py:766:    "/saved-searches/{search_id}",
+  backend\app\buyer.py:767:    response_model=SavedPropertySearchDeleteResponse,
+  backend\app\buyer.py:768:)
+  backend\app\buyer.py:769:def delete_saved_property_search(
+  backend\app\buyer.py:770:    search_id: int,
+  backend\app\buyer.py:771:    request: Request,
+  backend\app\buyer.py:772:    db: Session = Depends(get_db),
+  backend\app\buyer.py:773:):
+> backend\app\buyer.py:774:    """Delete a saved search only when owned by the authenticated buyer."""
+  backend\app\buyer.py:775:    account, _provider, _subject = authenticated_account(request, db)
+> backend\app\buyer.py:776:    saved_search = db.scalar(
+  backend\app\buyer.py:777:        select(SavedPropertySearch).where(
+  backend\app\buyer.py:778:            SavedPropertySearch.id == search_id,
+  backend\app\buyer.py:779:            SavedPropertySearch.account_id == account.id,
+  backend\app\buyer.py:780:        )
+  backend\app\buyer.py:781:    )
+> backend\app\buyer.py:782:    if saved_search is None:
+  backend\app\buyer.py:783:        return SavedPropertySearchDeleteResponse(
+  backend\app\buyer.py:784:            removed=False,
+  backend\app\buyer.py:785:            search_id=search_id,
+  backend\app\buyer.py:786:        )
+> backend\app\buyer.py:787:    db.delete(saved_search)
+  backend\app\buyer.py:788:    db.commit()
+  backend\app\buyer.py:789:    return SavedPropertySearchDeleteResponse(
+  backend\app\buyer.py:790:        removed=True,
+  backend\app\buyer.py:791:        search_id=search_id,
+  backend\app\buyer.py:792:    )
+  backend\app\buyer.py:793:# --------------------------------------------------
+> backend\app\buyer.py:794:# BUYER RECENTLY VIEWED PROPERTIES
+  backend\app\buyer.py:795:# --------------------------------------------------
+  backend\app\buyer.py:796:
+  backend\app\buyer.py:797:
+> backend\app\buyer.py:798:@router.post(
+> backend\app\buyer.py:799:    "/recently-viewed/{property_id}",
+  backend\app\buyer.py:800:    response_model=RecentlyViewedRecordResponse,
+  backend\app\buyer.py:801:    status_code=201,
+  backend\app\buyer.py:802:)
+> backend\app\buyer.py:803:def record_recently_viewed_property(
+  backend\app\buyer.py:804:    property_id: int,
+  backend\app\buyer.py:805:    request: Request,
+  backend\app\buyer.py:806:    response: Response,
+  backend\app\buyer.py:807:    db: Session = Depends(get_db),
+  backend\app\buyer.py:808:):
+  backend\app\buyer.py:809:    """Record a successful view of an available published property."""
+  backend\app\buyer.py:871:    )
+  backend\app\buyer.py:872:
+  backend\app\buyer.py:873:
+> backend\app\buyer.py:874:@router.get(
+> backend\app\buyer.py:875:    "/recently-viewed",
+  backend\app\buyer.py:876:    response_model=list[RecentlyViewedPropertyData],
+  backend\app\buyer.py:877:)
+> backend\app\buyer.py:878:def get_recently_viewed_properties(
+  backend\app\buyer.py:879:    request: Request,
+  backend\app\buyer.py:880:    limit: int = Query(default=20, ge=1, le=50),
+  backend\app\buyer.py:881:    db: Session = Depends(get_db),
+  backend\app\buyer.py:882:):
+  backend\app\buyer.py:883:    """Return the buyer's latest views of currently published properties."""
+  backend\app\buyer.py:884:    account, _provider, _subject = authenticated_account(request, db)
+  backend\app\buyer.py:908:    ]
+  backend\app\buyer.py:909:
+  backend\app\buyer.py:910:
+> backend\app\buyer.py:911:@router.get("/profile")
+  backend\app\buyer.py:912:def get_buyer_profile(
+  backend\app\buyer.py:913:    request: Request,
+  backend\app\buyer.py:914:    db: Session = Depends(get_db),
+  backend\app\buyer.py:915:):
+  backend\app\buyer.py:916:    account, _provider, _subject = authenticated_account(request, db)
+  backend\app\buyer.py:917:    profile = find_profile(db, account.id)
+  backend\app\buyer.py:920:    }
+  backend\app\buyer.py:921:
+  backend\app\buyer.py:922:
+> backend\app\buyer.py:923:@router.put("/profile", response_model=BuyerProfileData)
+  backend\app\buyer.py:924:def save_buyer_profile(
+  backend\app\buyer.py:925:    payload: BuyerProfileInput,
+  backend\app\buyer.py:926:    request: Request,
+  backend\app\buyer.py:927:    db: Session = Depends(get_db),
+  backend\app\buyer.py:928:):
+  backend\app\buyer.py:929:    account, provider, subject = authenticated_account(request, db)
+  backend\app\buyer.py:952:    return profile
+  backend\app\buyer.py:953:
+  backend\app\buyer.py:954:
+> backend\app\buyer.py:955:@router.post(
+  backend\app\buyer.py:956:    "/site-visits/{property_id}",
+  backend\app\buyer.py:957:    response_model=BuyerSiteVisitData,
+  backend\app\buyer.py:958:    status_code=201,
+  backend\app\buyer.py:959:)
+  backend\app\buyer.py:960:def request_site_visit(
+  backend\app\buyer.py:961:    property_id: int,
+  backend\app\buyer.py:1004:    )
+  backend\app\buyer.py:1005:
+  backend\app\buyer.py:1006:
+> backend\app\buyer.py:1007:@router.get(
+  backend\app\buyer.py:1008:    "/site-visits",
+  backend\app\buyer.py:1009:    response_model=list[BuyerSiteVisitData],
+  backend\app\buyer.py:1010:)
+  backend\app\buyer.py:1011:def get_buyer_site_visits(
+  backend\app\buyer.py:1012:    request: Request,
+  backend\app\buyer.py:1013:    db: Session = Depends(get_db),
+  backend\app\buyer.py:1043:    ]
+  backend\app\buyer.py:1044:
+  backend\app\buyer.py:1045:
+> backend\app\buyer.py:1046:@router.patch(
+  backend\app\buyer.py:1047:    "/site-visits/{visit_id}/cancel",
+  backend\app\buyer.py:1048:    response_model=BuyerSiteVisitData,
+  backend\app\buyer.py:1049:)
+  backend\app\buyer.py:1050:def cancel_buyer_site_visit(
+  backend\app\buyer.py:1051:    visit_id: int,
+  backend\app\buyer.py:1052:    request: Request,
+
+
+
+
+=== ROUTER REGISTRATION ===
+
+  backend\app\main.py:20:)
+  backend\app\main.py:21:from .config import os
+> backend\app\main.py:22:from .buyer import authenticated_account, find_profile, router as buyer_router
+  backend\app\main.py:23:from sqlalchemy import select
+  backend\app\main.py:24:from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+  backend\app\main.py:26:from .database import get_db
+  backend\app\main.py:27:from .auth_dependencies import resolve_session_account
+> backend\app\main.py:28:from .models import AuthIdentity, BuyerEnquiry, UserAccount
+  backend\app\main.py:29:from .security import hash_password, verify_password
+  backend\app\main.py:30:from .admin import admin_router, invitation_router
+  backend\app\main.py:37:
+  backend\app\main.py:38:app = FastAPI(title="RealIQ Authentication API")
+> backend\app\main.py:39:app.include_router(buyer_router)
+> backend\app\main.py:40:app.include_router(admin_router)
+> backend\app\main.py:41:app.include_router(invitation_router)
+> backend\app\main.py:42:app.include_router(developer_organizations_router)
+> backend\app\main.py:43:app.include_router(developer_inventory_router)
+> backend\app\main.py:44:app.include_router(transactions_router)
+> backend\app\main.py:45:app.include_router(payments_router)
+> backend\app\main.py:46:app.include_router(staff_site_visits_router)
+> backend\app\main.py:47:app.include_router(channel_partners_router)
+  backend\app\main.py:48:
+  backend\app\main.py:49:SESSION_SECRET = os.getenv("SESSION_SECRET", "").strip()
+  backend\app\main.py:71:class GoogleLogin(BaseModel):
+  backend\app\main.py:72:    credential: str = Field(min_length=20, max_length=10000)
+> backend\app\main.py:73:    purpose: Literal["buyer"] | None = None
+  backend\app\main.py:74:
+  backend\app\main.py:75:
+  backend\app\main.py:76:class OTPRequest(BaseModel):
+  backend\app\main.py:77:    phone: str = Field(min_length=7, max_length=20)
+> backend\app\main.py:78:    purpose: Literal["buyer"] | None = None
+  backend\app\main.py:79:
+  backend\app\main.py:80:
+  backend\app\main.py:84:
+  backend\app\main.py:85:
+> backend\app\main.py:86:class ManualBuyerRegistration(BaseModel):
+  backend\app\main.py:87:    fullName: str = Field(min_length=2, max_length=160)
+  backend\app\main.py:88:    phone: str = Field(min_length=7, max_length=20)
+  backend\app\main.py:90:    password: str = Field(min_length=8, max_length=128)
+  backend\app\main.py:91:    confirmPassword: str = Field(min_length=8, max_length=128)
+> backend\app\main.py:92:    role: str = Field(default="buyer", max_length=30)
+  backend\app\main.py:93:    property_id: int | None = Field(default=None, ge=1, le=9999999999)
+  backend\app\main.py:94:
+  backend\app\main.py:95:
+> backend\app\main.py:96:class ManualBuyerLogin(BaseModel):
+  backend\app\main.py:97:    identifier: str = Field(min_length=3, max_length=254)
+  backend\app\main.py:98:    password: str = Field(min_length=1, max_length=128)
+  backend\app\main.py:187:
+  backend\app\main.py:188:
+> backend\app\main.py:189:def _buyer_property_suffix(request: Request) -> str:
+  backend\app\main.py:190:    property_id = _selected_property_id(request)
+  backend\app\main.py:191:    return f"?property_id={property_id}" if property_id else ""
+  backend\app\main.py:192:
+  backend\app\main.py:193:
+> backend\app\main.py:194:def _buyer_login_redirect(request: Request):
+  backend\app\main.py:195:    property_id = _selected_property_id(request)
+  backend\app\main.py:196:    suffix = f"&property_id={property_id}" if property_id else ""
+  backend\app\main.py:197:    return RedirectResponse(
+> backend\app\main.py:198:        f"/index.html?next=/buyer{suffix}#login",
+  backend\app\main.py:199:        status_code=303,
+  backend\app\main.py:200:    )
+  backend\app\main.py:201:
+  backend\app\main.py:202:
+> backend\app\main.py:203:@app.get("/buyer")
+> backend\app\main.py:204:def buyer_entry(request: Request, db: Session = Depends(get_db)):
+  backend\app\main.py:205:    if not isinstance(request.session.get("user"), dict):
+> backend\app\main.py:206:        return _buyer_login_redirect(request)
+  backend\app\main.py:207:    account, _provider, _subject = authenticated_account(request, db)
+  backend\app\main.py:208:    profile = find_profile(db, account.id)
+> backend\app\main.py:209:    destination = "/buyer/dashboard" if profile else "/buyer/onboarding"
+> backend\app\main.py:210:    return RedirectResponse(destination + _buyer_property_suffix(request), status_code=303)
+  backend\app\main.py:211:
+  backend\app\main.py:212:
+> backend\app\main.py:213:@app.get("/buyer/onboarding")
+> backend\app\main.py:214:def buyer_onboarding_page(request: Request, db: Session = Depends(get_db)):
+  backend\app\main.py:215:    if not isinstance(request.session.get("user"), dict):
+> backend\app\main.py:216:        return _buyer_login_redirect(request)
+  backend\app\main.py:217:    authenticated_account(request, db)
+> backend\app\main.py:218:    return FileResponse(PROJECT_ROOT / "buyer-onboarding.html")
+  backend\app\main.py:219:
+  backend\app\main.py:220:
+> backend\app\main.py:221:@app.get("/buyer/dashboard")
+> backend\app\main.py:222:def buyer_dashboard_page(request: Request, db: Session = Depends(get_db)):
+  backend\app\main.py:223:    if not isinstance(request.session.get("user"), dict):
+> backend\app\main.py:224:        return _buyer_login_redirect(request)
+  backend\app\main.py:225:    account, _provider, _subject = authenticated_account(request, db)
+  backend\app\main.py:226:    profile = find_profile(db, account.id)
+  backend\app\main.py:227:    if not profile:
+  backend\app\main.py:228:        return RedirectResponse(
+> backend\app\main.py:229:            "/buyer/onboarding" + _buyer_property_suffix(request),
+  backend\app\main.py:230:            status_code=303,
+  backend\app\main.py:231:        )
+> backend\app\main.py:232:    return FileResponse(PROJECT_ROOT / "buyer-dashboard.html")
+  backend\app\main.py:233:
+  backend\app\main.py:234:
+  backend\app\main.py:301:
+  backend\app\main.py:302:
+> backend\app\main.py:303:@app.get("/buyer-enquiry.html")
+> backend\app\main.py:304:def buyer_enquiry_page():
+> backend\app\main.py:305:    return FileResponse(PROJECT_ROOT / "buyer-enquiry.html")
+  backend\app\main.py:306:
+  backend\app\main.py:307:
+  backend\app\main.py:341:
+  backend\app\main.py:342:@app.post("/api/register", status_code=201)
+> backend\app\main.py:343:def register_buyer(
+> backend\app\main.py:344:    payload: ManualBuyerRegistration,
+  backend\app\main.py:345:    request: Request,
+  backend\app\main.py:346:    db: Session = Depends(get_db),
+  backend\app\main.py:347:):
+> backend\app\main.py:348:    """Create a Buyer account and link a matching visitor enquiry without signing in."""
+> backend\app\main.py:349:    if payload.role.strip().lower() != "buyer":
+  backend\app\main.py:350:        raise HTTPException(
+  backend\app\main.py:351:            status_code=403,
+> backend\app\main.py:352:            detail="Manual public registration is currently available for Buyers only.",
+  backend\app\main.py:353:        )
+  backend\app\main.py:354:
+  backend\app\main.py:377:        phone=phone,
+  backend\app\main.py:378:        password_hash=hash_password(payload.password),
+> backend\app\main.py:379:        role="buyer",
+  backend\app\main.py:380:    )
+  backend\app\main.py:381:    db.add(account)
+  backend\app\main.py:394:
+  backend\app\main.py:395:        # Link only the enquiry captured in this browser session.
+> backend\app\main.py:396:        enquiry_id = request.session.get("buyer_enquiry_id")
+  backend\app\main.py:397:
+  backend\app\main.py:398:        if isinstance(enquiry_id, int) and not isinstance(enquiry_id, bool):
+  backend\app\main.py:399:            enquiry = db.scalar(
+> backend\app\main.py:400:                select(BuyerEnquiry).where(
+> backend\app\main.py:401:                    BuyerEnquiry.id == enquiry_id,
+> backend\app\main.py:402:                    BuyerEnquiry.email == email,
+> backend\app\main.py:403:                    BuyerEnquiry.account_id.is_(None),
+  backend\app\main.py:404:                )
+  backend\app\main.py:405:            )
+  backend\app\main.py:421:    # Clear the pending enquiry reference after successful registration.
+  backend\app\main.py:422:    # A stale or mismatched enquiry does not prevent account creation.
+> backend\app\main.py:423:    request.session.pop("buyer_enquiry_id", None)
+  backend\app\main.py:424:
+> backend\app\main.py:425:    redirect = "/index.html?next=%2Fbuyer&registered=1"
+  backend\app\main.py:426:
+  backend\app\main.py:427:    if payload.property_id is not None:
+  backend\app\main.py:439:
+  backend\app\main.py:440:@app.post("/api/auth/password/login")
+> backend\app\main.py:441:def buyer_password_login(
+> backend\app\main.py:442:    payload: ManualBuyerLogin,
+  backend\app\main.py:443:    request: Request,
+  backend\app\main.py:444:    db: Session = Depends(get_db),
+  backend\app\main.py:449:    if (
+  backend\app\main.py:450:        account is None
+> backend\app\main.py:451:        or account.role != "buyer"
+  backend\app\main.py:452:        or not account.password_hash
+  backend\app\main.py:453:        or not verify_password(payload.password, account.password_hash)
+  backend\app\main.py:487:        "phone": account.phone,
+  backend\app\main.py:488:        "fullName": account.full_name,
+> backend\app\main.py:489:        "role": "Buyer",
+  backend\app\main.py:490:    }
+  backend\app\main.py:491:    set_session(request, user)
+  backend\app\main.py:492:
+> backend\app\main.py:493:    redirect = "/buyer"
+  backend\app\main.py:494:    if payload.property_id is not None:
+  backend\app\main.py:495:        redirect += f"?property_id={payload.property_id}"
+  backend\app\main.py:588:        raise HTTPException(status_code=401, detail="Google account details are incomplete.")
+  backend\app\main.py:589:
+> backend\app\main.py:590:    # A generic Google sign-in is not sufficient to create or grant a Buyer account.
+> backend\app\main.py:591:    if payload.purpose != "buyer":
+  backend\app\main.py:592:        user = {
+  backend\app\main.py:593:            "provider": "google",
+  backend\app\main.py:623:            phone=None,
+  backend\app\main.py:624:            password_hash=None,
+> backend\app\main.py:625:            role="buyer",
+  backend\app\main.py:626:        )
+  backend\app\main.py:627:        db.add(account)
+  backend\app\main.py:647:            account = db.get(UserAccount, identity.account_id)
+  backend\app\main.py:648:
+> backend\app\main.py:649:    if account is None or account.role != "buyer":
+> backend\app\main.py:650:        raise HTTPException(status_code=403, detail="This Google identity is not linked to a Buyer account.")
+  backend\app\main.py:651:
+  backend\app\main.py:652:    user = {
+  backend\app\main.py:656:        "email": email,
+  backend\app\main.py:657:        "fullName": account.full_name or claims.get("name") or email,
+> backend\app\main.py:658:        "role": "Buyer",
+  backend\app\main.py:659:    }
+  backend\app\main.py:660:    set_session(request, user)
+> backend\app\main.py:661:    return {"success": True, "user": user, "redirect": "/buyer"}
+  backend\app\main.py:662:
+  backend\app\main.py:663:
+  backend\app\main.py:722:    otp_records.pop(phone, None)
+  backend\app\main.py:723:
+> backend\app\main.py:724:    if purpose != "buyer":
+  backend\app\main.py:725:        user = {
+  backend\app\main.py:726:            "provider": "local_otp",
+  backend\app\main.py:755:            phone=phone,
+  backend\app\main.py:756:            password_hash=None,
+> backend\app\main.py:757:            role="buyer",
+  backend\app\main.py:758:        )
+  backend\app\main.py:759:        db.add(account)
+  backend\app\main.py:776:            )
+  backend\app\main.py:777:            if identity is None:
+> backend\app\main.py:778:                raise HTTPException(status_code=409, detail="Could not create the Buyer identity. Please retry sign-in.")
+  backend\app\main.py:779:            account = db.get(UserAccount, identity.account_id)
+  backend\app\main.py:780:
+> backend\app\main.py:781:    if account is None or account.role != "buyer":
+> backend\app\main.py:782:        raise HTTPException(status_code=403, detail="This phone identity is not linked to a Buyer account.")
+  backend\app\main.py:783:
+  backend\app\main.py:784:    user = {
+  backend\app\main.py:788:        "fullName": account.full_name or phone,
+  backend\app\main.py:789:        "email": account.email,
+> backend\app\main.py:790:        "role": "Buyer",
+  backend\app\main.py:791:    }
+  backend\app\main.py:792:    set_session(request, user)
+> backend\app\main.py:793:    return {"success": True, "user": user, "redirect": "/buyer"}
+  backend\app\main.py:794:
+  backend\app\main.py:795:
+
+
+
+
+=== BUYER DASHBOARD INTEGRATION POINTS ===
+
+  buyer-dashboard.html:16:
+> buyer-dashboard.html:17:  <link 
+href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" 
+rel="stylesheet">
+  buyer-dashboard.html:18:
+> buyer-dashboard.html:19:  <link rel="stylesheet" href="/styles.css">
+  buyer-dashboard.html:20:
+  buyer-dashboard.html:21:  <style>
+  buyer-dashboard.html:26:
+> buyer-dashboard.html:27:    .sidebar{background:var(--navy-950);color:var(--white);padding:28px 18px;display:flex;flex-direction:column}
+  buyer-dashboard.html:28:
+  buyer-dashboard.html:29:    .sidebar .logo{color:var(--white);padding:0 12px 28px}
+  buyer-dashboard.html:32:
+> buyer-dashboard.html:33:    .side-nav{display:grid;gap:4px}
+  buyer-dashboard.html:34:
+> buyer-dashboard.html:35:    .side-nav a{display:block;padding:11px 12px;color:#e3e8eb;text-decoration:none;font-size:13px;border-left:2px solid transparent}
+  buyer-dashboard.html:36:
+> buyer-dashboard.html:37:    .side-nav a.active{border-left-color:var(--brass);background:rgba(255,255,255,.07);color:var(--brass-light)}
+  buyer-dashboard.html:38:
+> buyer-dashboard.html:39:    .side-nav a:hover{background:rgba(255,255,255,.06)}
+  buyer-dashboard.html:40:
+  buyer-dashboard.html:41:    .side-bottom{margin-top:auto;padding:24px 12px 0;color:#bdc5cc;font-size:12px;line-height:1.6}
+  buyer-dashboard.html:56:
+> buyer-dashboard.html:57:    .profile-banner{margin:26px 0;background:var(--navy-900);color:var(--white);border-radius:12px;padding:22px 
+24px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+  buyer-dashboard.html:58:
+  buyer-dashboard.html:59:    .profile-banner strong{display:block;font-size:17px;margin-bottom:5px}
+  buyer-dashboard.html:80:
+> buyer-dashboard.html:81:    .tile .coming{display:inline-block;margin-top:14px;font:10px 'IBM Plex 
+Mono',monospace;text-transform:uppercase;letter-spacing:.07em;color:var(--navy-950);background:var(--brass-light);padding:6px 8px;border-radius:2px}
+  buyer-dashboard.html:82:
+  buyer-dashboard.html:83:    .journey{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  buyer-dashboard.html:100:
+> buyer-dashboard.html:101:    .action-link{display:inline-block;padding:12px 
+16px;background:var(--brass);color:var(--navy-950);border-radius:2px;text-decoration:none;font-size:12px;font-weight:600;transition:background .2s}
+  buyer-dashboard.html:102:
+  buyer-dashboard.html:103:    .action-secondary{display:inline-block;padding:12px 16px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:12px}
+  buyer-dashboard.html:106:
+> buyer-dashboard.html:107:    .selected-property-panel{margin:20px 0 28px;background:var(--navy-900);color:var(--white);border-radius:12px;padding:22px 24px}
+  buyer-dashboard.html:108:
+> buyer-dashboard.html:109:    .selected-property-panel .eyebrow{color:var(--brass-light)}
+  buyer-dashboard.html:110:
+> buyer-dashboard.html:111:    .selected-property-panel h2{font-size:24px;line-height:1.3;margin:10px 0}
+  buyer-dashboard.html:112:
+> buyer-dashboard.html:113:    .selected-property-panel p{font-size:13px;line-height:1.7;color:rgba(255,255,255,.8);margin:6px 0}
+  buyer-dashboard.html:114:
+> buyer-dashboard.html:115:    .selected-property-panel a{display:inline-block;margin-top:10px;color:var(--brass-light);font-size:12px;text-decoration:underline}
+  buyer-dashboard.html:116:
+  buyer-dashboard.html:117:    @media(max-width:930px){.layout{grid-template-columns:200px 
+minmax(0,1fr)}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.journey{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  buyer-dashboard.html:118:
+> buyer-dashboard.html:119:    @media(max-width:650px){.layout{grid-template-columns:1fr}.sidebar{padding:15px 16px}.sidebar .logo{padding:0 8px 
+10px}.side-label,.side-bottom{display:none}.side-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.side-nav 
+a{padding:8px}.main{padding-top:23px}.grid{grid-template-columns:1fr}.topbar{margin-bottom:25px}.journey{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  buyer-dashboard.html:120:
+  buyer-dashboard.html:121:  </style>
+  buyer-dashboard.html:126:
+> buyer-dashboard.html:127:    .saved-searches-panel, .recently-viewed-section {
+  buyer-dashboard.html:128:
+  buyer-dashboard.html:129:      margin: 28px 0;
+  buyer-dashboard.html:140:
+> buyer-dashboard.html:141:    .saved-searches-heading {
+  buyer-dashboard.html:142:
+  buyer-dashboard.html:143:      display: flex;
+  buyer-dashboard.html:154:
+> buyer-dashboard.html:155:    .saved-searches-heading p, .saved-search-card p,
+  buyer-dashboard.html:156:
+  buyer-dashboard.html:157:    .recently-viewed-card p { color: #64748b; }
+  buyer-dashboard.html:158:
+> buyer-dashboard.html:159:    .saved-searches-list, .recently-viewed-grid {
+  buyer-dashboard.html:160:
+  buyer-dashboard.html:161:      display: grid;
+  buyer-dashboard.html:168:
+> buyer-dashboard.html:169:    .saved-search-card, .recently-viewed-card {
+  buyer-dashboard.html:170:
+  buyer-dashboard.html:171:      padding: 16px;
+  buyer-dashboard.html:180:
+> buyer-dashboard.html:181:    .saved-search-actions {
+  buyer-dashboard.html:182:
+  buyer-dashboard.html:183:      display: flex;
+  buyer-dashboard.html:190:
+> buyer-dashboard.html:191:    .saved-search-actions button {
+  buyer-dashboard.html:192:
+  buyer-dashboard.html:193:      padding: 8px 12px;
+  buyer-dashboard.html:198:
+> buyer-dashboard.html:199:    .saved-search-delete { color: #a12b2b; }
+  buyer-dashboard.html:200:
+  buyer-dashboard.html:201:    .recently-viewed-link {
+  buyer-dashboard.html:287:
+> buyer-dashboard.html:288:      .saved-searches-panel, .recently-viewed-section { padding: 14px; }
+  buyer-dashboard.html:289:
+  buyer-dashboard.html:290:    }
+  buyer-dashboard.html:296:  <style>
+> buyer-dashboard.html:297:    .buyer-shortlist-section {
+  buyer-dashboard.html:298:      margin: 28px 0;
+  buyer-dashboard.html:299:      padding: 20px;
+  buyer-dashboard.html:303:    }
+> buyer-dashboard.html:304:    .shortlist-grid {
+  buyer-dashboard.html:305:      display: grid;
+  buyer-dashboard.html:306:      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  buyer-dashboard.html:308:    }
+> buyer-dashboard.html:309:    .shortlist-card {
+  buyer-dashboard.html:310:      min-width: 0;
+  buyer-dashboard.html:311:      padding: 16px;
+  buyer-dashboard.html:314:    }
+> buyer-dashboard.html:315:    .shortlist-card h3 { margin: 0 0 8px; font-size: 16px; }
+> buyer-dashboard.html:316:    .shortlist-card p { color: #64748b; font-size: 13px; }
+> buyer-dashboard.html:317:    .shortlist-card a { color: inherit; }
+> buyer-dashboard.html:318:    .shortlist-card-actions {
+  buyer-dashboard.html:319:      display: flex;
+  buyer-dashboard.html:320:      align-items: center;
+  buyer-dashboard.html:324:    }
+> buyer-dashboard.html:325:    .shortlist-card-actions button,
+> buyer-dashboard.html:326:    .shortlist-comparison button {
+  buyer-dashboard.html:327:      padding: 8px 12px;
+  buyer-dashboard.html:328:      cursor: pointer;
+  buyer-dashboard.html:329:    }
+> buyer-dashboard.html:330:    .shortlist-remove { color: #a12b2b; }
+> buyer-dashboard.html:331:    .shortlist-availability {
+  buyer-dashboard.html:332:      display: inline-block;
+  buyer-dashboard.html:333:      padding: 4px 8px;
+  buyer-dashboard.html:337:    }
+> buyer-dashboard.html:338:    .shortlist-comparison { margin-top: 28px; }
+> buyer-dashboard.html:339:    .shortlist-comparison-result {
+  buyer-dashboard.html:340:      overflow-x: auto;
+  buyer-dashboard.html:341:      margin-top: 14px;
+  buyer-dashboard.html:342:    }
+> buyer-dashboard.html:343:    .shortlist-comparison-result table {
+  buyer-dashboard.html:344:      width: 100%;
+  buyer-dashboard.html:345:      border-collapse: collapse;
+  buyer-dashboard.html:347:    }
+> buyer-dashboard.html:348:    .shortlist-comparison-result th,
+> buyer-dashboard.html:349:    .shortlist-comparison-result td {
+  buyer-dashboard.html:350:      padding: 11px;
+  buyer-dashboard.html:351:      border: 1px solid #e3e7ed;
+  buyer-dashboard.html:354:    }
+> buyer-dashboard.html:355:    .shortlist-comparison-result th { background: #f8fafc; }
+  buyer-dashboard.html:356:  </style>
+  buyer-dashboard.html:357:</head>
+  buyer-dashboard.html:368:
+> buyer-dashboard.html:369:      <nav class="side-nav" aria-label="Buyer navigation">
+  buyer-dashboard.html:370:
+> buyer-dashboard.html:371:        <a href="/buyer/dashboard" class="active" aria-current="page">Overview</a>
+  buyer-dashboard.html:372:
+> buyer-dashboard.html:373:        <a href="#discovery">Discover property</a>
+  buyer-dashboard.html:374:
+  buyer-dashboard.html:375:        <a href="/inventory">Live inventory</a>
+  buyer-dashboard.html:380:
+> buyer-dashboard.html:381:      </nav>
+  buyer-dashboard.html:382:
+  buyer-dashboard.html:383:      <div class="side-bottom">One buyer workspace for Indian residents and overseas buyers.</div>
+  buyer-dashboard.html:400:
+> buyer-dashboard.html:401:      <section class="selected-property-panel" id="selectedPropertyPanel" hidden aria-live="polite">
+  buyer-dashboard.html:402:
+> buyer-dashboard.html:403:        <div class="eyebrow">Selected property</div>
+  buyer-dashboard.html:404:
+> buyer-dashboard.html:405:        <h2 id="selectedPropertyTitle">Checking property availability?</h2>
+  buyer-dashboard.html:406:
+> buyer-dashboard.html:407:        <p id="selectedPropertyDetails"></p>
+  buyer-dashboard.html:408:
+  buyer-dashboard.html:409:        <p>Your selection is not a reservation or purchase. No booking has been made.</p>
+  buyer-dashboard.html:420:
+> buyer-dashboard.html:421:      <p class="lead">Your property journey, organized around your goals. Your profile is saved; discovery, live inventory and transaction tools will 
+connect here as their services are implemented.</p>
+  buyer-dashboard.html:422:
+  buyer-dashboard.html:423:
+  buyer-dashboard.html:428:
+> buyer-dashboard.html:429:          <strong id="profileSummary">Buyer profile saved</strong>
+  buyer-dashboard.html:430:
+> buyer-dashboard.html:431:          <p id="profileDetails">Loading your saved preferences?</p>
+  buyer-dashboard.html:432:
+  buyer-dashboard.html:433:        </div>
+  buyer-dashboard.html:460:
+> buyer-dashboard.html:461:          <h3>Property discovery</h3>
+  buyer-dashboard.html:462:
+  buyer-dashboard.html:463:          <p>Search and filter projects by city, budget, type, configuration and possession.</p>
+  buyer-dashboard.html:482:
+> buyer-dashboard.html:483:          <div class="tile-label">03 / Shortlist</div>
+  buyer-dashboard.html:484:
+> buyer-dashboard.html:485:          <h3>Saved properties</h3>
+  buyer-dashboard.html:486:
+> buyer-dashboard.html:487:          <p>Manage saved properties and compare your shortlisted options.</p>
+  buyer-dashboard.html:488:
+> buyer-dashboard.html:489:          <a class="action-secondary" href="#buyerShortlist">Open my shortlist</a>
+  buyer-dashboard.html:490:
+  buyer-dashboard.html:491:        </article>
+  buyer-dashboard.html:522:
+> buyer-dashboard.html:523:          <p>Buyer, property and booking documents will be managed with access controls.</p>
+  buyer-dashboard.html:524:
+  buyer-dashboard.html:525:          <span class="coming">Next phase &middot; Not connected</span>
+  buyer-dashboard.html:550:
+> buyer-dashboard.html:551:        <div class="journey-step"><span>STEP 03</span><strong>Shortlist / visit</strong></div>
+  buyer-dashboard.html:552:
+  buyer-dashboard.html:553:        <div class="journey-step"><span>STEP 04</span><strong>Select a unit</strong></div>
+  buyer-dashboard.html:562:
+> buyer-dashboard.html:563:        <p>Your profile is saved. The next development milestone is connected property discovery and a shared inventory API. No property availability, 
+prices or booking statuses are being simulated here.</p>
+  buyer-dashboard.html:564:
+  buyer-dashboard.html:565:        <div class="footer-actions">
+  buyer-dashboard.html:568:
+> buyer-dashboard.html:569:          <a class="action-secondary" href="/dashboard">Back to main dashboard</a>
+  buyer-dashboard.html:570:
+  buyer-dashboard.html:571:        </div>
+  buyer-dashboard.html:600:
+> buyer-dashboard.html:601:      <section id="buyerShortlist" class="buyer-shortlist-section" aria-labelledby="shortlistHeading">
+  buyer-dashboard.html:602:        <div class="section-head">
+  buyer-dashboard.html:603:          <div>
+> buyer-dashboard.html:604:            <h2 id="shortlistHeading">My shortlist</h2>
+> buyer-dashboard.html:605:            <p>Your saved properties and their latest availability status.</p>
+  buyer-dashboard.html:606:          </div>
+  buyer-dashboard.html:607:          <a href="/inventory">Explore properties</a>
+  buyer-dashboard.html:608:        </div>
+> buyer-dashboard.html:609:        <p id="shortlistStatus" class="status" role="status" aria-live="polite">Loading your shortlist...</p>
+> buyer-dashboard.html:610:        <div id="shortlistList" class="shortlist-grid"></div>
+  buyer-dashboard.html:611:
+> buyer-dashboard.html:612:        <div class="shortlist-comparison">
+  buyer-dashboard.html:613:          <div class="section-head">
+  buyer-dashboard.html:614:            <div>
+  buyer-dashboard.html:615:              <h3>Compare properties</h3>
+> buyer-dashboard.html:616:              <p>Select between 2 and 4 saved properties to compare.</p>
+  buyer-dashboard.html:617:            </div>
+> buyer-dashboard.html:618:            <button id="compareShortlistButton" type="button" disabled>Compare selected</button>
+  buyer-dashboard.html:619:          </div>
+> buyer-dashboard.html:620:          <p id="shortlistCompareStatus" class="status" role="status" aria-live="polite"></p>
+> buyer-dashboard.html:621:          <div id="shortlistComparison" class="shortlist-comparison-result"></div>
+  buyer-dashboard.html:622:        </div>
+  buyer-dashboard.html:623:      </section>
+  buyer-dashboard.html:642:
+> buyer-dashboard.html:643:  <script>
+  buyer-dashboard.html:644:
+  buyer-dashboard.html:645:
+  buyer-dashboard.html:680:
+> buyer-dashboard.html:681:            : 'Recently viewed properties are currently unavailable.';
+  buyer-dashboard.html:682:
+  buyer-dashboard.html:683:          return;
+  buyer-dashboard.html:708:
+> buyer-dashboard.html:709:          const property = record.property;
+  buyer-dashboard.html:710:
+> buyer-dashboard.html:711:          if (!property || !Number.isInteger(property.id)) return;
+  buyer-dashboard.html:712:
+  buyer-dashboard.html:713:
+  buyer-dashboard.html:722:
+> buyer-dashboard.html:723:          link.href = `/property/${property.id}`;
+  buyer-dashboard.html:724:
+  buyer-dashboard.html:725:          link.className = 'recently-viewed-link';
+  buyer-dashboard.html:730:
+> buyer-dashboard.html:731:          title.textContent = property.title || 'Property';
+  buyer-dashboard.html:732:
+  buyer-dashboard.html:733:          link.appendChild(title);
+  buyer-dashboard.html:738:
+> buyer-dashboard.html:739:          location.textContent = [property.city, property.state].filter(Boolean).join(', ') || 'Location unavailable';
+  buyer-dashboard.html:740:
+  buyer-dashboard.html:741:          link.appendChild(location);
+  buyer-dashboard.html:748:
+> buyer-dashboard.html:749:          price.textContent = property.price_inr == null
+  buyer-dashboard.html:750:
+  buyer-dashboard.html:751:            ? 'Price on enquiry'
+  buyer-dashboard.html:760:
+> buyer-dashboard.html:761:              }).format(property.price_inr);
+  buyer-dashboard.html:762:
+  buyer-dashboard.html:763:          link.appendChild(price);
+  buyer-dashboard.html:776:
+> buyer-dashboard.html:777:          status.textContent = 'No recently viewed property records are available.';
+  buyer-dashboard.html:778:
+  buyer-dashboard.html:779:        }
+  buyer-dashboard.html:810:        if (!response.ok) {
+> buyer-dashboard.html:811:          status.textContent = 'Your site visits are currently unavailable.';
+  buyer-dashboard.html:812:          return;
+  buyer-dashboard.html:813:        }
+  buyer-dashboard.html:827:
+> buyer-dashboard.html:828:          const property = record.property;
+  buyer-dashboard.html:829:          const title = document.createElement('h3');
+> buyer-dashboard.html:830:          title.textContent = property?.title || 'Property details unavailable';
+  buyer-dashboard.html:831:
+> buyer-dashboard.html:832:          if (property && Number.isInteger(property.id)) {
+  buyer-dashboard.html:833:            const link = document.createElement('a');
+> buyer-dashboard.html:834:            link.href = `/property/${property.id}`;
+  buyer-dashboard.html:835:            link.textContent = title.textContent;
+  buyer-dashboard.html:836:            title.replaceChildren(link);
+  buyer-dashboard.html:840:          const location = document.createElement('p');
+> buyer-dashboard.html:841:          location.textContent = property
+> buyer-dashboard.html:842:            ? [property.city, property.state].filter(Boolean).join(', ')
+> buyer-dashboard.html:843:            : 'Property location unavailable';
+  buyer-dashboard.html:844:          card.appendChild(location);
+  buyer-dashboard.html:845:
+  buyer-dashboard.html:848:          appointment.textContent = Number.isNaN(appointmentDate.getTime())
+> buyer-dashboard.html:849:            ? 'Appointment time unavailable'
+  buyer-dashboard.html:850:            : `Preferred: ${new Intl.DateTimeFormat('en-IN', {
+  buyer-dashboard.html:851:                dateStyle: 'medium',
+  buyer-dashboard.html:929:    // --------------------------------------------------
+> buyer-dashboard.html:930:    // BUYER PROPERTY SHORTLIST AND COMPARISON
+  buyer-dashboard.html:931:    // --------------------------------------------------
+  buyer-dashboard.html:932:
+> buyer-dashboard.html:933:    const selectedShortlistIds = new Set();
+  buyer-dashboard.html:934:
+> buyer-dashboard.html:935:    function updateShortlistCompareButton() {
+> buyer-dashboard.html:936:      const button = document.getElementById('compareShortlistButton');
+> buyer-dashboard.html:937:      button.disabled = selectedShortlistIds.size < 2 || selectedShortlistIds.size > 4;
+  buyer-dashboard.html:938:    }
+  buyer-dashboard.html:939:
+> buyer-dashboard.html:940:    async function compareShortlistedProperties() {
+> buyer-dashboard.html:941:      const status = document.getElementById('shortlistCompareStatus');
+> buyer-dashboard.html:942:      const resultContainer = document.getElementById('shortlistComparison');
+> buyer-dashboard.html:943:      const ids = [...selectedShortlistIds];
+  buyer-dashboard.html:944:
+  buyer-dashboard.html:945:      resultContainer.replaceChildren();
+  buyer-dashboard.html:955:        const params = new URLSearchParams();
+> buyer-dashboard.html:956:        ids.forEach((id) => params.append('property_ids', String(id)));
+  buyer-dashboard.html:957:        const response = await fetch(
+> buyer-dashboard.html:958:          `/api/buyer/shortlist/compare?${params.toString()}`,
+  buyer-dashboard.html:959:          { headers: { Accept: 'application/json' } }
+  buyer-dashboard.html:960:        );
+  buyer-dashboard.html:975:        const fields = [
+> buyer-dashboard.html:976:          ['Property', (p) => p.title || '?'],
+> buyer-dashboard.html:977:          ['Type', (p) => String(p.property_type || '?').replaceAll('_', ' ')],
+  buyer-dashboard.html:978:          ['Location', (p) => [p.city, p.state].filter(Boolean).join(', ') || '?'],
+  buyer-dashboard.html:979:          ['Price', (p) => p.price_inr == null
+  buyer-dashboard.html:998:
+> buyer-dashboard.html:999:        payload.items.forEach((property) => {
+  buyer-dashboard.html:1000:          const cell = document.createElement('th');
+  buyer-dashboard.html:1001:          cell.scope = 'col';
+> buyer-dashboard.html:1002:          cell.textContent = property.title || 'Property';
+  buyer-dashboard.html:1003:          headerRow.appendChild(cell);
+  buyer-dashboard.html:1004:        });
+  buyer-dashboard.html:1016:
+> buyer-dashboard.html:1017:          payload.items.forEach((property) => {
+  buyer-dashboard.html:1018:            const cell = document.createElement('td');
+> buyer-dashboard.html:1019:            cell.textContent = getter(property);
+  buyer-dashboard.html:1020:            row.appendChild(cell);
+  buyer-dashboard.html:1021:          });
+  buyer-dashboard.html:1027:        resultContainer.appendChild(table);
+> buyer-dashboard.html:1028:        status.textContent = `Comparing ${payload.items.length} saved properties.`;
+  buyer-dashboard.html:1029:      } catch (error) {
+> buyer-dashboard.html:1030:        status.textContent = error.message || 'Comparison is temporarily unavailable.';
+  buyer-dashboard.html:1031:      }
+  buyer-dashboard.html:1032:    }
+  buyer-dashboard.html:1033:
+> buyer-dashboard.html:1034:    async function loadBuyerShortlist() {
+> buyer-dashboard.html:1035:      const status = document.getElementById('shortlistStatus');
+> buyer-dashboard.html:1036:      const list = document.getElementById('shortlistList');
+> buyer-dashboard.html:1037:      const comparison = document.getElementById('shortlistComparison');
+  buyer-dashboard.html:1038:
+  buyer-dashboard.html:1039:      list.replaceChildren();
+  buyer-dashboard.html:1040:      comparison.replaceChildren();
+> buyer-dashboard.html:1041:      selectedShortlistIds.clear();
+> buyer-dashboard.html:1042:      updateShortlistCompareButton();
+  buyer-dashboard.html:1043:
+  buyer-dashboard.html:1044:      try {
+> buyer-dashboard.html:1045:        const response = await fetch('/api/buyer/shortlist', {
+  buyer-dashboard.html:1046:          headers: { Accept: 'application/json' }
+  buyer-dashboard.html:1047:        });
+  buyer-dashboard.html:1049:        if (response.status === 401) {
+> buyer-dashboard.html:1050:          status.textContent = 'Sign in as a buyer to view your saved properties.';
+  buyer-dashboard.html:1051:          return;
+  buyer-dashboard.html:1052:        }
+  buyer-dashboard.html:1054:        if (!response.ok) {
+> buyer-dashboard.html:1055:          throw new Error('Your shortlist is currently unavailable.');
+  buyer-dashboard.html:1056:        }
+  buyer-dashboard.html:1057:
+  buyer-dashboard.html:1060:        if (!Array.isArray(records) || records.length === 0) {
+> buyer-dashboard.html:1061:          status.textContent = 'Your shortlist is empty. Save properties from their detail pages to compare them here.';
+  buyer-dashboard.html:1062:          return;
+  buyer-dashboard.html:1063:        }
+  buyer-dashboard.html:1067:        records.forEach((record) => {
+> buyer-dashboard.html:1068:          const property = record?.property;
+> buyer-dashboard.html:1069:          if (!property || !Number.isInteger(property.id)) return;
+  buyer-dashboard.html:1070:
+  buyer-dashboard.html:1071:          rendered += 1;
+  buyer-dashboard.html:1072:          const card = document.createElement('article');
+> buyer-dashboard.html:1073:          card.className = 'shortlist-card';
+  buyer-dashboard.html:1074:
+  buyer-dashboard.html:1075:          const title = document.createElement('h3');
+  buyer-dashboard.html:1076:          const link = document.createElement('a');
+> buyer-dashboard.html:1077:          link.href = `/property/${property.id}`;
+> buyer-dashboard.html:1078:          link.textContent = property.title || 'Property';
+  buyer-dashboard.html:1079:          title.appendChild(link);
+  buyer-dashboard.html:1080:          card.appendChild(title);
+  buyer-dashboard.html:1083:          location.textContent =
+> buyer-dashboard.html:1084:            [property.city, property.state].filter(Boolean).join(', ') || 'Location unavailable';
+  buyer-dashboard.html:1085:          card.appendChild(location);
+  buyer-dashboard.html:1086:
+  buyer-dashboard.html:1087:          const price = document.createElement('p');
+> buyer-dashboard.html:1088:          price.textContent = property.price_inr == null
+  buyer-dashboard.html:1089:            ? 'Price on enquiry'
+  buyer-dashboard.html:1090:            : new Intl.NumberFormat('en-IN', {
+  buyer-dashboard.html:1091:                style: 'currency', currency: 'INR', maximumFractionDigits: 0
+> buyer-dashboard.html:1092:              }).format(property.price_inr);
+  buyer-dashboard.html:1093:          card.appendChild(price);
+  buyer-dashboard.html:1094:
+  buyer-dashboard.html:1095:          const availability = document.createElement('span');
+> buyer-dashboard.html:1096:          availability.className = 'shortlist-availability';
+  buyer-dashboard.html:1097:          availability.textContent =
+> buyer-dashboard.html:1098:            String(property.availability_status || 'unknown').replaceAll('_', ' ');
+  buyer-dashboard.html:1099:          card.appendChild(availability);
+  buyer-dashboard.html:1100:
+  buyer-dashboard.html:1101:          const actions = document.createElement('div');
+> buyer-dashboard.html:1102:          actions.className = 'shortlist-card-actions';
+  buyer-dashboard.html:1103:
+  buyer-dashboard.html:1104:          const compareLabel = document.createElement('label');
+  buyer-dashboard.html:1106:          checkbox.type = 'checkbox';
+> buyer-dashboard.html:1107:          checkbox.value = String(property.id);
+> buyer-dashboard.html:1108:          checkbox.setAttribute('aria-label', `Select ${property.title || 'property'} for comparison`);
+  buyer-dashboard.html:1109:
+  buyer-dashboard.html:1110:          checkbox.addEventListener('change', () => {
+  buyer-dashboard.html:1111:            if (checkbox.checked) {
+> buyer-dashboard.html:1112:              if (selectedShortlistIds.size >= 4) {
+  buyer-dashboard.html:1113:                checkbox.checked = false;
+  buyer-dashboard.html:1114:                status.textContent = 'You can compare up to 4 properties at a time.';
+  buyer-dashboard.html:1116:              }
+> buyer-dashboard.html:1117:              selectedShortlistIds.add(property.id);
+  buyer-dashboard.html:1118:            } else {
+> buyer-dashboard.html:1119:              selectedShortlistIds.delete(property.id);
+  buyer-dashboard.html:1120:            }
+> buyer-dashboard.html:1121:            updateShortlistCompareButton();
+  buyer-dashboard.html:1122:          });
+  buyer-dashboard.html:1123:
+  buyer-dashboard.html:1128:          removeButton.type = 'button';
+> buyer-dashboard.html:1129:          removeButton.className = 'shortlist-remove';
+  buyer-dashboard.html:1130:          removeButton.textContent = 'Remove';
+  buyer-dashboard.html:1131:          removeButton.addEventListener('click', async () => {
+  buyer-dashboard.html:1136:              const removeResponse = await fetch(
+> buyer-dashboard.html:1137:                `/api/buyer/shortlist/${property.id}`,
+  buyer-dashboard.html:1138:                {
+  buyer-dashboard.html:1139:                  method: 'DELETE',
+  buyer-dashboard.html:1148:                    ? removePayload.detail
+> buyer-dashboard.html:1149:                    : 'This property could not be removed.'
+  buyer-dashboard.html:1150:                );
+  buyer-dashboard.html:1151:              }
+  buyer-dashboard.html:1152:
+> buyer-dashboard.html:1153:              await loadBuyerShortlist();
+  buyer-dashboard.html:1154:            } catch (error) {
+  buyer-dashboard.html:1155:              removeButton.disabled = false;
+  buyer-dashboard.html:1156:              removeButton.textContent = 'Remove';
+> buyer-dashboard.html:1157:              status.textContent = error.message || 'Unable to remove this property.';
+  buyer-dashboard.html:1158:            }
+  buyer-dashboard.html:1159:          });
+  buyer-dashboard.html:1166:        status.textContent = rendered
+> buyer-dashboard.html:1167:          ? `${rendered} saved propert${rendered === 1 ? 'y' : 'ies'}.`
+> buyer-dashboard.html:1168:          : 'No saved properties are available to display.';
+  buyer-dashboard.html:1169:      } catch (error) {
+> buyer-dashboard.html:1170:        status.textContent = error.message || 'Your shortlist is temporarily unavailable.';
+  buyer-dashboard.html:1171:      }
+  buyer-dashboard.html:1172:    }
+  buyer-dashboard.html:1173:
+> buyer-dashboard.html:1174:    document.getElementById('compareShortlistButton').addEventListener(
+  buyer-dashboard.html:1175:      'click',
+> buyer-dashboard.html:1176:      compareShortlistedProperties
+  buyer-dashboard.html:1177:    );
+  buyer-dashboard.html:1178:
+  buyer-dashboard.html:1232:
+> buyer-dashboard.html:1233:          const propertyId = new URLSearchParams(window.location.search).get('property_id');
+  buyer-dashboard.html:1234:
+> buyer-dashboard.html:1235:          if (/^[1-9][0-9]{0,9}$/.test(propertyId || '')) params.set('property_id', propertyId);
+  buyer-dashboard.html:1236:
+  buyer-dashboard.html:1237:          window.location.replace(`/buyer/onboarding?${params.toString().replace(/^next=\%2Fbuyer&?/, '')}`);
+  buyer-dashboard.html:1260:
+> buyer-dashboard.html:1261:          isNri ? 'NRI / Overseas profile saved' : 'Indian Resident profile saved';
+  buyer-dashboard.html:1262:
+  buyer-dashboard.html:1263:
+  buyer-dashboard.html:1278:
+> buyer-dashboard.html:1279:          details.length ? details.join(' | ') : 'Your profile is saved. Add preferences whenever you are ready.';
+  buyer-dashboard.html:1280:
+  buyer-dashboard.html:1281:
+  buyer-dashboard.html:1284:
+> buyer-dashboard.html:1285:        const selectedPropertyId = selectionParams.get('property_id');
+  buyer-dashboard.html:1286:
+> buyer-dashboard.html:1287:        if (/^[1-9][0-9]{0,9}$/.test(selectedPropertyId || '')) {
+  buyer-dashboard.html:1288:
+> buyer-dashboard.html:1289:          const panel = document.getElementById('selectedPropertyPanel');
+  buyer-dashboard.html:1290:
+> buyer-dashboard.html:1291:          const title = document.getElementById('selectedPropertyTitle');
+  buyer-dashboard.html:1292:
+> buyer-dashboard.html:1293:          const propertyDetails = document.getElementById('selectedPropertyDetails');
+  buyer-dashboard.html:1294:
+  buyer-dashboard.html:1295:          panel.hidden = false;
+  buyer-dashboard.html:1302:
+> buyer-dashboard.html:1303:            if (!inventoryResponse.ok || !Array.isArray(inventory)) throw new Error('Could not verify this property.');
+  buyer-dashboard.html:1304:
+> buyer-dashboard.html:1305:            const selected = inventory.find((item) => String(item.id) === selectedPropertyId);
+  buyer-dashboard.html:1306:
+  buyer-dashboard.html:1307:            if (!selected) {
+  buyer-dashboard.html:1308:
+> buyer-dashboard.html:1309:              title.textContent = 'This property is no longer available';
+  buyer-dashboard.html:1310:
+> buyer-dashboard.html:1311:              propertyDetails.textContent = 'It may have been sold, reserved, unpublished, or removed. Choose another property from inventory.';
+  buyer-dashboard.html:1312:
+  buyer-dashboard.html:1313:            } else {
+  buyer-dashboard.html:1318:
+> buyer-dashboard.html:1319:              propertyDetails.textContent = `${selected.city}, ${selected.state} ? ${price}`;
+  buyer-dashboard.html:1320:
+  buyer-dashboard.html:1321:            }
+  buyer-dashboard.html:1324:
+> buyer-dashboard.html:1325:            title.textContent = 'Selected property could not be verified';
+  buyer-dashboard.html:1326:
+> buyer-dashboard.html:1327:            propertyDetails.textContent = error.message || 'Please check available inventory.';
+  buyer-dashboard.html:1328:
+  buyer-dashboard.html:1329:          }
+  buyer-dashboard.html:1348:
+> buyer-dashboard.html:1349:    loadBuyerShortlist();
+  buyer-dashboard.html:1350:
+> buyer-dashboard.html:1351:  </script>
+  buyer-dashboard.html:1352:
+  buyer-dashboard.html:1353:</body>
+
+
+
+
+=== PROPERTY DETAIL INTEGRATION POINTS ===
+
+  property-detail.html:6:  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+> property-detail.html:7:  <meta name="description" content="View property details and specifications on RealIQ.">
+> property-detail.html:8:  <title>Property Details | RealIQ</title>
+  property-detail.html:9:
+  property-detail.html:10:  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  property-detail.html:11:  <link rel="preconnect" href="https://fonts.googleapis.com">
+> property-detail.html:12:  <link 
+href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" 
+rel="stylesheet">
+> property-detail.html:13:  <link rel="stylesheet" href="/styles.css">
+  property-detail.html:14:
+  property-detail.html:15:  <style>
+  property-detail.html:169:
+> property-detail.html:170:    .detail-description-section {
+  property-detail.html:171:      margin-top: 38px;
+  property-detail.html:172:      padding-top: 28px;
+  property-detail.html:180:
+> property-detail.html:181:    .detail-description {
+  property-detail.html:182:      color: var(--slate);
+  property-detail.html:183:      font-size: 14px;
+  property-detail.html:195:
+> property-detail.html:196:    .shortlist-toggle {
+  property-detail.html:197:      display: flex;
+  property-detail.html:198:      align-items: center;
+  property-detail.html:211:
+> property-detail.html:212:    .shortlist-toggle:disabled {
+  property-detail.html:213:      cursor: wait;
+  property-detail.html:214:      opacity: 0.65;
+  property-detail.html:216:
+> property-detail.html:217:    .shortlist-status {
+  property-detail.html:218:      margin: 0;
+  property-detail.html:219:      font-size: 0.92rem;
+  property-detail.html:222:
+> property-detail.html:223:    .continue-button {
+  property-detail.html:224:      display: flex;
+  property-detail.html:225:      align-items: center;
+  property-detail.html:240:
+> property-detail.html:241:    .continue-button:hover {
+  property-detail.html:242:      background: var(--brass-light);
+  property-detail.html:243:    }
+  property-detail.html:244:
+> property-detail.html:245:    .continue-button:focus-visible {
+  property-detail.html:246:      outline: 3px solid var(--navy-700);
+  property-detail.html:247:      outline-offset: 3px;
+  property-detail.html:316:
+> property-detail.html:317:    .site-visit-form button {
+  property-detail.html:318:      min-height: 46px;
+  property-detail.html:319:      padding: 12px 16px;
+  property-detail.html:327:
+> property-detail.html:328:    .site-visit-form button:disabled {
+  property-detail.html:329:      cursor: wait;
+  property-detail.html:330:      opacity: .6;
+  property-detail.html:429:      <span aria-hidden="true">/</span>
+> property-detail.html:430:      <a href="/inventory">Property discovery</a>
+  property-detail.html:431:      <span aria-hidden="true">/</span>
+  property-detail.html:432:      <span>Details</span>
+  property-detail.html:437:    <section id="loadingState" class="detail-state" role="status">
+> property-detail.html:438:      <h1>Loading property details...</h1>
+  property-detail.html:439:      <p>
+> property-detail.html:440:        Retrieving the latest published property information from RealIQ.
+  property-detail.html:441:      </p>
+  property-detail.html:442:    </section>
+  property-detail.html:443:
+> property-detail.html:444:    <!-- Property not found or unavailable -->
+  property-detail.html:445:
+  property-detail.html:446:    <section id="errorState" class="detail-state" hidden>
+> property-detail.html:447:      <h1 id="errorTitle">Property unavailable</h1>
+  property-detail.html:448:
+  property-detail.html:449:      <p id="errorMessage">
+> property-detail.html:450:        This property could not be found or is no longer available.
+  property-detail.html:451:      </p>
+  property-detail.html:452:
+> property-detail.html:453:      <a href="/inventory">Return to property discovery</a>
+  property-detail.html:454:    </section>
+  property-detail.html:455:
+> property-detail.html:456:    <!-- Actual property information -->
+  property-detail.html:457:
+> property-detail.html:458:    <article id="propertyDetails" hidden>
+  property-detail.html:459:
+  property-detail.html:460:      <div class="detail-layout">
+  property-detail.html:465:            <img
+> property-detail.html:466:              id="propertyImage"
+  property-detail.html:467:              class="detail-image"
+  property-detail.html:468:              alt=""
+  property-detail.html:475:            >
+> property-detail.html:476:              RealIQ property
+  property-detail.html:477:            </div>
+  property-detail.html:478:
+  property-detail.html:480:
+> property-detail.html:481:          <section class="detail-description-section">
+  property-detail.html:482:            <h2 class="detail-section-heading">
+> property-detail.html:483:              About this property
+  property-detail.html:484:            </h2>
+  property-detail.html:485:
+> property-detail.html:486:            <p id="propertyDescription" class="detail-description"></p>
+  property-detail.html:487:
+> property-detail.html:488:            <p id="descriptionUnavailable" class="detail-description" hidden>
+> property-detail.html:489:              No additional description has been provided for this listing.
+  property-detail.html:490:            </p>
+  property-detail.html:491:          </section>
+  property-detail.html:495:
+> property-detail.html:496:          <div id="propertyType" class="detail-eyebrow"></div>
+  property-detail.html:497:
+> property-detail.html:498:          <h1 id="propertyTitle" class="detail-title"></h1>
+  property-detail.html:499:
+> property-detail.html:500:          <p id="propertyLocation" class="detail-location"></p>
+  property-detail.html:501:
+  property-detail.html:502:          <div class="detail-price-label">Listed price</div>
+  property-detail.html:503:
+> property-detail.html:504:          <div id="propertyPrice" class="detail-price"></div>
+  property-detail.html:505:
+  property-detail.html:506:          <div class="availability-label">
+  property-detail.html:511:          <section
+> property-detail.html:512:            id="propertySpecifications"
+  property-detail.html:513:            class="detail-specifications"
+> property-detail.html:514:            aria-label="Property specifications"
+  property-detail.html:515:            hidden
+  property-detail.html:516:          ></section>
+  property-detail.html:519:
+> property-detail.html:520:            <button
+> property-detail.html:521:              id="continueButton"
+> property-detail.html:522:              class="continue-button"
+> property-detail.html:523:              type="button"
+  property-detail.html:524:              disabled
+  property-detail.html:525:            >
+> property-detail.html:526:              Continue with this property
+> property-detail.html:527:            </button>
+  property-detail.html:528:
+> property-detail.html:529:            <button
+> property-detail.html:530:              id="shortlistToggleButton"
+> property-detail.html:531:              class="shortlist-toggle"
+> property-detail.html:532:              type="button"
+  property-detail.html:533:              disabled
+  property-detail.html:534:            >
+> property-detail.html:535:              Checking shortlist...
+> property-detail.html:536:            </button>
+> property-detail.html:537:            <p id="shortlistToggleStatus" class="shortlist-status" role="status" aria-live="polite"></p>
+> property-detail.html:538:            <a id="shortlistToggleSignIn" href="/index.html#login" hidden>Sign in to save this property</a>
+  property-detail.html:539:
+  property-detail.html:540:            <a class="detail-back-link" href="/inventory">
+  property-detail.html:556:
+> property-detail.html:557:              <button id="siteVisitSubmit" type="submit">Submit visit request</button>
+  property-detail.html:558:            </form>
+  property-detail.html:559:
+  property-detail.html:571:
+> property-detail.html:572:  <script>
+  property-detail.html:573:    // --------------------------------------------------
+  property-detail.html:574:    // DOM ELEMENTS
+  property-detail.html:581:
+> property-detail.html:582:    const propertyDetails = document.getElementById('propertyDetails');
+  property-detail.html:583:
+> property-detail.html:584:    const propertyImage = document.getElementById('propertyImage');
+  property-detail.html:585:    const imagePlaceholder = document.getElementById('imagePlaceholder');
+  property-detail.html:586:
+> property-detail.html:587:    const propertyType = document.getElementById('propertyType');
+> property-detail.html:588:    const propertyTitle = document.getElementById('propertyTitle');
+> property-detail.html:589:    const propertyLocation = document.getElementById('propertyLocation');
+> property-detail.html:590:    const propertyPrice = document.getElementById('propertyPrice');
+  property-detail.html:591:
+> property-detail.html:592:    const propertySpecifications =
+> property-detail.html:593:      document.getElementById('propertySpecifications');
+  property-detail.html:594:
+> property-detail.html:595:    const propertyDescription =
+> property-detail.html:596:      document.getElementById('propertyDescription');
+  property-detail.html:597:
+> property-detail.html:598:    const descriptionUnavailable =
+> property-detail.html:599:      document.getElementById('descriptionUnavailable');
+  property-detail.html:600:
+> property-detail.html:601:    const continueButton =
+> property-detail.html:602:      document.getElementById('continueButton');
+> property-detail.html:603:    const shortlistToggleButton =
+> property-detail.html:604:      document.getElementById('shortlistToggleButton');
+> property-detail.html:605:    const shortlistToggleStatus =
+> property-detail.html:606:      document.getElementById('shortlistToggleStatus');
+> property-detail.html:607:    const shortlistToggleSignIn =
+> property-detail.html:608:      document.getElementById('shortlistToggleSignIn');
+  property-detail.html:609:
+> property-detail.html:610:    let isPropertyShortlisted = false;
+  property-detail.html:611:
+> property-detail.html:612:    function updateShortlistToggle() {
+> property-detail.html:613:      shortlistToggleButton.textContent = isPropertyShortlisted
+> property-detail.html:614:        ? 'Remove from shortlist'
+> property-detail.html:615:        : 'Save to shortlist';
+> property-detail.html:616:      shortlistToggleButton.setAttribute(
+> property-detail.html:617:        'aria-pressed', String(isPropertyShortlisted)
+  property-detail.html:618:      );
+  property-detail.html:619:    }
+  property-detail.html:620:
+> property-detail.html:621:    async function loadPropertyShortlistState(propertyId) {
+> property-detail.html:622:      shortlistToggleButton.disabled = true;
+> property-detail.html:623:      shortlistToggleStatus.textContent = 'Checking your shortlist...';
+> property-detail.html:624:      shortlistToggleSignIn.hidden = true;
+  property-detail.html:625:
+  property-detail.html:626:      try {
+> property-detail.html:627:        const response = await fetch('/api/buyer/shortlist', {
+  property-detail.html:628:          headers: { Accept: 'application/json' }
+  property-detail.html:629:        });
+  property-detail.html:631:        if (response.status === 401) {
+> property-detail.html:632:          shortlistToggleButton.disabled = false;
+> property-detail.html:633:          shortlistToggleButton.textContent = 'Save to shortlist';
+> property-detail.html:634:          shortlistToggleStatus.textContent = 'Sign in as a buyer to save this property.';
+> property-detail.html:635:          shortlistToggleSignIn.href = `/index.html?next=${encodeURIComponent(
+  property-detail.html:636:            window.location.pathname + window.location.search
+  property-detail.html:637:          )}#login`;
+> property-detail.html:638:          shortlistToggleSignIn.hidden = false;
+  property-detail.html:639:          return;
+  property-detail.html:640:        }
+  property-detail.html:642:        if (!response.ok) {
+> property-detail.html:643:          throw new Error('Your shortlist could not be checked right now.');
+  property-detail.html:644:        }
+  property-detail.html:645:
+  property-detail.html:647:        if (!Array.isArray(records)) {
+> property-detail.html:648:          throw new Error('The shortlist response was invalid.');
+  property-detail.html:649:        }
+  property-detail.html:650:
+> property-detail.html:651:        isPropertyShortlisted = records.some(
+> property-detail.html:652:          (record) => Number(record?.property?.id) === Number(propertyId)
+  property-detail.html:653:        );
+> property-detail.html:654:        updateShortlistToggle();
+> property-detail.html:655:        shortlistToggleButton.disabled = false;
+> property-detail.html:656:        shortlistToggleStatus.textContent = isPropertyShortlisted
+> property-detail.html:657:          ? 'This property is in your shortlist.'
+> property-detail.html:658:          : 'Save this property to compare it with your other options.';
+  property-detail.html:659:      } catch (error) {
+> property-detail.html:660:        shortlistToggleButton.disabled = false;
+> property-detail.html:661:        shortlistToggleButton.textContent = 'Save to shortlist';
+> property-detail.html:662:        shortlistToggleStatus.textContent =
+> property-detail.html:663:          error.message || 'Your shortlist is temporarily unavailable.';
+  property-detail.html:664:      }
+  property-detail.html:665:    }
+  property-detail.html:666:
+> property-detail.html:667:    shortlistToggleButton.addEventListener('click', async () => {
+> property-detail.html:668:      const propertyId = getPropertyId();
+> property-detail.html:669:      if (!propertyId || shortlistToggleButton.disabled) return;
+  property-detail.html:670:
+> property-detail.html:671:      shortlistToggleButton.disabled = true;
+> property-detail.html:672:      shortlistToggleSignIn.hidden = true;
+> property-detail.html:673:      shortlistToggleStatus.textContent = isPropertyShortlisted
+> property-detail.html:674:        ? 'Removing property from your shortlist...'
+> property-detail.html:675:        : 'Saving property to your shortlist...';
+  property-detail.html:676:
+  property-detail.html:677:      try {
+  property-detail.html:678:        const response = await fetch(
+> property-detail.html:679:          `/api/buyer/shortlist/${propertyId}`,
+  property-detail.html:680:          {
+> property-detail.html:681:            method: isPropertyShortlisted ? 'DELETE' : 'POST',
+  property-detail.html:682:            headers: { Accept: 'application/json' }
+  property-detail.html:683:          }
+  property-detail.html:687:        if (response.status === 401) {
+> property-detail.html:688:          shortlistToggleStatus.textContent = 'Sign in as a buyer to manage your shortlist.';
+> property-detail.html:689:          shortlistToggleSignIn.href = `/index.html?next=${encodeURIComponent(
+  property-detail.html:690:            window.location.pathname + window.location.search
+  property-detail.html:691:          )}#login`;
+> property-detail.html:692:          shortlistToggleSignIn.hidden = false;
+  property-detail.html:693:          return;
+  property-detail.html:694:        }
+  property-detail.html:699:              ? result.detail
+> property-detail.html:700:              : 'The shortlist could not be updated. Please try again.'
+  property-detail.html:701:          );
+  property-detail.html:702:        }
+  property-detail.html:703:
+> property-detail.html:704:        isPropertyShortlisted = !isPropertyShortlisted;
+> property-detail.html:705:        updateShortlistToggle();
+> property-detail.html:706:        shortlistToggleStatus.textContent = isPropertyShortlisted
+> property-detail.html:707:          ? (result?.already_saved
+> property-detail.html:708:              ? 'This property was already in your shortlist.'
+> property-detail.html:709:              : 'Property saved to your shortlist.')
+> property-detail.html:710:          : 'Property removed from your shortlist.';
+  property-detail.html:711:      } catch (error) {
+> property-detail.html:712:        shortlistToggleStatus.textContent =
+> property-detail.html:713:          error.message || 'The shortlist could not be updated.';
+  property-detail.html:714:      } finally {
+> property-detail.html:715:        shortlistToggleButton.disabled = false;
+  property-detail.html:716:      }
+  property-detail.html:717:    });
+  property-detail.html:719:    // --------------------------------------------------
+> property-detail.html:720:    // PROPERTY ID
+  property-detail.html:721:    // --------------------------------------------------
+  property-detail.html:722:
+> property-detail.html:723:    function getPropertyId() {
+  property-detail.html:724:      const match = window.location.pathname.match(
+> property-detail.html:725:        /^\/property\/([1-9][0-9]{0,9})\/?$/
+  property-detail.html:726:      );
+  property-detail.html:727:
+  property-detail.html:782:      loadingState.hidden = true;
+> property-detail.html:783:      propertyDetails.hidden = true;
+  property-detail.html:784:      errorState.hidden = false;
+  property-detail.html:785:
+  property-detail.html:808:
+> property-detail.html:809:      propertySpecifications.appendChild(card);
+  property-detail.html:810:    }
+  property-detail.html:811:
+  property-detail.html:812:    // --------------------------------------------------
+> property-detail.html:813:    // RENDER ACTUAL PROPERTY INFORMATION
+  property-detail.html:814:    // --------------------------------------------------
+  property-detail.html:815:
+> property-detail.html:816:    function renderProperty(property) {
+> property-detail.html:817:      propertyType.textContent =
+> property-detail.html:818:        String(property.property_type || '').replaceAll('_', ' ');
+  property-detail.html:819:
+> property-detail.html:820:      propertyTitle.textContent = property.title || 'Property';
+  property-detail.html:821:
+> property-detail.html:822:      propertyLocation.textContent =
+> property-detail.html:823:        [property.city, property.state].filter(Boolean).join(', ');
+  property-detail.html:824:
+> property-detail.html:825:      propertyPrice.textContent = formatPrice(property.price_inr);
+  property-detail.html:826:
+  property-detail.html:827:      // Image
+  property-detail.html:828:
+> property-detail.html:829:      const imageUrl = safeImageUrl(property.image_url);
+  property-detail.html:830:
+  property-detail.html:831:      if (imageUrl) {
+> property-detail.html:832:        propertyImage.src = imageUrl;
+> property-detail.html:833:        propertyImage.alt = property.title || 'Property image';
+> property-detail.html:834:        propertyImage.hidden = false;
+  property-detail.html:835:        imagePlaceholder.hidden = true;
+  property-detail.html:836:
+> property-detail.html:837:        propertyImage.addEventListener('error', () => {
+> property-detail.html:838:          propertyImage.hidden = true;
+> property-detail.html:839:          propertyImage.removeAttribute('src');
+  property-detail.html:840:          imagePlaceholder.hidden = false;
+  property-detail.html:841:        }, { once: true });
+  property-detail.html:843:      } else {
+> property-detail.html:844:        propertyImage.hidden = true;
+  property-detail.html:845:        imagePlaceholder.hidden = false;
+  property-detail.html:846:      }
+  property-detail.html:849:
+> property-detail.html:850:      propertySpecifications.replaceChildren();
+  property-detail.html:851:
+  property-detail.html:852:      addSpecification(
+> property-detail.html:853:        'Property type',
+> property-detail.html:854:        String(property.property_type || '').replaceAll('_', ' ')
+  property-detail.html:855:      );
+  property-detail.html:856:
+> property-detail.html:857:      if (property.bedrooms !== null && property.bedrooms !== undefined) {
+  property-detail.html:858:        addSpecification(
+  property-detail.html:859:          'Bedrooms',
+> property-detail.html:860:          String(property.bedrooms)
+  property-detail.html:861:        );
+  property-detail.html:862:      }
+  property-detail.html:863:
+> property-detail.html:864:      if (property.area_sqft !== null && property.area_sqft !== undefined) {
+  property-detail.html:865:        addSpecification(
+  property-detail.html:866:          'Area',
+> property-detail.html:867:          `${Number(property.area_sqft).toLocaleString('en-IN')} sq.ft.`
+  property-detail.html:868:        );
+  property-detail.html:869:      }
+  property-detail.html:870:
+> property-detail.html:871:      propertySpecifications.hidden =
+> property-detail.html:872:        propertySpecifications.childElementCount === 0;
+  property-detail.html:873:
+> property-detail.html:874:      // Description
+  property-detail.html:875:
+  property-detail.html:876:      if (
+> property-detail.html:877:        typeof property.description === 'string' &&
+> property-detail.html:878:        property.description.trim()
+  property-detail.html:879:      ) {
+> property-detail.html:880:        propertyDescription.textContent = property.description;
+> property-detail.html:881:        propertyDescription.hidden = false;
+> property-detail.html:882:        descriptionUnavailable.hidden = true;
+  property-detail.html:883:
+  property-detail.html:884:      } else {
+> property-detail.html:885:        propertyDescription.textContent = '';
+> property-detail.html:886:        propertyDescription.hidden = true;
+> property-detail.html:887:        descriptionUnavailable.hidden = false;
+  property-detail.html:888:      }
+  property-detail.html:889:
+> property-detail.html:890:      // Preserve the selected property through existing buyer flow.
+  property-detail.html:891:
+> property-detail.html:892:      continueButton.disabled = false;
+> property-detail.html:893:      loadPropertyShortlistState(property.id);
+  property-detail.html:894:
+> property-detail.html:895:      continueButton.addEventListener('click', () => {
+  property-detail.html:896:        const params = new URLSearchParams({
+> property-detail.html:897:          property_id: String(property.id)
+  property-detail.html:898:        });
+  property-detail.html:899:
+  property-detail.html:904:      errorState.hidden = true;
+> property-detail.html:905:      propertyDetails.hidden = false;
+  property-detail.html:906:    }
+  property-detail.html:907:
+  property-detail.html:931:
+> property-detail.html:932:      const propertyId = getPropertyId();
+  property-detail.html:933:      const localValue = siteVisitDate.value;
+  property-detail.html:934:
+> property-detail.html:935:      if (!propertyId || !localValue) {
+  property-detail.html:936:        siteVisitStatus.textContent = 'Choose a valid date and time.';
+  property-detail.html:937:        return;
+  property-detail.html:952:      try {
+> property-detail.html:953:        const response = await fetch(`/api/buyer/site-visits/${propertyId}`, {
+  property-detail.html:954:          method: 'POST',
+  property-detail.html:955:          headers: {
+  property-detail.html:994:    // --------------------------------------------------
+> property-detail.html:995:    // LOAD PROPERTY FROM BACKEND
+  property-detail.html:996:    // --------------------------------------------------
+  property-detail.html:997:
+> property-detail.html:998:    async function loadProperty() {
+> property-detail.html:999:      const propertyId = getPropertyId();
+  property-detail.html:1000:
+> property-detail.html:1001:      if (!propertyId) {
+  property-detail.html:1002:        showError(
+> property-detail.html:1003:          'Invalid property',
+> property-detail.html:1004:          'The requested property address is invalid. Please return to property discovery.'
+  property-detail.html:1005:        );
+  property-detail.html:1006:
+  property-detail.html:1011:        const response = await fetch(
+> property-detail.html:1012:          `/api/buyer/inventory/${propertyId}`,
+  property-detail.html:1013:          {
+  property-detail.html:1014:            method: 'GET',
+  property-detail.html:1024:          showError(
+> property-detail.html:1025:            'Property unavailable',
+> property-detail.html:1026:            'This property could not be found or is no longer available.'
+  property-detail.html:1027:          );
+  property-detail.html:1028:
+  property-detail.html:1033:          throw new Error(
+> property-detail.html:1034:            'Property details could not be loaded. Please try again later.'
+  property-detail.html:1035:          );
+  property-detail.html:1036:        }
+  property-detail.html:1039:          !result ||
+> property-detail.html:1040:          result.id !== propertyId ||
+  property-detail.html:1041:          result.availability_status !== 'available'
+  property-detail.html:1042:        ) {
+  property-detail.html:1043:          showError(
+> property-detail.html:1044:            'Property unavailable',
+> property-detail.html:1045:            'This property could not be found or is no longer available.'
+  property-detail.html:1046:          );
+  property-detail.html:1047:
+  property-detail.html:1050:
+> property-detail.html:1051:        renderProperty(result);
+  property-detail.html:1052:
+> property-detail.html:1053:        // Record only a property already verified as published and available.
+> property-detail.html:1054:        // Tracking must never prevent the property page from rendering.
+> property-detail.html:1055:        fetch(`/api/buyer/recently-viewed/${propertyId}`, {
+  property-detail.html:1056:          method: 'POST',
+  property-detail.html:1057:          headers: { Accept: 'application/json' }
+  property-detail.html:1068:        showError(
+> property-detail.html:1069:          'Unable to load property',
+  property-detail.html:1070:          error.message ||
+> property-detail.html:1071:          'Property information is temporarily unavailable. Please try again later.'
+  property-detail.html:1072:        );
+  property-detail.html:1073:      }
+  property-detail.html:1075:
+> property-detail.html:1076:    loadProperty();
+> property-detail.html:1077:  </script>
+  property-detail.html:1078:
+  property-detail.html:1079:</body>
+
+
+

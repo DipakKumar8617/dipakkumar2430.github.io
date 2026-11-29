@@ -1,0 +1,201 @@
+/* RealIQ shared luxury theme ? buyer pages */
+:root {
+  --navy-950: #24352b;
+  --navy-900: #304638;
+  --navy-800: #3b5142;
+  --navy-700: #526957;
+  --paper: #f7f6f1;
+  --paper-dim: #eeece5;
+  --brass: #ad8950;
+  --brass-light: #c5a875;
+  --emerald: #405c48;
+  --slate: #77796f;
+  --ink: #242820;
+  --white: #fffefa;
+  --line: rgba(45, 48, 40, .13);
+}
+
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+h1, h2, h3 {
+  color: var(--ink);
+  font-family: Fraunces, Georgia, serif;
+}
+
+input, select, textarea {
+  accent-color: var(--brass);
+}
+
+input:focus, select:focus, textarea:focus {
+  outline-color: var(--brass);
+}
+
+button, .button, .primary, .submit-btn {
+  transition: background-color .2s ease, border-color .2s ease,
+              color .2s ease, transform .2s ease;
+}
+
+.buyer-nav,
+.sidebar,
+.shell > aside {
+  background: var(--navy-950);
+  color: var(--white);
+}
+
+.buyer-nav .logo,
+.sidebar .logo,
+.shell > aside .logo {
+  color: var(--white);
+}
+
+.nav-label,
+.side-label {
+  color: #c5cbbf;
+}
+
+.side-nav a,
+.shell aside nav a {
+  color: #e8ebe5;
+  border-left-color: transparent;
+}
+
+.side-nav a.active,
+.shell aside nav a.active {
+  color: #e1c38e;
+  border-left-color: var(--brass);
+  background: rgba(255,255,255,.08);
+}
+
+.side-nav a:hover,
+.shell aside nav a:hover {
+  background: rgba(255,255,255,.07);
+}
+
+.wrap,
+.main,
+.enquiry-section {
+  color: var(--ink);
+}
+
+.form-card,
+.enquiry-card,
+.tile,
+.saved-searches-panel,
+.recently-viewed-section,
+.saved-search-card,
+.recently-viewed-card,
+.buyer-shortlist-section,
+.shortlist-card,
+.property,
+.compare-panel,
+.empty {
+  background: var(--white);
+  border-color: var(--line);
+  box-shadow: 0 12px 30px rgba(36, 53, 43, .055);
+}
+
+.profile-banner,
+.selected-property-panel {
+  background: var(--navy-900);
+  color: var(--white);
+  border-radius: 5px;
+}
+
+.profile-banner p,
+.selected-property-panel p {
+  color: rgba(255,255,255,.78);
+}
+
+.edit-link {
+  color: #e1c38e;
+  border-color: var(--brass);
+}
+
+.primary,
+.button.primary,
+.submit-btn {
+  background: var(--brass);
+  border-color: var(--brass);
+  color: #fffefa;
+}
+
+.primary:hover:not(:disabled),
+.button.primary:hover:not(:disabled),
+.submit-btn:hover {
+  background: #967443;
+  border-color: #967443;
+}
+
+.type-card,
+.tile,
+.property,
+.shortlist-card,
+.saved-search-card,
+.recently-viewed-card {
+  border-radius: 5px;
+}
+
+.type-option input:checked + .type-card {
+  border-color: var(--brass);
+  background: #f7f4eb;
+}
+
+.field input,
+.field select,
+.enquiry-field input,
+.enquiry-field select,
+.enquiry-field textarea {
+  border-color: var(--line);
+  background: #fffefa;
+  color: var(--ink);
+  border-radius: 3px;
+}
+
+.field input:focus,
+.field select:focus,
+.enquiry-field input:focus,
+.enquiry-field select:focus,
+.enquiry-field textarea:focus {
+  outline: 2px solid rgba(173,137,80,.45);
+  outline-offset: 1px;
+}
+
+.eyebrow,
+.crumb,
+.breadcrumb {
+  color: var(--emerald);
+}
+
+.tile-label,
+.muted,
+.lead,
+.help,
+.intro {
+  color: var(--slate);
+}
+
+th {
+  background: #f1efe8;
+  color: var(--ink);
+}
+
+th, td {
+  border-color: var(--line);
+}
+
+.status-pill,
+.shortlist-availability {
+  background: #eeece5;
+  color: var(--navy-950);
+}
+
+@media (max-width: 700px) {
+  .buyer-nav {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+}

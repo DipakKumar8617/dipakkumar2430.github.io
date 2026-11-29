@@ -1,4 +1,4 @@
-import hashlib
+﻿import hashlib
 import hmac
 import secrets
 import re
@@ -403,6 +403,9 @@ def favicon_svg():
 def stylesheet():
     return FileResponse(PROJECT_ROOT / "styles.css", media_type="text/css")
 
+@app.get("/realiq-home.css", include_in_schema=False)
+def realiq_home_stylesheet():
+    return FileResponse(PROJECT_ROOT / "realiq-home.css", media_type="text/css")
 @app.get("/realiq-luxury-theme.css")
 def realiq_luxury_theme():
     return FileResponse(PROJECT_ROOT / "realiq-luxury-theme.css", media_type="text/css")
@@ -896,3 +899,10 @@ def drone_script():
 @app.get("/homepage-inventory.js", include_in_schema=False)
 def homepage_inventory_script():
     return FileResponse(PROJECT_ROOT / "homepage-inventory.js", media_type="application/javascript")
+
+
+
+
+@app.get("/buyer-purchase.html", include_in_schema=False)
+def buyer_purchase_page():
+    return FileResponse(Path(__file__).resolve().parents[2] / "buyer-purchase.html")

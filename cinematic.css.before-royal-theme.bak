@@ -1,0 +1,260 @@
+
+/* RealIQ cinematic journey — additive, scoped styles */
+.rq-journey{background:#f3f1eb;color:#242722;position:relative;overflow:clip}
+.rq-journey-intro{max-width:1160px;margin:auto;padding:100px 7% 62px}
+.rq-journey-intro h2,.rq-journey-outro h2{font:500 clamp(38px,5vw,66px)/1.08 var(--rq-serif,Georgia,serif);letter-spacing:-.045em;margin:18px 0}
+.rq-journey-intro h2 em,.rq-journey-outro h2 em{color:#9b8058;font-weight:500}
+.rq-journey-intro p{max-width:440px;color:#74766e;font-size:14px;line-height:1.9}
+.rq-journey-hint{display:inline-flex;gap:20px;align-items:center;margin-top:30px;color:#8e7957;font-size:9px;letter-spacing:.17em;font-weight:700}
+.rq-journey-hint i{font-style:normal;font-size:18px}
+.rq-journey-stage{height:min(76vh,760px);min-height:590px;position:relative;overflow:hidden;background:#303832;color:white}
+.rq-journey-image{position:absolute;inset:-3%;background-size:cover;background-position:center;opacity:0;transform:scale(1.08);will-change:transform,opacity}
+.rq-journey-image--exterior{background-image:url('https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2200&q=88');opacity:1}
+.rq-journey-image--lobby{background-image:url('https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=2200&q=88')}
+.rq-journey-image--lift{background-image:url('https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=2200&q=88')}
+.rq-journey-image--home{background-image:url('https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=2200&q=88')}
+.rq-journey-vignette{position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,22,20,.72),rgba(15,22,20,.22) 62%,rgba(15,22,20,.08)),linear-gradient(0deg,rgba(13,18,16,.4),transparent 25%)}
+.rq-journey-topline,.rq-journey-bottom{position:absolute;left:6%;right:6%;display:flex;justify-content:space-between;z-index:3;font-size:9px;letter-spacing:.17em;color:rgba(255,255,255,.78)}
+.rq-journey-topline{top:32px}.rq-journey-bottom{bottom:28px}
+.rq-scene-count i{font-style:normal;color:#c5ad82;margin:0 5px}
+.rq-journey-copy{position:absolute;z-index:3;left:12%;top:50%;transform:translateY(-42%);max-width:570px}
+.rq-journey-kicker{color:#d9c49d;font-size:9px;font-weight:700;letter-spacing:.2em}
+.rq-journey-copy h3{font:500 clamp(48px,6.8vw,88px)/.99 var(--rq-serif,Georgia,serif);letter-spacing:-.055em;margin:23px 0}
+.rq-journey-copy h3 em{color:#d6bd91;font-weight:500}
+.rq-journey-copy p{max-width:330px;color:rgba(255,255,255,.8);font-size:13px;line-height:1.8}
+.rq-journey-progress{position:absolute;z-index:4;bottom:0;left:0;width:100%;height:3px;background:rgba(255,255,255,.2)}
+.rq-journey-progress span{display:block;width:25%;height:100%;background:#d2b98d;transform-origin:left}
+.rq-journey-outro{text-align:center;padding:82px 7% 92px}
+.rq-journey-outro h2{margin-bottom:0}
+.rq-journey .rq-eyebrow{color:#a78b5e}
+.realiq-register-page{background:#f3f1eb!important}
+.realiq-register-page>header{background:rgba(248,247,243,.96);border-bottom:1px solid rgba(45,48,40,.1)}
+.realiq-register-page .nav{max-width:1440px;padding-left:6.5%;padding-right:6.5%}
+.realiq-register-page .register-section{position:relative;isolation:isolate;min-height:calc(100vh - 80px);padding:72px 6% 90px;background:linear-gradient(90deg,rgba(20,27,25,.68),rgba(20,27,25,.16)),url('/images/login-lounge.jpg') center/cover fixed}
+.realiq-register-page .register-wrap{max-width:760px;margin:0 auto 0 7%;padding:42px 48px;background:rgba(250,249,246,.97);border:1px solid rgba(255,255,255,.7);box-shadow:0 30px 90px rgba(0,0,0,.2);border-radius:2px}
+.realiq-register-page .register-wrap h2{font:500 clamp(36px,4vw,48px)/1.08 var(--rq-serif,Georgia,serif);letter-spacing:-.04em;color:#292d28}
+.realiq-register-page .register-wrap .sub{color:#77796f;line-height:1.8}
+.realiq-register-page .role-select-card{background:#f2f0e9;border:1px solid #e2ded3;transition:border-color .2s,background .2s,transform .2s}
+.realiq-register-page .role-select-card.active{background:#e8e3d7;border-color:#aa9168;box-shadow:inset 0 -2px #aa9168}
+.realiq-register-page .field input,.realiq-register-page .field select,.realiq-register-page .field textarea{border:1px solid #dedbd2;background:#fff;transition:border-color .2s,box-shadow .2s}
+.realiq-register-page .field input:focus,.realiq-register-page .field select:focus,.realiq-register-page .field textarea:focus{outline:0;border-color:#9b8058;box-shadow:0 0 0 3px rgba(155,128,88,.13)}
+.realiq-auth-page .login-section{background:#f3f1eb}
+.realiq-auth-page .login-form-wrap{box-shadow:0 24px 70px rgba(40,42,36,.08);border:1px solid #e8e4da}
+.realiq-auth-page .login-visual img{width:100%;height:100%;object-fit:cover}
+@media(max-width:760px){
+ .rq-journey-intro{padding:68px 6% 42px}.rq-journey-stage{height:690px;min-height:0}
+ .rq-journey-copy{left:8%;right:8%;top:48%}.rq-journey-copy h3{font-size:clamp(48px,12vw,70px)}
+ .rq-journey-vignette{background:linear-gradient(90deg,rgba(15,22,20,.65),rgba(15,22,20,.18)),linear-gradient(0deg,rgba(13,18,16,.4),transparent 45%)}
+ .rq-journey-topline,.rq-journey-bottom{left:6%;right:6%;font-size:8px}
+ .realiq-register-page .register-section{padding:35px 5%;background-attachment:scroll}
+ .realiq-register-page .register-wrap{margin:0 auto;padding:30px 22px}
+}
+@media(prefers-reduced-motion:reduce){.rq-journey-image{transform:none!important;opacity:0}.rq-journey-image--exterior{opacity:1}}
+
+
+/* ============================================================
+   REALIQ IMMERSIVE EDITORIAL HOMEPAGE — Techfest-inspired motion
+   ============================================================ */
+body.realiq-home { background:#11130f; color:#f5f1e8; }
+.realiq-home .rq-nav-wrap { position:absolute; background:linear-gradient(180deg,rgba(8,10,9,.64),transparent); border:0; }
+.realiq-home .rq-nav { height:88px; }
+.realiq-home .rq-brand,.realiq-home .rq-nav-links a,.realiq-home .rq-login-link { color:#f5f1e8; }
+.realiq-home .rq-brand-mark { border-color:#c7a879; color:#e1c28f; }
+.realiq-home .rq-brand > span:last-child > span { color:#d2b483; }
+.realiq-home .rq-register-link { background:#c2a174; color:#171914; }
+.realiq-home .rq-register-link:hover { background:#e1c99f; }
+.realiq-home .rq-logout-link { padding:11px 16px; border:1px solid rgba(255,255,255,.4); background:transparent; color:#fff; cursor:pointer; font:500 11px var(--rq-sans); }
+.realiq-home .rq-logout-link[hidden] { display:none; }
+.rq-experience { position:relative; background:#0b0d0b; color:#f7f3ea; }
+.rq-journey-stage { position:relative; height:100svh; min-height:640px; max-height:none; overflow:hidden; isolation:isolate; background:#11130f; color:#f7f3ea; }
+.rq-journey-image { position:absolute; inset:-2.5%; z-index:0; opacity:0; visibility:hidden; transform:scale(1.12) translate3d(2%,0,0); clip-path:inset(0 0 0 100%); background-size:cover; background-repeat:no-repeat; background-position:center; will-change:transform,opacity,clip-path; }
+.rq-journey-image--exterior { background-image:url('/images/realiq-journey-01-exterior.jpg'); background-position:center 48%; }
+.rq-journey-image--lobby { background-image:url('/images/realiq-journey-02-lobby.jpg'); background-position:center 50%; }
+.rq-journey-image--lift { background-image:url('/images/realiq-journey-03-elevator.jpg'); background-position:center 48%; }
+.rq-journey-image--home { background-image:url('/images/realiq-journey-04-living-room.jpg'); background-position:center 50%; }
+.rq-journey-image--bedroom { background-image:url('/images/login-lounge.jpg'); background-position:center 50%; }
+.rq-journey-image--terrace { background-image:url('/images/realiq-journey-05-terrace.jpg'); background-position:center 50%; }
+.rq-journey-vignette { position:absolute; inset:0; z-index:1; pointer-events:none; background:linear-gradient(90deg,rgba(7,10,10,.76) 0%,rgba(7,10,10,.48) 38%,rgba(7,10,10,.08) 78%),linear-gradient(0deg,rgba(7,9,8,.62),transparent 26%,rgba(7,9,8,.24)); }
+.rq-experience-topline,.rq-experience-bottom { position:absolute; z-index:4; left:6.5%; right:6.5%; display:flex; justify-content:space-between; align-items:center; color:rgba(255,255,255,.8); font:600 9px var(--rq-sans); letter-spacing:.2em; }
+.rq-experience-topline { top:122px; }
+.rq-experience-topline i { color:#d1b17e; font-style:normal; margin:0 8px; }
+.rq-scene-count { font-variant-numeric:tabular-nums; }
+.rq-scene-count i { color:#d1b17e; font-style:normal; margin:0 7px; }
+.rq-experience-copy { position:absolute; z-index:3; left:12%; top:51%; width:min(690px,72vw); transform:translateY(-43%); }
+.rq-journey-kicker { display:block; color:#d8bc8c; font:700 9px var(--rq-sans); letter-spacing:.24em; text-transform:uppercase; }
+.rq-experience-copy h1 { margin:26px 0 22px; color:#fff; font:500 clamp(56px,7.5vw,108px)/.94 var(--rq-serif); letter-spacing:-.065em; }
+.rq-experience-copy h1 em { color:#d7bb8d; font-weight:500; }
+.rq-experience-copy p { max-width:390px; color:rgba(255,255,255,.78); font:400 14px/1.9 var(--rq-sans); }
+.rq-experience-cta { display:inline-flex; align-items:center; gap:32px; margin-top:22px; padding:15px 19px; border:1px solid rgba(230,211,175,.7); color:#f6eddd; text-decoration:none; font:600 10px var(--rq-sans); letter-spacing:.08em; transition:background .25s,color .25s; }
+.rq-experience-cta:hover { background:#e2c89b; color:#161812; }
+.rq-experience-cta span { font-size:16px; }
+.rq-experience-side-note { position:absolute; z-index:3; right:3%; top:48%; writing-mode:vertical-rl; color:rgba(255,255,255,.65); font:600 8px var(--rq-sans); letter-spacing:.25em; }
+.rq-experience-bottom { bottom:36px; }
+.rq-scroll-prompt { display:flex; align-items:center; gap:12px; }
+.rq-scroll-prompt i { display:inline-block; width:34px; height:1px; background:#d1b17e; transform-origin:left; animation:rq-scroll-pulse 1.8s ease-in-out infinite; }
+@keyframes rq-scroll-pulse { 0%,100% { transform:scaleX(.45); opacity:.55; } 50% { transform:scaleX(1); opacity:1; } }
+.rq-journey-progress { position:absolute; z-index:5; bottom:0; left:0; width:100%; height:3px; background:rgba(255,255,255,.2); }
+.rq-journey-progress span { display:block; width:0; height:100%; background:#d4b47f; transform:scaleX(0); transform-origin:left center; }
+.rq-experience.rq-static .rq-journey-stage { height:auto; min-height:0; overflow:visible; }
+.rq-experience.rq-static .rq-journey-image { position:relative; inset:auto; display:block; width:100%; height:70svh; min-height:420px; opacity:1!important; visibility:visible!important; transform:none!important; clip-path:none!important; }
+.rq-experience.rq-static .rq-experience-copy,.rq-experience.rq-static .rq-experience-side-note,.rq-experience.rq-static .rq-experience-topline,.rq-experience.rq-static .rq-experience-bottom,.rq-experience.rq-static .rq-journey-progress { display:none; }
+.rq-search-zone { background:#151813; color:#f5f1e8; }
+.rq-search-intro h2 { color:#f5f1e8; }
+.rq-search-card { background:#20241e; border-color:rgba(221,205,174,.2); box-shadow:0 24px 80px rgba(0,0,0,.24); }
+.rq-search-label,.rq-search-foot { color:#b3b0a5; }
+.rq-search-row { border-color:rgba(255,255,255,.2); }
+.rq-search-row input { color:#fff; }
+.rq-search-row input::placeholder { color:#9c9b91; }
+.rq-search-row button { background:#c4a579; color:#171914; }
+.rq-search-row button:hover { background:#e0c99f; }
+.rq-content-wrap #roles { background:#11130f!important; color:#f5f1e8; }
+.rq-content-wrap #listings { background:#171a15!important; color:#f5f1e8; border-color:rgba(255,255,255,.12)!important; }
+.rq-content-wrap .section-head h2,.rq-content-wrap .listings-head h2 { color:#f5f1e8; }
+.rq-content-wrap .section-head p { color:#aaa99f; }
+.rq-content-wrap .role-card,.rq-content-wrap .listing-card { background:#20241e; border-color:rgba(255,255,255,.12); color:#f5f1e8; }
+.rq-content-wrap .role-card h3,.rq-content-wrap .listing-price { color:#e4c795; }
+.rq-content-wrap .role-card li,.rq-content-wrap .listing-loc,.rq-content-wrap .listing-meta { color:#b9b7ad; border-color:rgba(255,255,255,.12); }
+.rq-content-wrap .listing-status { background:#d9c39d; color:#20231d; }
+.rq-content-wrap .btn-outline-dark { color:#f5f1e8; border-color:rgba(255,255,255,.45); }
+.rq-closing { background:#252c25; }
+@media(max-width:760px) {
+  .realiq-home .rq-nav { height:72px; }
+  .realiq-home .rq-nav-wrap { background:linear-gradient(180deg,rgba(8,10,9,.78),transparent); }
+  .rq-journey-stage { min-height:620px; height:100svh; }
+  .rq-experience-topline { top:98px; left:6%; right:6%; font-size:8px; }
+  .rq-experience-copy { left:8%; right:8%; top:51%; width:auto; }
+  .rq-experience-copy h1 { font-size:clamp(50px,12vw,76px); }
+  .rq-experience-copy p { max-width:300px; font-size:13px; }
+  .rq-experience-side-note { display:none; }
+  .rq-experience-bottom { left:6%; right:6%; bottom:27px; font-size:7px; letter-spacing:.13em; }
+  .rq-experience-bottom > span:first-child { max-width:42%; }
+  .rq-journey-image--lift { background-position:center 40%; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .rq-scroll-prompt i { animation:none; }
+  .rq-experience .rq-journey-image { transition:none!important; }
+}
+.realiq-auth-page .login-section {
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(90deg, rgba(20,24,21,.76), rgba(20,24,21,.48)),
+    url("/images/realiq-journey-04-living-room.jpg") center 48% / cover fixed !important;
+}
+.realiq-auth-page .login-section::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(135deg, rgba(173,137,80,.16), transparent 48%);
+  pointer-events: none;
+}
+.realiq-auth-page .login-form {
+  background: rgba(255,254,250,.97) !important;
+  backdrop-filter: blur(12px);
+}
+@media (max-width: 700px) {
+  .realiq-auth-page .login-section {
+    background-attachment: scroll !important;
+  }
+}
+/* Registration navbar readability */
+.realiq-register-page .rq-auth-nav,
+.realiq-register-page .rq-auth-nav a,
+.realiq-register-page .rq-auth-nav .rq-brand,
+.realiq-register-page .rq-auth-nav .rq-back-home {
+  color: #252820 !important;
+  font-weight: 700 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+
+.realiq-register-page .rq-auth-nav a {
+  text-decoration: none;
+}
+
+.realiq-register-page .rq-auth-nav a:hover {
+  color: #9b7438 !important;
+}
+/* High-contrast registration navbar text */
+.realiq-register-page .rq-auth-nav,
+.realiq-register-page .rq-auth-nav * {
+  color: #171914 !important;
+  -webkit-text-fill-color: #171914 !important;
+  opacity: 1 !important;
+  font-weight: 700 !important;
+  text-shadow: none !important;
+}
+
+.realiq-register-page .rq-auth-nav a:hover {
+  color: #805b27 !important;
+  -webkit-text-fill-color: #805b27 !important;
+}
+/* Deep olive registration navbar */
+.realiq-register-page .rq-auth-nav,
+.realiq-register-page .rq-auth-nav * {
+  color: #263B2D !important;
+  -webkit-text-fill-color: #263B2D !important;
+  opacity: 1 !important;
+  font-weight: 700 !important;
+  text-shadow: none !important;
+}
+
+.realiq-register-page .rq-auth-nav a:hover {
+  color: #9A773E !important;
+  -webkit-text-fill-color: #9A773E !important;
+}
+
+/* Cinematic camera depth */
+.rq-journey-stage { perspective: 1400px; }
+.rq-journey-image {
+  transform-origin: 50% 55%;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+}
+
+
+/* RealIQ continuous Three.js drone walkthrough */
+.rq-journey-stage.rq-drone-active {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: #11130f;
+}
+.rq-drone-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.rq-journey-stage.rq-drone-active .rq-journey-image {
+  display: none !important;
+}
+.rq-journey-stage .rq-journey-vignette {
+  z-index: 1;
+  pointer-events: none;
+}
+.rq-journey-stage .rq-experience-copy,
+.rq-journey-stage .rq-experience-topline,
+.rq-journey-stage .rq-experience-bottom,
+.rq-journey-stage .rq-experience-side-note,
+.rq-journey-stage .rq-journey-progress {
+  pointer-events: none;
+}
+.rq-journey-stage .rq-experience-copy a {
+  pointer-events: auto;
+}
+.rq-drone-error .rq-journey-image--exterior {
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+  clip-path: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rq-journey-stage.rq-drone-active .rq-drone-canvas {
+    display: none;
+  }
+}

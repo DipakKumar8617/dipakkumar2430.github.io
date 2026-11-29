@@ -49,17 +49,34 @@
     [hidden]{display:none!important}
     @media(max-width:620px){.wrap{margin:34px auto}.type-grid,.fields{grid-template-columns:1fr}.field.full{grid-column:auto}.form-actions{align-items:stretch;flex-direction:column}.primary{width:100%}}
   </style>
+    <link rel="stylesheet" href="/realiq-luxury-theme.css">
 </head>
 <body>
-  <header class="buyer-nav">
+  <header class="onboarding-nav">
     <a href="/" class="logo" style="text-decoration:none"><span class="mark">?</span>RealIQ</a>
-    <span class="nav-label">Buyer OS &middot; Setup</span>
+    <div class="onboarding-nav-right">
+      <span>DISCOVER · DECIDE · OWN</span>
+      <a href="/buyer/login">Sign in</a>
+    </div>
   </header>
 
-  <main class="wrap">
-    <div class="eyebrow">Your property journey starts here</div>
-    <h1>Let's make RealIQ yours.</h1>
-    <p class="intro">Tell us how you're buying property in India. Your buyer profile personalizes your workspace; you can update these preferences later.</p>
+  <main class="onboarding-layout">
+    <section class="onboarding-hero">
+      <span class="onboarding-kicker">A BETTER WAY TO FIND HOME</span>
+      <h1>Let's find your <em>perfect property.</em></h1>
+      <p>Whether you're searching for a home in India or investing from overseas, your property journey deserves a more personal approach.</p>
+      <div class="onboarding-hero-note">
+        <span class="onboarding-note-line"></span>
+        <span>YOUR NEXT CHAPTER STARTS HERE</span>
+      </div>
+    </section>
+
+    <section class="onboarding-panel">
+      <div class="onboarding-form-heading">
+        <span>STEP 1 OF 3</span>
+        <h2>Tell us about yourself</h2>
+        <p>Let's personalize your property experience.</p>
+      </div>
 
     <section class="selected-property-panel" id="selectedPropertyContext" hidden aria-live="polite">
       <div class="eyebrow">Your selected property</div>
@@ -74,6 +91,9 @@
         <div class="type-grid">
           <label class="type-option">
             <input type="radio" name="buyer_type" value="indian_resident" required>
+            <span class="type-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="7" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/></svg>
+            </span>
             <span class="type-card">
               <strong>Indian Resident</strong>
               <span>Buying or investing while residing in India.</span>
@@ -81,6 +101,9 @@
           </label>
           <label class="type-option">
             <input type="radio" name="buyer_type" value="nri_overseas" required>
+            <span class="type-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+            </span>
             <span class="type-card">
               <strong>NRI / Overseas</strong>
               <span>Exploring, investing or buying property in India from abroad.</span>
@@ -108,8 +131,12 @@
             <option value="land">Land</option>
           </select>
         </div>
-        <div class="field full" id="nriFields" hidden>
-          <div class="fields">
+        <section class="nri-details-section field full" id="nriFields" hidden>
+          <div class="nri-section-heading">
+            <strong>For NRI / Overseas buyers</strong>
+            <span class="nri-required-badge">Required for NRI</span>
+          </div>
+          <div class="fields nri-fields-grid">
             <div class="field">
               <label for="country">Country of residence</label>
               <input id="country" name="country_of_residence" maxlength="100" placeholder="e.g. United Arab Emirates">
@@ -120,7 +147,7 @@
               <p class="help">Use an IANA time zone such as Asia/Dubai or Europe/London.</p>
             </div>
           </div>
-        </div>
+        </section>
       </div>
 
       <div class="form-actions">
@@ -129,6 +156,7 @@
       </div>
       <p id="status" class="status" role="status" aria-live="polite"></p>
     </form>
+    </section>
   </main>
 
   <script>

@@ -1,0 +1,1588 @@
+﻿<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+  <meta charset="UTF-8">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Buyer OS | RealIQ</title>
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/styles.css">
+
+  <style>
+
+    body{min-height:100vh;background:var(--paper);color:var(--ink)}
+
+    .layout{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+
+    .sidebar{background:var(--navy-950);color:var(--white);padding:28px 18px;display:flex;flex-direction:column}
+
+    .sidebar .logo{color:var(--white);padding:0 12px 28px}
+
+    .side-label{font:10px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#b9c3cc;padding:18px 12px 8px}
+
+    .side-nav{display:grid;gap:4px}
+
+    .side-nav a{display:block;padding:11px 12px;color:#e3e8eb;text-decoration:none;font-size:13px;border-left:2px solid transparent}
+
+    .side-nav a.active{border-left-color:var(--brass);background:rgba(255,255,255,.07);color:var(--brass-light)}
+
+    .side-nav a:hover{background:rgba(255,255,255,.06)}
+
+    .side-bottom{margin-top:auto;padding:24px 12px 0;color:#bdc5cc;font-size:12px;line-height:1.6}
+
+    .main{min-width:0;padding:32px clamp(18px,4vw,54px) 60px}
+
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:36px}
+
+    .breadcrumb{font:10px 'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.14em;color:var(--slate)}
+
+    .user-chip{font-size:12px;color:var(--slate)}
+
+    .eyebrow{font:11px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--emerald)}
+
+    h1{font-size:clamp(34px,4vw,48px);line-height:1.1;margin:10px 0}
+
+    .lead{max-width:670px;color:var(--slate);line-height:1.7}
+
+    .profile-banner{margin:26px 0;background:var(--navy-900);color:var(--white);border-radius:12px;padding:22px 24px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+    .profile-banner strong{display:block;font-size:17px;margin-bottom:5px}
+
+    .profile-banner p{color:rgba(255,255,255,0.72);font-size:13px;margin:0;line-height:1.6}
+
+    .edit-link{padding:11px 15px;border:1px solid var(--brass);color:var(--brass-light);text-decoration:none;font-size:12px;white-space:nowrap}
+
+    .section-head{display:flex;align-items:end;justify-content:space-between;gap:14px;margin:34px 0 14px}
+
+    .section-head h2{font-size:25px;margin:0}
+
+    .section-head p{font-size:12px;color:var(--slate);margin:5px 0 0}
+
+    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+
+    .tile{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:20px;min-height:142px;box-shadow:0 12px 26px rgba(16,24,38,0.06);transition:transform .2s ease,box-shadow .2s ease}
+
+    .tile-label{font:10px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--slate)}
+
+    .tile h3{font-size:20px;margin:15px 0 8px}
+
+    .tile p{font-size:12px;line-height:1.6;color:var(--slate);margin:0}
+
+    .tile .coming{display:inline-block;margin-top:14px;font:10px 'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.07em;color:var(--navy-950);background:var(--brass-light);padding:6px 8px;border-radius:2px}
+
+    .journey{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+
+    .journey-step{border:1px solid var(--line);border-top:2px solid var(--paper-dim);border-radius:4px;background:var(--white);padding:14px}
+
+    .journey-step.current{border-top-color:var(--emerald)}
+
+    .journey-step span{font:10px 'IBM Plex Mono',monospace;color:var(--slate)}
+
+    .journey-step strong{display:block;font-size:13px;margin-top:8px}
+
+    .next-panel{margin-top:20px;background:var(--white);border:1px solid var(--line);border-radius:12px;padding:22px;box-shadow:0 12px 26px rgba(16,24,38,0.06)}
+
+    .next-panel h3{font-size:22px;margin:0 0 8px}
+
+    .next-panel p{font-size:13px;color:var(--slate);line-height:1.7;margin:0;max-width:760px}
+
+    .footer-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+
+    .action-link{display:inline-block;padding:12px 16px;background:var(--brass);color:var(--navy-950);border-radius:2px;text-decoration:none;font-size:12px;font-weight:600;transition:background .2s}
+
+    .action-secondary{display:inline-block;padding:12px 16px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:12px}
+
+    .status{color:var(--slate);font-size:13px}
+
+    .selected-property-panel{margin:20px 0 28px;background:var(--navy-900);color:var(--white);border-radius:12px;padding:22px 24px}
+
+    .selected-property-panel .eyebrow{color:var(--brass-light)}
+
+    .selected-property-panel h2{font-size:24px;line-height:1.3;margin:10px 0}
+
+    .selected-property-panel p{font-size:13px;line-height:1.7;color:rgba(255,255,255,.8);margin:6px 0}
+
+    .selected-property-panel a{display:inline-block;margin-top:10px;color:var(--brass-light);font-size:12px;text-decoration:underline}
+
+    @media(max-width:930px){.layout{grid-template-columns:200px minmax(0,1fr)}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.journey{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+    @media(max-width:650px){.layout{grid-template-columns:1fr}.sidebar{padding:15px 16px}.sidebar .logo{padding:0 8px 10px}.side-label,.side-bottom{display:none}.side-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.side-nav a{padding:8px}.main{padding-top:23px}.grid{grid-template-columns:1fr}.topbar{margin-bottom:25px}.journey{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+  </style>
+
+
+
+  <style>
+
+    .saved-searches-panel, .recently-viewed-section {
+
+      margin: 28px 0;
+
+      padding: 20px;
+
+      border: 1px solid #e3e7ed;
+
+      border-radius: 12px;
+
+      background: #fff;
+
+    }
+
+    .saved-searches-heading {
+
+      display: flex;
+
+      align-items: center;
+
+      justify-content: space-between;
+
+      flex-wrap: wrap;
+
+      gap: 12px;
+
+    }
+
+    .saved-searches-heading p, .saved-search-card p,
+
+    .recently-viewed-card p { color: #64748b; }
+
+    .saved-searches-list, .recently-viewed-grid {
+
+      display: grid;
+
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+
+      gap: 12px;
+
+    }
+
+    .saved-search-card, .recently-viewed-card {
+
+      padding: 16px;
+
+      border: 1px solid #e3e7ed;
+
+      border-radius: 10px;
+
+      min-width: 0;
+
+    }
+
+    .saved-search-actions {
+
+      display: flex;
+
+      gap: 8px;
+
+      margin-top: 12px;
+
+    }
+
+    .saved-search-actions button {
+
+      padding: 8px 12px;
+
+      cursor: pointer;
+
+    }
+
+    .saved-search-delete { color: #a12b2b; }
+
+    .recently-viewed-link {
+
+      display: block;
+
+      color: inherit;
+
+      text-decoration: none;
+
+    }
+
+    .recently-viewed-link:hover { text-decoration: underline; }
+
+    .recently-viewed-price { font-weight: 700; }
+
+    .site-visits-section {
+      margin: 28px 0;
+      padding: 20px;
+      border: 1px solid #e3e7ed;
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .site-visits-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+
+    .site-visit-card {
+      min-width: 0;
+      padding: 16px;
+      border: 1px solid #e3e7ed;
+      border-radius: 10px;
+    }
+
+    .site-visit-card h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+
+    .site-visit-card p {
+      margin: 7px 0;
+      color: #64748b;
+      font-size: 12px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    .site-visit-card a {
+      color: inherit;
+      text-decoration: underline;
+    }
+
+    .site-visit-status-pill {
+      display: inline-block;
+      margin: 5px 0 8px;
+      padding: 5px 8px;
+      border: 1px solid #d8dee8;
+      border-radius: 3px;
+      color: #334155;
+      font: 10px 'IBM Plex Mono', monospace;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+
+    .site-visit-cancel {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border: 1px solid #a12b2b;
+      border-radius: 3px;
+      background: #fff;
+      color: #a12b2b;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .site-visit-cancel:disabled {
+      cursor: wait;
+      opacity: .6;
+    }
+
+    @media (max-width: 600px) {
+      .site-visits-section { padding: 14px; }
+    }
+
+    @media (max-width: 600px) {
+
+      .saved-searches-panel, .recently-viewed-section { padding: 14px; }
+
+    }
+
+  </style>
+
+
+
+  <style>
+    .buyer-shortlist-section {
+      margin: 28px 0;
+      padding: 20px;
+      border: 1px solid #e3e7ed;
+      border-radius: 12px;
+      background: #fff;
+    }
+    .shortlist-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+    }
+    .shortlist-card {
+      min-width: 0;
+      padding: 16px;
+      border: 1px solid #e3e7ed;
+      border-radius: 10px;
+    }
+    .shortlist-card h3 { margin: 0 0 8px; font-size: 16px; }
+    .shortlist-card p { color: #64748b; font-size: 13px; }
+    .shortlist-card a { color: inherit; }
+    .shortlist-card-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .shortlist-card-actions button,
+    .shortlist-comparison button {
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    .shortlist-remove { color: #a12b2b; }
+    .shortlist-availability {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 4px;
+      background: #f1f5f9;
+      font-size: 12px;
+    }
+    .shortlist-comparison { margin-top: 28px; }
+    .shortlist-comparison-result {
+      overflow-x: auto;
+      margin-top: 14px;
+    }
+    .shortlist-comparison-result table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 520px;
+    }
+    .shortlist-comparison-result th,
+    .shortlist-comparison-result td {
+      padding: 11px;
+      border: 1px solid #e3e7ed;
+      text-align: left;
+      font-size: 13px;
+    }
+    .shortlist-comparison-result th { background: #f8fafc; }
+  </style>
+    <link rel="stylesheet" href="/realiq-luxury-theme.css">
+
+<style>
+.workspace-section,.journey-section{margin-top:38px}
+.workspace-section .section-head,.journey-section .section-head{margin:0 0 18px}
+.workspace-section .section-head h2,.journey-section .section-head h2{margin:5px 0 0}
+.workspace-view-link{color:var(--emerald);font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
+.workspace-view-link span,.tile-action span{font-size:19px;margin-left:5px;transition:transform .2s}
+.workspace-view-link:hover span,.workspace-tile:hover .tile-action span{display:inline-block;transform:translateX(4px)}
+.workspace-grid{gap:17px}
+.workspace-tile{display:flex;flex-direction:column;min-height:230px;padding:22px;text-decoration:none;color:var(--ink);border-radius:14px;transition:transform .22s,border-color .22s,box-shadow .22s}
+.workspace-tile:hover{transform:translateY(-4px);border-color:var(--rq-sage,#74816d);box-shadow:0 18px 34px rgba(32,48,34,.11)}
+.tile-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.tile-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--rq-paper,#eeece5);color:var(--emerald);font-size:25px}
+.tile-number{font:11px 'IBM Plex Mono',monospace;color:var(--rq-muted,#77796f)}
+.workspace-tile .tile-label{font-size:9px;letter-spacing:.13em;color:var(--rq-sage,#74816d)}
+.workspace-tile h3{margin:8px 0;font-size:20px}
+.workspace-tile p{font-size:12px;line-height:1.7}
+.tile-action{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:18px;color:var(--emerald);font-size:12px;font-weight:600}
+.journey-flow{grid-template-columns:repeat(6,minmax(0,1fr));gap:0}
+.journey-flow .journey-step{position:relative;min-width:0;min-height:158px;padding:17px 13px;border:1px solid var(--line);border-top:3px solid var(--paper-dim);border-radius:10px;background:var(--white)}
+.journey-flow .journey-step:not(:last-child){margin-right:13px}
+.journey-flow .journey-step:not(:last-child)::after{content:'?';position:absolute;right:-17px;top:48%;z-index:2;color:var(--rq-sage,#74816d);font-size:19px;font-weight:600}
+.journey-flow .journey-step.current{border:1px solid var(--rq-sage,#74816d);border-top:3px solid var(--emerald);background:var(--rq-ivory,#f8f7f3)}
+.journey-count{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--rq-paper,#eeece5);color:var(--emerald);font:11px 'IBM Plex Mono',monospace}
+.journey-state{display:block;margin-top:15px;font:8px 'IBM Plex Mono',monospace;letter-spacing:.07em;color:var(--rq-sage,#74816d)}
+.journey-flow .journey-step strong{font-size:12px;line-height:1.4}
+.journey-flow .journey-step p{margin:6px 0 0;color:var(--slate);font-size:10px;line-height:1.5}
+.journey-next{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-top:25px;padding:28px;background:var(--rq-ivory,#f8f7f3);border-color:var(--rq-line,rgba(45,48,40,.13))}
+.journey-next h3{font-size:clamp(21px,2.5vw,27px);margin:8px 0}
+.journey-next p{max-width:620px}
+.journey-next .footer-actions{margin-top:0}
+.journey-next .action-link span{margin-left:8px;font-size:17px}
+@media(max-width:1100px){.journey-flow{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.journey-flow .journey-step:not(:last-child){margin-right:0}.journey-flow .journey-step::after{display:none}}
+@media(max-width:650px){.workspace-section .section-head,.journey-section .section-head{align-items:flex-start;flex-direction:column}.workspace-grid{grid-template-columns:1fr}.workspace-tile{min-height:205px}.journey-flow{grid-template-columns:repeat(2,minmax(0,1fr))}.journey-next{align-items:flex-start;flex-direction:column}.journey-next .footer-actions{margin-top:5px}}
+</style>
+
+
+<style>
+/* REALIQ WORKSPACE PHOTO CARDS */
+.workspace-tile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 245px;
+  color: #fff !important;
+  border: 1px solid rgba(255,255,255,.16);
+  box-shadow: 0 12px 30px rgba(15,35,25,.14);
+  transition: transform .3s ease, box-shadow .3s ease;
+}
+
+.workspace-tile::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  transform: scale(1);
+  transition: transform .65s cubic-bezier(.2,.7,.2,1);
+  pointer-events: none;
+}
+
+.workspace-tile::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(12,28,20,.25) 0%,
+    rgba(12,28,20,.48) 42%,
+    rgba(8,22,15,.91) 100%
+  );
+  pointer-events: none;
+}
+
+.workspace-tile > * {
+  position: relative;
+  z-index: 1;
+}
+
+.workspace-tile,
+.workspace-tile * {
+  color: #fff !important;
+}
+
+.workspace-tile:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 20px 42px rgba(15,35,25,.25);
+}
+
+.workspace-tile:hover::before {
+  transform: scale(1.08);
+}
+
+.workspace-tile .workspace-icon {
+  background: rgba(255,255,255,.16);
+  border: 1px solid rgba(255,255,255,.25);
+  backdrop-filter: blur(8px);
+}
+
+.workspace-tile:nth-child(1)::before {
+  background-image: url("https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=85");
+}
+
+.workspace-tile:nth-child(2)::before {
+  background-image: url("https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85");
+}
+
+.workspace-tile:nth-child(3)::before {
+  background-image: url("https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1200&q=85");
+}
+
+.workspace-tile:nth-child(4)::before {
+  background-image: url("https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1200&q=85");
+}
+
+.workspace-tile:nth-child(5)::before {
+  background-image: url("https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=85");
+}
+
+.workspace-tile:nth-child(6)::before {
+  background-image: url("https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=1200&q=85");
+}
+
+@media (max-width: 600px) {
+  .workspace-tile {
+    min-height: 215px;
+  }
+}
+</style>
+
+
+<style>
+/* REALIQ BUYING JOURNEY PHOTO CARDS */
+.journey-flow .journey-step {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 245px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  color: #fff !important;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 15px;
+  background-size: cover;
+  background-position: center;
+  box-shadow: 0 12px 28px rgba(15,35,25,.17);
+  transition: transform .3s ease, box-shadow .3s ease;
+}
+
+.journey-flow .journey-step::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    rgba(9,24,17,.08) 0%,
+    rgba(9,24,17,.28) 42%,
+    rgba(7,19,13,.94) 100%
+  );
+}
+
+.journey-flow .journey-step:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 20px 38px rgba(15,35,25,.26);
+}
+
+.journey-flow .journey-step > * {
+  position: relative;
+  z-index: 1;
+  color: #fff !important;
+}
+
+.journey-flow .journey-count {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 35px;
+  min-height: 35px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.2);
+  border: 1px solid rgba(255,255,255,.45);
+  backdrop-filter: blur(8px);
+}
+
+.journey-flow .journey-state {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  opacity: .9;
+}
+
+.journey-flow .journey-step strong {
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.journey-flow .journey-step p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  opacity: .92;
+}
+
+/* 01 ? Buyer profile portrait */
+.journey-flow .journey-step:nth-child(1) {
+  background-image: url("https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=900&q=85");
+  background-size: cover;
+  background-position: center 25%;
+}
+
+/* 02 ? Discover multiple homes in a visual strip */
+.journey-flow .journey-step:nth-child(2) {
+  background-image: url("https://neohouse.vn/wp-content/uploads/2024/08/biet-thu-2-ty-1-tang-anh-bia.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+/* 03 ? Shortlist and visit: the chosen property */
+.journey-flow .journey-step:nth-child(3) {
+  background-image: url("https://static.timesnewsgroup.com.au/prod/uploads/sites/2/2025/04/146_93034.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+/* 04 ? Select your home: same property as the shortlist */
+.journey-flow .journey-step:nth-child(4) {
+  background-image: url("https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=85");
+}
+
+/* 05 ? Buyer and property professionals reviewing paperwork */
+.journey-flow .journey-step:nth-child(5) {
+  background-image: url("https://www.equifax.com.au/knowledge-hub/sites/default/files/AML_CTF%20Tranche%202%20-%20What%20Real%20Estate%20Agents%20Need%20to%20Know.png");
+  background-position: center;
+}
+
+/* 06 ? Family moving into their new home */
+.journey-flow .journey-step:nth-child(6) {
+  background-image: url("https://hausbaujournal.com/images/kfw-300-wohneigentum-familien-hero.webp");
+  background-size: cover;
+  background-position: center;
+}
+
+@media (max-width: 600px) {
+  .journey-flow .journey-step {
+    min-height: 205px;
+  }
+}
+</style>
+
+
+<style>
+.buyer-sidebar-logout {
+  margin: auto 14px 18px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(150, 140, 110, .22);
+}
+.buyer-logout-button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 16px;
+  border: 1px solid rgba(145, 105, 65, .24);
+  border-radius: 10px;
+  background: rgba(255,255,255,.65);
+  color: #76513b;
+  font: 600 13px Inter, sans-serif;
+  cursor: pointer;
+  transition: background .2s, border-color .2s;
+}
+.buyer-logout-button:hover {
+  background: #f3e9dc;
+  border-color: #b58b59;
+}
+.buyer-logout-button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+</style>
+
+</head>
+
+<body>
+
+  <div class="layout">
+
+    <aside class="sidebar">
+
+      <a href="/" class="logo" style="text-decoration:none"><span class="mark">?</span>RealIQ</a>
+
+      <div class="side-label">Buyer workspace</div>
+
+      <nav class="side-nav" aria-label="Buyer navigation">
+
+        <a href="/buyer/dashboard" class="active" aria-current="page">Overview</a>
+
+        <a href="/buyer/discover">Discover property</a>
+
+        <a href="/inventory">Live inventory</a>
+
+        <a href="/buyer/journey">My buying journey</a>
+        <a href="/buyer-saved-properties.html">Saved properties</a>
+
+        <a href="/buyer/profile">My profile</a>
+
+      </nav>
+
+      <div class="side-bottom">One buyer workspace for Indian residents and overseas buyers.</div>
+
+
+    <div class="buyer-sidebar-logout">
+      <button type="button" class="buyer-logout-button" id="buyerLogoutButton">
+        <span aria-hidden="true">?</span>
+        <span>Log out</span>
+      </button>
+    </div>
+
+</aside>
+
+
+
+    <main class="main">
+
+      <div class="topbar">
+
+        <div class="breadcrumb">RealIQ / Buyer OS / Overview</div>
+
+        <div class="user-chip" id="userLabel">Your account</div>
+
+      </div>
+
+
+
+      <section class="selected-property-panel" id="selectedPropertyPanel" hidden aria-live="polite">
+
+        <div class="eyebrow">Selected property</div>
+
+        <h2 id="selectedPropertyTitle">Checking property availability?</h2>
+
+        <p id="selectedPropertyDetails"></p>
+
+        <p>Your selection is not a reservation or purchase. No booking has been made.</p>
+
+        <a href="/inventory">Back to available inventory</a>
+
+      </section>
+
+
+
+      <div class="eyebrow" id="buyerTypeLabel">Your buyer workspace</div>
+
+      <h1>Welcome, <span id="buyerName">Buyer</span>.</h1>
+
+      <p class="lead">Your property journey, organized around your goals. Your profile is saved; discovery, live inventory and transaction tools will connect here as their services are implemented.</p>
+
+
+
+      <section class="profile-banner">
+
+        <div>
+
+          <strong id="profileSummary">Buyer profile saved</strong>
+
+          <p id="profileDetails">Loading your saved preferences?</p>
+
+        </div>
+
+        <a class="edit-link" href="/buyer/profile">Edit profile ?</a>
+
+      </section>
+
+
+
+
+      <section class="workspace-section" id="discovery">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">EVERYTHING IN ONE PLACE</div>
+            <h2>Your property workspace</h2>
+            <p>Explore, compare and move towards a home that feels right.</p>
+          </div>
+          <a class="workspace-view-link" href="/buyer/discover">Explore properties <span>?</span></a>
+        </div>
+
+        <div class="grid workspace-grid">
+          <a class="tile workspace-tile" href="/buyer/discover">
+            <div class="tile-top"><span class="tile-icon">?</span><span class="tile-number">01</span></div>
+            <div class="tile-label">FIND YOUR PLACE</div>
+            <h3>Discover properties</h3>
+            <p>Explore homes by location, budget and the lifestyle you have in mind.</p>
+            <span class="tile-action">Start exploring <span>?</span></span>
+          </a>
+          <a class="tile workspace-tile" id="inventory" href="/inventory">
+            <div class="tile-top"><span class="tile-icon">?</span><span class="tile-number">02</span></div>
+            <div class="tile-label">EXPLORE OPTIONS</div>
+            <h3>Live inventory</h3>
+            <p>Browse listings and review the details of properties that interest you.</p>
+            <span class="tile-action">View inventory <span>?</span></span>
+          </a>
+          <a class="tile workspace-tile" href="/buyer-saved-properties.html">
+            <div class="tile-top"><span class="tile-icon">?</span><span class="tile-number">03</span></div>
+            <div class="tile-label">YOUR COLLECTION</div>
+            <h3>Saved properties</h3>
+            <p>Keep your favourite homes together and revisit your shortlist anytime.</p>
+            <span class="tile-action">View shortlist <span>?</span></span>
+          </a>
+          <a class="tile workspace-tile" href="/buyer/journey">
+            <div class="tile-top"><span class="tile-icon">?</span><span class="tile-number">04</span></div>
+            <div class="tile-label">PLAN A VISIT</div>
+            <h3>Visits &amp; tours</h3>
+            <p>Keep track of property visits, tour requests and your next steps.</p>
+            <span class="tile-action">View my journey <span>?</span></span>
+          </a>
+          <a class="tile workspace-tile" href="/buyer/profile">
+            <div class="tile-top"><span class="tile-icon">?</span><span class="tile-number">05</span></div>
+            <div class="tile-label">PLAN WITH CLARITY</div>
+            <h3>Budget &amp; preferences</h3>
+            <p>Review your budget, preferred configuration and what matters to you.</p>
+            <span class="tile-action">Review preferences <span>?</span></span>
+          </a>
+          <a class="tile workspace-tile" href="/buyer/journey">
+            <div class="tile-top"><span class="tile-icon">?</span><span class="tile-number">06</span></div>
+            <div class="tile-label">STAY ORGANISED</div>
+            <h3>Purchase milestones</h3>
+            <p>Follow your buying journey and keep important milestones in view.</p>
+            <span class="tile-action">View milestones <span>?</span></span>
+          </a>
+        </div>
+      </section>
+
+      <section class="journey-section" id="journey">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">ONE STEP AT A TIME</div>
+            <h2>Your buying journey</h2>
+            <p>A clear path from your first search to the keys to your new home.</p>
+          </div>
+          <a class="workspace-view-link" href="/buyer/journey">View journey <span>?</span></a>
+        </div>
+        <div class="journey journey-flow">
+          <div class="journey-step current">
+            <span class="journey-count">01</span><span class="journey-state">YOUR STARTING POINT</span>
+            <strong>Buyer profile</strong><p>Your details and preferences</p>
+          </div>
+          <div class="journey-step">
+            <span class="journey-count">02</span><span class="journey-state">EXPLORE</span>
+            <strong>Discover homes</strong><p>Find properties that fit</p>
+          </div>
+          <div class="journey-step">
+            <span class="journey-count">03</span><span class="journey-state">NARROW IT DOWN</span>
+            <strong>Shortlist &amp; visit</strong><p>Compare and experience</p>
+          </div>
+          <div class="journey-step">
+            <span class="journey-count">04</span><span class="journey-state">MAKE YOUR CHOICE</span>
+            <strong>Select your home</strong><p>Choose the right property</p>
+          </div>
+          <div class="journey-step">
+            <span class="journey-count">05</span><span class="journey-state">MOVE FORWARD</span>
+            <strong>Booking &amp; paperwork</strong><p>Review the purchase steps</p>
+          </div>
+          <div class="journey-step">
+            <span class="journey-count">06</span><span class="journey-state">THE BIG MOMENT</span>
+            <strong>Welcome home</strong><p>Prepare for handover</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="next-panel journey-next">
+        <div>
+          <div class="eyebrow">A GOOD PLACE TO BEGIN</div>
+          <h3>Your next chapter starts with the right home.</h3>
+          <p>Your buyer profile is saved. Start exploring properties, build a shortlist and arrange your next steps at your own pace.</p>
+        </div>
+        <div class="footer-actions">
+          <a class="action-link" href="/buyer/discover">Explore properties <span>?</span></a>
+          <a class="action-secondary" href="/buyer/profile">Review my profile</a>
+        </div>
+      </section>
+
+      <p class="status" id="pageStatus" role="status" aria-live="polite"></p>
+</main>
+
+  </div>
+
+
+
+  <script>
+
+
+
+    // --------------------------------------------------
+
+    // RECENTLY VIEWED PROPERTIES
+
+    // --------------------------------------------------
+
+
+
+    async function loadRecentlyViewed() {
+
+      const status = document.getElementById('recentlyViewedStatus');
+
+      const list = document.getElementById('recentlyViewedList');
+
+      list.replaceChildren();
+
+
+
+      try {
+
+        const response = await fetch('/api/buyer/recently-viewed?limit=8', {
+
+          headers: { Accept: 'application/json' }
+
+        });
+
+
+
+        if (!response.ok) {
+
+          status.textContent = response.status === 401
+
+            ? 'Sign in as a buyer to view your history.'
+
+            : 'Recently viewed properties are currently unavailable.';
+
+          return;
+
+        }
+
+
+
+        const records = await response.json();
+
+
+
+        if (!Array.isArray(records) || records.length === 0) {
+
+          status.textContent = 'You have not viewed any properties yet. Explore the live inventory to get started.';
+
+          return;
+
+        }
+
+
+
+        status.textContent = `${records.length} recently viewed propert${records.length === 1 ? 'y' : 'ies'}.`;
+
+
+
+        records.forEach((record) => {
+
+          const property = record.property;
+
+          if (!property || !Number.isInteger(property.id)) return;
+
+
+
+          const card = document.createElement('article');
+
+          card.className = 'recently-viewed-card';
+
+
+
+          const link = document.createElement('a');
+
+          link.href = `/property/${property.id}`;
+
+          link.className = 'recently-viewed-link';
+
+
+
+          const title = document.createElement('h3');
+
+          title.textContent = property.title || 'Property';
+
+          link.appendChild(title);
+
+
+
+          const location = document.createElement('p');
+
+          location.textContent = [property.city, property.state].filter(Boolean).join(', ') || 'Location unavailable';
+
+          link.appendChild(location);
+
+
+
+          const price = document.createElement('p');
+
+          price.className = 'recently-viewed-price';
+
+          price.textContent = property.price_inr == null
+
+            ? 'Price on enquiry'
+
+            : new Intl.NumberFormat('en-IN', {
+
+                style: 'currency',
+
+                currency: 'INR',
+
+                maximumFractionDigits: 0
+
+              }).format(property.price_inr);
+
+          link.appendChild(price);
+
+
+
+          card.appendChild(link);
+
+          list.appendChild(card);
+
+        });
+
+
+
+        if (!list.children.length) {
+
+          status.textContent = 'No recently viewed property records are available.';
+
+        }
+
+      } catch {
+
+        status.textContent = 'Unable to load recently viewed properties. Please try again later.';
+
+      }
+
+    }
+
+
+
+    // --------------------------------------------------
+    // BUYER SITE VISITS
+    // --------------------------------------------------
+
+    async function loadBuyerSiteVisits() {
+      const status = document.getElementById('siteVisitsStatus');
+      const list = document.getElementById('siteVisitsList');
+      list.replaceChildren();
+
+      try {
+        const response = await fetch('/api/buyer/site-visits', {
+          headers: { Accept: 'application/json' }
+        });
+
+        if (response.status === 401) {
+          status.textContent = 'Sign in as a buyer to view your site visits.';
+          return;
+        }
+
+        if (!response.ok) {
+          status.textContent = 'Your site visits are currently unavailable.';
+          return;
+        }
+
+        const records = await response.json();
+
+        if (!Array.isArray(records) || records.length === 0) {
+          status.textContent = 'You have not submitted any site visit requests yet.';
+          return;
+        }
+
+        records.forEach((record) => {
+          if (!record || !Number.isInteger(record.id)) return;
+
+          const card = document.createElement('article');
+          card.className = 'site-visit-card';
+
+          const property = record.property;
+          const title = document.createElement('h3');
+          title.textContent = property?.title || 'Property details unavailable';
+
+          if (property && Number.isInteger(property.id)) {
+            const link = document.createElement('a');
+            link.href = `/property/${property.id}`;
+            link.textContent = title.textContent;
+            title.replaceChildren(link);
+          }
+          card.appendChild(title);
+
+          const location = document.createElement('p');
+          location.textContent = property
+            ? [property.city, property.state].filter(Boolean).join(', ')
+            : 'Property location unavailable';
+          card.appendChild(location);
+
+          const appointment = document.createElement('p');
+          const appointmentDate = new Date(record.scheduled_at);
+          appointment.textContent = Number.isNaN(appointmentDate.getTime())
+            ? 'Appointment time unavailable'
+            : `Preferred: ${new Intl.DateTimeFormat('en-IN', {
+                dateStyle: 'medium',
+                timeStyle: 'short'
+              }).format(appointmentDate)}`;
+          card.appendChild(appointment);
+
+          const statusPill = document.createElement('span');
+          statusPill.className = 'site-visit-status-pill';
+          const allowedStatuses = [
+            'requested', 'confirmed', 'completed', 'cancelled', 'rejected'
+          ];
+          const visitStatus = allowedStatuses.includes(record.status)
+            ? record.status
+            : 'unknown';
+          statusPill.textContent = visitStatus;
+          card.appendChild(statusPill);
+
+          if (typeof record.message === 'string' && record.message.trim()) {
+            const message = document.createElement('p');
+            message.textContent = `Your message: ${record.message}`;
+            card.appendChild(message);
+          }
+
+          if (['requested', 'confirmed'].includes(visitStatus)) {
+            const cancelButton = document.createElement('button');
+            cancelButton.type = 'button';
+            cancelButton.className = 'site-visit-cancel';
+            cancelButton.textContent = 'Cancel request';
+
+            cancelButton.addEventListener('click', async () => {
+              if (!window.confirm('Cancel this site visit request?')) return;
+
+              cancelButton.disabled = true;
+              cancelButton.textContent = 'Cancelling...';
+
+              try {
+                const cancelResponse = await fetch(
+                  `/api/buyer/site-visits/${record.id}/cancel`,
+                  {
+                    method: 'PATCH',
+                    headers: { Accept: 'application/json' }
+                  }
+                );
+
+                const cancelResult = await cancelResponse.json().catch(() => null);
+
+                if (!cancelResponse.ok) {
+                  const detailMessage =
+                    typeof cancelResult?.detail === 'string'
+                      ? cancelResult.detail
+                      : 'This visit could not be cancelled.';
+                  throw new Error(detailMessage);
+                }
+
+                await loadBuyerSiteVisits();
+
+              } catch (error) {
+                cancelButton.disabled = false;
+                cancelButton.textContent = 'Cancel request';
+                status.textContent =
+                  error.message || 'Unable to cancel this visit.';
+              }
+            });
+
+            card.appendChild(cancelButton);
+          }
+
+          list.appendChild(card);
+        });
+
+        status.textContent = list.children.length
+          ? `${list.children.length} site visit request${list.children.length === 1 ? '' : 's'}.`
+          : 'No site visit records are available.';
+
+      } catch {
+        status.textContent = 'Unable to load site visits. Please try again later.';
+      }
+    }
+
+    // --------------------------------------------------
+    // BUYER PROPERTY SHORTLIST AND COMPARISON
+    // --------------------------------------------------
+
+    const selectedShortlistIds = new Set();
+
+    function updateShortlistCompareButton() {
+      const button = document.getElementById('compareShortlistButton');
+      button.disabled = selectedShortlistIds.size < 2 || selectedShortlistIds.size > 4;
+    }
+
+    async function compareShortlistedProperties() {
+      const status = document.getElementById('shortlistCompareStatus');
+      const resultContainer = document.getElementById('shortlistComparison');
+      const ids = [...selectedShortlistIds];
+
+      resultContainer.replaceChildren();
+
+      if (ids.length < 2 || ids.length > 4) {
+        status.textContent = 'Select between 2 and 4 properties.';
+        return;
+      }
+
+      status.textContent = 'Comparing selected properties...';
+
+      try {
+        const params = new URLSearchParams();
+        ids.forEach((id) => params.append('property_ids', String(id)));
+        const response = await fetch(
+          `/api/buyer/shortlist/compare?${params.toString()}`,
+          { headers: { Accept: 'application/json' } }
+        );
+        const payload = await response.json().catch(() => null);
+
+        if (!response.ok) {
+          throw new Error(
+            typeof payload?.detail === 'string'
+              ? payload.detail
+              : 'The selected properties could not be compared.'
+          );
+        }
+
+        if (!Array.isArray(payload?.items) || payload.items.length !== ids.length) {
+          throw new Error('The comparison response was incomplete. Please try again.');
+        }
+
+        const fields = [
+          ['Property', (p) => p.title || '?'],
+          ['Type', (p) => String(p.property_type || '?').replaceAll('_', ' ')],
+          ['Location', (p) => [p.city, p.state].filter(Boolean).join(', ') || '?'],
+          ['Price', (p) => p.price_inr == null
+            ? 'Price on enquiry'
+            : new Intl.NumberFormat('en-IN', {
+                style: 'currency', currency: 'INR', maximumFractionDigits: 0
+              }).format(p.price_inr)],
+          ['Bedrooms', (p) => p.bedrooms == null ? '?' : String(p.bedrooms)],
+          ['Area', (p) => p.area_sqft == null
+            ? '?'
+            : `${Number(p.area_sqft).toLocaleString('en-IN')} sq.ft.`],
+          ['Availability', (p) => String(p.availability_status || 'unknown').replaceAll('_', ' ')]
+        ];
+
+        const table = document.createElement('table');
+        const head = document.createElement('thead');
+        const headerRow = document.createElement('tr');
+        const labelHeader = document.createElement('th');
+        labelHeader.scope = 'col';
+        labelHeader.textContent = 'Details';
+        headerRow.appendChild(labelHeader);
+
+        payload.items.forEach((property) => {
+          const cell = document.createElement('th');
+          cell.scope = 'col';
+          cell.textContent = property.title || 'Property';
+          headerRow.appendChild(cell);
+        });
+
+        head.appendChild(headerRow);
+        table.appendChild(head);
+
+        const body = document.createElement('tbody');
+        fields.forEach(([label, getter]) => {
+          const row = document.createElement('tr');
+          const heading = document.createElement('th');
+          heading.scope = 'row';
+          heading.textContent = label;
+          row.appendChild(heading);
+
+          payload.items.forEach((property) => {
+            const cell = document.createElement('td');
+            cell.textContent = getter(property);
+            row.appendChild(cell);
+          });
+
+          body.appendChild(row);
+        });
+
+        table.appendChild(body);
+        resultContainer.appendChild(table);
+        status.textContent = `Comparing ${payload.items.length} saved properties.`;
+      } catch (error) {
+        status.textContent = error.message || 'Comparison is temporarily unavailable.';
+      }
+    }
+
+    async function loadBuyerShortlist() {
+      const status = document.getElementById('shortlistStatus');
+      const list = document.getElementById('shortlistList');
+      const comparison = document.getElementById('shortlistComparison');
+
+      list.replaceChildren();
+      comparison.replaceChildren();
+      selectedShortlistIds.clear();
+      updateShortlistCompareButton();
+
+      try {
+        const response = await fetch('/api/buyer/shortlist', {
+          headers: { Accept: 'application/json' }
+        });
+
+        if (response.status === 401) {
+          status.textContent = 'Sign in as a buyer to view your saved properties.';
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error('Your shortlist is currently unavailable.');
+        }
+
+        const records = await response.json();
+
+        if (!Array.isArray(records) || records.length === 0) {
+          status.textContent = 'Your shortlist is empty. Save properties from their detail pages to compare them here.';
+          return;
+        }
+
+        let rendered = 0;
+
+        records.forEach((record) => {
+          const property = record?.property;
+          if (!property || !Number.isInteger(property.id)) return;
+
+          rendered += 1;
+          const card = document.createElement('article');
+          card.className = 'shortlist-card';
+
+          const title = document.createElement('h3');
+          const link = document.createElement('a');
+          link.href = `/property/${property.id}`;
+          link.textContent = property.title || 'Property';
+          title.appendChild(link);
+          card.appendChild(title);
+
+          const location = document.createElement('p');
+          location.textContent =
+            [property.city, property.state].filter(Boolean).join(', ') || 'Location unavailable';
+          card.appendChild(location);
+
+          const price = document.createElement('p');
+          price.textContent = property.price_inr == null
+            ? 'Price on enquiry'
+            : new Intl.NumberFormat('en-IN', {
+                style: 'currency', currency: 'INR', maximumFractionDigits: 0
+              }).format(property.price_inr);
+          card.appendChild(price);
+
+          const availability = document.createElement('span');
+          availability.className = 'shortlist-availability';
+          availability.textContent =
+            String(property.availability_status || 'unknown').replaceAll('_', ' ');
+          card.appendChild(availability);
+
+          const actions = document.createElement('div');
+          actions.className = 'shortlist-card-actions';
+
+          const compareLabel = document.createElement('label');
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.value = String(property.id);
+          checkbox.setAttribute('aria-label', `Select ${property.title || 'property'} for comparison`);
+
+          checkbox.addEventListener('change', () => {
+            if (checkbox.checked) {
+              if (selectedShortlistIds.size >= 4) {
+                checkbox.checked = false;
+                status.textContent = 'You can compare up to 4 properties at a time.';
+                return;
+              }
+              selectedShortlistIds.add(property.id);
+            } else {
+              selectedShortlistIds.delete(property.id);
+            }
+            updateShortlistCompareButton();
+          });
+
+          compareLabel.append(checkbox, document.createTextNode(' Compare'));
+          actions.appendChild(compareLabel);
+
+          const removeButton = document.createElement('button');
+          removeButton.type = 'button';
+          removeButton.className = 'shortlist-remove';
+          removeButton.textContent = 'Remove';
+          removeButton.addEventListener('click', async () => {
+            removeButton.disabled = true;
+            removeButton.textContent = 'Removing...';
+
+            try {
+              const removeResponse = await fetch(
+                `/api/buyer/shortlist/${property.id}`,
+                {
+                  method: 'DELETE',
+                  headers: { Accept: 'application/json' }
+                }
+              );
+              const removePayload = await removeResponse.json().catch(() => null);
+
+              if (!removeResponse.ok) {
+                throw new Error(
+                  typeof removePayload?.detail === 'string'
+                    ? removePayload.detail
+                    : 'This property could not be removed.'
+                );
+              }
+
+              await loadBuyerShortlist();
+            } catch (error) {
+              removeButton.disabled = false;
+              removeButton.textContent = 'Remove';
+              status.textContent = error.message || 'Unable to remove this property.';
+            }
+          });
+
+          actions.appendChild(removeButton);
+          card.appendChild(actions);
+          list.appendChild(card);
+        });
+
+        status.textContent = rendered
+          ? `${rendered} saved propert${rendered === 1 ? 'y' : 'ies'}.`
+          : 'No saved properties are available to display.';
+      } catch (error) {
+        status.textContent = error.message || 'Your shortlist is temporarily unavailable.';
+      }
+    }
+async function loadBuyerWorkspace() {
+
+      const status = document.getElementById('pageStatus');
+
+      try {
+
+        const [sessionResponse, profileResponse] = await Promise.all([
+
+          fetch('/api/session'),
+
+          fetch('/api/buyer/profile')
+
+        ]);
+
+
+
+        if (sessionResponse.status === 401 || profileResponse.status === 401) {
+
+          window.location.replace('/index.html#login');
+
+          return;
+
+        }
+
+        if (!sessionResponse.ok || !profileResponse.ok) {
+
+          throw new Error('We could not load your account. Please try again.');
+
+        }
+
+
+
+        const sessionData = await sessionResponse.json();
+
+        const profileData = await profileResponse.json();
+
+        const user = sessionData.user || {};
+
+        const profile = profileData.profile;
+
+
+
+        if (!sessionData.authenticated) {
+
+          window.location.replace('/index.html#login');
+
+          return;
+
+        }
+
+        if (!profile) {
+
+          const params = new URLSearchParams({next: '/buyer'});
+
+          const propertyId = new URLSearchParams(window.location.search).get('property_id');
+
+          if (/^[1-9][0-9]{0,9}$/.test(propertyId || '')) params.set('property_id', propertyId);
+
+          window.location.replace(`/buyer/onboarding?${params.toString().replace(/^next=\%2Fbuyer&?/, '')}`);
+
+          return;
+
+        }
+
+
+
+        const isNri = profile.buyer_type === 'nri_overseas';
+
+        document.getElementById('buyerTypeLabel').textContent =
+
+          isNri ? 'NRI / Overseas Buyer OS' : 'Indian Resident Buyer OS';
+
+        document.getElementById('buyerName').textContent =
+
+          profile.full_name || user.fullName || 'Buyer';
+
+        document.getElementById('userLabel').textContent =
+
+          user.email || user.phone || 'Signed-in account';
+
+        document.getElementById('profileSummary').textContent =
+
+          isNri ? 'NRI / Overseas profile saved' : 'Indian Resident profile saved';
+
+
+
+        const details = [
+
+          profile.preferred_city ? 'Preferred city: ' + profile.preferred_city : null,
+
+          isNri && profile.country_of_residence ? 'Residence: ' + profile.country_of_residence : null,
+
+          isNri && profile.timezone ? 'Time zone: ' + profile.timezone : null,
+
+          profile.purchase_purpose ? 'Purpose: ' + profile.purchase_purpose.replaceAll('_', ' ') : null
+
+        ].filter(Boolean);
+
+        document.getElementById('profileDetails').textContent =
+
+          details.length ? details.join(' | ') : 'Your profile is saved. Add preferences whenever you are ready.';
+
+
+
+        const selectionParams = new URLSearchParams(window.location.search);
+
+        const selectedPropertyId = selectionParams.get('property_id');
+
+        if (/^[1-9][0-9]{0,9}$/.test(selectedPropertyId || '')) {
+
+          const panel = document.getElementById('selectedPropertyPanel');
+
+          const title = document.getElementById('selectedPropertyTitle');
+
+          const propertyDetails = document.getElementById('selectedPropertyDetails');
+
+          panel.hidden = false;
+
+          try {
+
+            const inventoryResponse = await fetch('/api/buyer/inventory');
+
+            const inventory = await inventoryResponse.json().catch(() => null);
+
+            if (!inventoryResponse.ok || !Array.isArray(inventory)) throw new Error('Could not verify this property.');
+
+            const selected = inventory.find((item) => String(item.id) === selectedPropertyId);
+
+            if (!selected) {
+
+              title.textContent = 'This property is no longer available';
+
+              propertyDetails.textContent = 'It may have been sold, reserved, unpublished, or removed. Choose another property from inventory.';
+
+            } else {
+
+              title.textContent = selected.title;
+
+              const price = selected.price_inr == null ? 'Price on enquiry' : new Intl.NumberFormat('en-IN', {style:'currency',currency:'INR',maximumFractionDigits:0}).format(selected.price_inr);
+
+              propertyDetails.textContent = `${selected.city}, ${selected.state} ? ${price}`;
+
+            }
+
+          } catch (error) {
+
+            title.textContent = 'Selected property could not be verified';
+
+            propertyDetails.textContent = error.message || 'Please check available inventory.';
+
+          }
+
+        }
+
+      } catch (error) {
+
+        status.textContent = error.message || 'Could not load your Buyer OS.';
+
+      }
+
+    }
+
+
+
+    loadBuyerWorkspace();
+
+
+
+
+
+
+
+  </script>
+
+
+<script>
+(() => {
+  const button = document.getElementById("buyerLogoutButton");
+  if (!button) return;
+
+  button.addEventListener("click", async () => {
+    if (!window.confirm("Are you sure you want to log out?")) return;
+
+    button.disabled = true;
+    button.querySelector("span:last-child").textContent = "Logging out...";
+
+    try {
+      const response = await fetch("/api/logout", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Accept": "application/json" }
+      });
+
+      if (!response.ok) throw new Error("Logout request failed.");
+
+      window.location.replace("/buyer/login");
+    } catch (error) {
+      button.disabled = false;
+      button.querySelector("span:last-child").textContent = "Log out";
+      alert("Unable to log out. Please try again.");
+    }
+  });
+})();
+</script>
+
+</body>
+
+</html>
