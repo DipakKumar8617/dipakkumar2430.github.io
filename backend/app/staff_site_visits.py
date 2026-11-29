@@ -220,6 +220,28 @@ def update_staff_site_visit_status(
     previous_status = visit.status
     visit.status = payload.status
 
+    from .models import BuyerNotification
+
+    status_label = payload.status.replace("_", " ").strip().lower()
+    notification_titles = {
+        "confirmed": "Your site visit is confirmed",
+        "rejected": "Your site visit request was declined",
+        "cancelled": "Your site visit was cancelled",
+        "completed": "Your site visit is completed",
+    }
+
+    db.add(BuyerNotification(
+        account_id=buyer.id,
+        category="site_visit",
+        title=notification_titles.get(
+            status_label,
+            "Your site visit has been updated",
+        ),
+        message=f"Your site visit for property #{visit.property_listing_id} is now {status_label}.",
+        target_url="/buyer/journey",
+        event_key=f"site_visit_status:{visit.id}:{payload.status}",
+    ))
+
     try:
         db.add(
             StaffAuditLog(

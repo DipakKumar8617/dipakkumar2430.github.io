@@ -1169,6 +1169,14 @@ def request_site_visit(
     )
 
     db.add(visit)
+    db.add(BuyerNotification(
+        account_id=account.id,
+        category="site_visit",
+        title="Site visit request received",
+        message=f"Your site visit request for property #{listing.id} has been submitted.",
+        target_url="/buyer/journey",
+        event_key=f"site_visit_requested:{visit.id}",
+    ))
     db.commit()
     db.refresh(visit)
 
@@ -1262,6 +1270,14 @@ def cancel_buyer_site_visit(
         )
 
     visit.status = "cancelled"
+    db.add(BuyerNotification(
+        account_id=account.id,
+        category="site_visit",
+        title="Site visit cancelled",
+        message=f"Your site visit for property #{listing.id} has been cancelled.",
+        target_url="/buyer/journey",
+        event_key=f"site_visit_cancelled:{visit.id}",
+    ))
     db.commit()
     db.refresh(visit)
 
@@ -1275,3 +1291,96 @@ def cancel_buyer_site_visit(
         updated_at=visit.updated_at,
         property=listing,
     )
+
+from .models import BuyerNotification
+
+
+# Buyer-owned notification inbox
+@router.get("/notifications")
+def get_buyer_notifications(
+    request: Request,
+    db: Session = Depends(get_db),
+    limit: int = Query(30, ge=1, le=100),
+):
+    account, _, _ = authenticated_account(request, db)
+    rows = db.execute(
+        select(BuyerNotification)
+        .where(BuyerNotification.account_id == account.id)
+        .order_by(BuyerNotification.created_at.desc(), BuyerNotification.id.desc())
+        .limit(limit)
+    ).scalars().all()
+
+    return {
+        "notifications": [
+            {
+                "id": item.id,
+                "category": item.category,
+                "title": item.title,
+                "message": item.message,
+                "target_url": item.target_url,
+                "is_read": item.is_read,
+                "created_at": item.created_at.isoformat() if item.created_at else None,
+            }
+            for item in rows
+        ]
+    }
+
+
+@router.get("/notifications/unread-count")
+def get_buyer_unread_notification_count(
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    account, _, _ = authenticated_account(request, db)
+    count = db.scalar(
+        select(func.count(BuyerNotification.id)).where(
+            BuyerNotification.account_id == account.id,
+            BuyerNotification.is_read.is_(False),
+        )
+    )
+    return {"unread_count": count or 0}
+
+
+@router.post("/notifications/read-all")
+def mark_all_buyer_notifications_read(
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    account, _, _ = authenticated_account(request, db)
+    rows = db.execute(
+        select(BuyerNotification).where(
+            BuyerNotification.account_id == account.id,
+            BuyerNotification.is_read.is_(False),
+        )
+    ).scalars().all()
+
+    for item in rows:
+        item.is_read = True
+        item.read_at = datetime.utcnow()
+
+    db.commit()
+    return {"updated": len(rows)}
+
+
+@router.post("/notifications/{notification_id}/read")
+def mark_buyer_notification_read(
+    notification_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    account, _, _ = authenticated_account(request, db)
+    item = db.scalar(
+        select(BuyerNotification).where(
+            BuyerNotification.id == notification_id,
+            BuyerNotification.account_id == account.id,
+        )
+    )
+    if item is None:
+        raise HTTPException(status_code=404, detail="Notification not found.")
+
+    if not item.is_read:
+        item.is_read = True
+        item.read_at = datetime.utcnow()
+        db.commit()
+
+    return {"success": True, "notification_id": item.id, "is_read": item.is_read}

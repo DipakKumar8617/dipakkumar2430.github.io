@@ -34,6 +34,7 @@ from .developer_organizations import router as developer_organizations_router
 from .developer_inventory import router as developer_inventory_router
 from .transactions import router as transactions_router
 from .payments import router as payments_router
+from .models import BuyerNotification
 
 app = FastAPI(title="RealIQ Authentication API")
 app.include_router(buyer_router)
@@ -491,6 +492,14 @@ def register_buyer(
 
             if enquiry is not None:
                 enquiry.account_id = account.id
+                db.add(BuyerNotification(
+                    account_id=account.id,
+                    category="enquiry",
+                    title="Enquiry added to your Buyer Journey",
+                    message=f"Your enquiry for property #{enquiry.property_listing_id or 'general'} is now linked to your account.",
+                    target_url="/buyer/journey",
+                    event_key=f"enquiry_linked:{enquiry.id}",
+                ))
 
         # Account, identity and enquiry association commit atomically.
         db.commit()

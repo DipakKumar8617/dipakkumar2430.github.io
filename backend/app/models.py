@@ -1,6 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
+from sqlalchemy import Boolean, DateTime
 from sqlalchemy import (
     BigInteger,
     Boolean,
@@ -384,6 +385,28 @@ class UserAccount(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, server_default=func.now()
     )
+
+
+
+class BuyerNotification(Base):
+    """Persistent, account-owned notification for a buyer."""
+
+    __tablename__ = "buyer_notifications"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    account_id: Mapped[int] = mapped_column(
+        ForeignKey("user_accounts.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    category: Mapped[str] = mapped_column(String(40), nullable=False)
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    message: Mapped[str] = mapped_column(String(1000), nullable=False)
+    target_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    event_key: Mapped[str | None] = mapped_column(String(160), nullable=True, unique=True)
+    is_read: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.utcnow)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class AuthIdentity(Base):

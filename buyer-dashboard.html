@@ -737,6 +737,22 @@
 
 
 
+      <section id="buyerNotificationPanel" aria-label="Notifications"
+        style="margin:20px 0;padding:20px;border:1px solid var(--border,#e5dfd2);border-radius:16px;background:var(--surface,#fff);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div>
+            <div class="eyebrow">BUYER OS</div>
+            <h2 style="margin:4px 0;">Notifications <span id="buyerNotificationCount"
+              style="font-size:13px;font-weight:600;"></span></h2>
+          </div>
+          <button type="button" id="buyerNotificationsReadAll"
+            class="action-secondary">Mark all as read</button>
+        </div>
+        <div id="buyerNotificationsList" aria-live="polite" style="margin-top:14px;">
+          <p>Loading notifications...</p>
+        </div>
+      </section>
+
       <section class="selected-property-panel" id="selectedPropertyPanel" hidden aria-live="polite">
 
         <div class="eyebrow">Selected property</div>
@@ -1668,6 +1684,130 @@ async function loadBuyerWorkspace() {
       alert("Unable to log out. Please try again.");
     }
   });
+})();
+</script>
+
+
+<script>
+(function () {
+  const list = document.getElementById("buyerNotificationsList");
+  if (!list) return;
+
+  const count = document.getElementById("buyerNotificationCount");
+  const readAll = document.getElementById("buyerNotificationsReadAll");
+
+  function makeElement(tag, text, className) {
+    const el = document.createElement(tag);
+    if (text !== undefined) el.textContent = text;
+    if (className) el.className = className;
+    return el;
+  }
+
+  async function loadBuyerNotifications() {
+    try {
+      const [itemsResponse, countResponse] = await Promise.all([
+        fetch("/api/buyer/notifications?limit=30", { credentials: "same-origin" }),
+        fetch("/api/buyer/notifications/unread-count", { credentials: "same-origin" })
+      ]);
+
+      if (itemsResponse.status === 401 || countResponse.status === 401) {
+        list.textContent = "Sign in to view your notifications.";
+        return;
+      }
+      if (!itemsResponse.ok || !countResponse.ok) {
+        throw new Error("Unable to load notifications.");
+      }
+
+      const data = await itemsResponse.json();
+      const unread = await countResponse.json();
+      count.textContent = unread.unread_count
+        ? "(" + unread.unread_count + " unread)"
+        : "(all caught up)";
+
+      list.replaceChildren();
+      const items = data.notifications || [];
+
+      if (!items.length) {
+        list.append(makeElement("p", "You're all caught up. New updates will appear here."));
+        return;
+      }
+
+      items.forEach(function (item) {
+        const row = makeElement("div", undefined);
+        row.style.cssText =
+          "padding:13px 0;border-top:1px solid var(--border,#eee);display:flex;gap:12px;align-items:flex-start;";
+
+        const content = makeElement("div");
+        content.style.flex = "1";
+
+        const heading = makeElement("div", item.title);
+        heading.style.fontWeight = item.is_read ? "500" : "700";
+
+        const message = makeElement("p", item.message);
+        message.style.cssText = "margin:5px 0;font-size:14px;";
+
+        const date = makeElement("small",
+          item.created_at ? new Date(item.created_at).toLocaleString() : "");
+        date.style.opacity = ".7";
+
+        content.append(heading, message, date);
+        row.append(content);
+
+        if (!item.is_read) {
+          const button = makeElement("button", "Mark read");
+          button.type = "button";
+          button.className = "action-secondary";
+          button.addEventListener("click", async function () {
+            button.disabled = true;
+            try {
+              const response = await fetch(
+                "/api/buyer/notifications/" + encodeURIComponent(item.id) + "/read",
+                { method: "POST", credentials: "same-origin" }
+              );
+              if (!response.ok) throw new Error("Could not mark notification as read.");
+              await loadBuyerNotifications();
+            } catch (error) {
+              button.disabled = false;
+              alert(error.message);
+            }
+          });
+          row.append(button);
+        }
+
+        if (item.target_url) {
+          const open = makeElement("a", "Open");
+          open.href = item.target_url;
+          open.style.cssText = "align-self:center;white-space:nowrap;";
+          row.append(open);
+        }
+
+        list.append(row);
+      });
+    } catch (error) {
+      list.textContent = error.message || "Unable to load notifications.";
+    }
+  }
+
+  if (readAll) {
+    readAll.addEventListener("click", async function () {
+      readAll.disabled = true;
+      try {
+        const response = await fetch("/api/buyer/notifications/read-all", {
+          method: "POST",
+          credentials: "same-origin"
+        });
+        if (!response.ok) throw new Error("Could not update notifications.");
+        await loadBuyerNotifications();
+      } catch (error) {
+        alert(error.message);
+      } finally {
+        readAll.disabled = false;
+      }
+    });
+  }
+
+  window.loadBuyerNotifications = loadBuyerNotifications;
+  loadBuyerNotifications();
 })();
 </script>
 
