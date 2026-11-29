@@ -87,6 +87,17 @@ def create_inventory_hold(
         if (
             existing.buyer_account_id == buyer_account_id
             and existing.expires_at > now
+            and any(
+                event.transaction_id == transaction.id
+                and event.event_type == "inventory_hold_created"
+                and (event.details or {}).get("inventory_hold_id") == existing.id
+                for event in db.scalars(
+                    select(TransactionEvent).where(
+                        TransactionEvent.transaction_id == transaction.id,
+                        TransactionEvent.event_type == "inventory_hold_created",
+                    )
+                ).all()
+            )
         ):
             return existing
         raise ValueError("Inventory item is currently held by another buyer.")

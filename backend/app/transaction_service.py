@@ -163,7 +163,11 @@ def create_transaction(
             assignment.channel_partner_account_id if assignment else None
         ),
         transaction_type=transaction_type,
-        status="initiated",
+        status=(
+            "under_review"
+            if transaction_type == "direct_booking"
+            else "initiated"
+        ),
     )
     db.add(transaction)
     db.flush()
@@ -172,9 +176,13 @@ def create_transaction(
         TransactionEvent(
             transaction_id=transaction.id,
             actor_account_id=account.id,
-            event_type="transaction_created",
+            event_type=(
+                "direct_booking_requested"
+                if transaction_type == "direct_booking"
+                else "transaction_created"
+            ),
             from_status=None,
-            to_status="initiated",
+            to_status=transaction.status,
             details={"transaction_type": transaction_type},
         )
     )
@@ -268,4 +276,62 @@ def get_transaction(
         raise LookupError("Transaction not found.")
 
     authorize_transaction_access(db, transaction, account)
+    return transaction
+
+
+
+def decide_direct_booking(
+    db: Session,
+    transaction_id: int,
+    account: UserAccount,
+    action: str,
+) -> RealEstateTransaction:
+    """Allow an authorized developer to approve or reject a direct booking."""
+
+    transaction = db.scalar(
+        select(RealEstateTransaction)
+        .where(RealEstateTransaction.id == transaction_id)
+        .with_for_update()
+    )
+    if transaction is None:
+        raise LookupError("Transaction not found.")
+
+    if transaction.transaction_type != "direct_booking":
+        raise ValueError("This approval action is only for direct bookings.")
+
+    if transaction.status != "under_review":
+        raise ValueError("This direct-booking request is no longer awaiting review.")
+
+    action = (action or "").strip().casefold()
+    if action not in {"approve", "reject"}:
+        raise ValueError("Action must be approve or reject.")
+
+    if not _is_admin(account):
+        membership = _developer_membership(db, transaction, account)
+        if (
+            membership is None
+            or str(membership.role).casefold() not in DEVELOPER_WRITE_ROLES
+        ):
+            raise PermissionError(
+                "Only an authorized member of the property's developer organization can decide this request."
+            )
+
+    previous = transaction.status
+    transaction.status = "terms_agreed" if action == "approve" else "rejected"
+
+    db.add(
+        TransactionEvent(
+            transaction_id=transaction.id,
+            actor_account_id=account.id,
+            event_type=(
+                "direct_booking_approved"
+                if action == "approve"
+                else "direct_booking_rejected"
+            ),
+            from_status=previous,
+            to_status=transaction.status,
+            details={"decision": action},
+        )
+    )
+    db.flush()
     return transaction

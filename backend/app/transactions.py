@@ -24,6 +24,7 @@ from .transaction_service import (
     create_transaction,
     get_transaction,
     transition_transaction,
+    decide_direct_booking,
 )
 
 
@@ -43,6 +44,10 @@ class TransactionCreate(BaseModel):
 class TransactionStatusUpdate(BaseModel):
     to_status: str
     details: dict = Field(default_factory=dict)
+
+
+class DirectBookingDecision(BaseModel):
+    action: str
 
 
 class OfferCreate(BaseModel):
@@ -189,6 +194,31 @@ def update_transaction_status_endpoint(
             detail="The transaction update conflicts with current records.",
         ) from exc
 
+
+
+@router.post("/{transaction_id}/direct-booking-decision")
+def direct_booking_decision_endpoint(
+    transaction_id: int,
+    payload: DirectBookingDecision,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    account = resolve_session_account(request, db)
+    try:
+        transaction = decide_direct_booking(
+            db, transaction_id, account, payload.action
+        )
+        db.commit()
+        return _transaction_data(transaction)
+    except (PermissionError, LookupError, ValueError) as exc:
+        db.rollback()
+        _raise_service_error(exc)
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="The direct-booking decision conflicts with current records.",
+        ) from exc
 
 
 @router.post("/{transaction_id}/offers", status_code=201)
