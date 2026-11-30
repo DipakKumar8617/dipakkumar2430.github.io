@@ -3,11 +3,37 @@ from decimal import Decimal, InvalidOperation
 
 from sqlalchemy import select
 
-from .models import RealEstateTransaction, TransactionEvent, TransactionOffer
+from .models import BuyerNotification, PropertyListing, RealEstateTransaction, TransactionEvent, TransactionOffer
 from .transaction_service import authorize_transaction_access
 
 
 OFFERABLE_STATUSES = {"initiated", "under_review", "negotiating"}
+
+
+def _notify_buyer(db, transaction, actor, offer, action):
+    """Notify the transaction buyer when another participant acts."""
+    if transaction.buyer_account_id is None or actor.id == transaction.buyer_account_id:
+        return
+
+    listing = db.get(PropertyListing, transaction.property_listing_id)
+    property_title = listing.title if listing else f"property #{transaction.property_listing_id}"
+    amount = f"{offer.currency} {offer.amount}"
+
+    messages = {
+        "sent": ("New offer received", f"A new offer of {amount} was sent for {property_title}."),
+        "countered": ("New counter-offer received", f"A counter-offer of {amount} was sent for {property_title}."),
+        "accepted": ("Offer accepted", f"Your offer of {amount} for {property_title} was accepted."),
+        "rejected": ("Offer declined", f"Your offer of {amount} for {property_title} was declined."),
+    }
+    title, message = messages[action]
+    db.add(BuyerNotification(
+        account_id=transaction.buyer_account_id,
+        category="negotiation",
+        title=title,
+        message=message,
+        target_url="/buyer/journey",
+        event_key=f"transaction_offer_{action}:{offer.id}",
+    ))
 
 
 def _now():
@@ -139,6 +165,8 @@ def create_offer(
         "parent_offer_id": parent_offer_id,
     })
     db.flush()
+    _notify_buyer(db, transaction, actor, offer, 'sent')
+    db.flush()
     return offer
 
 
@@ -207,6 +235,8 @@ def respond_to_offer(
             "currency": next_currency,
         })
         db.flush()
+        _notify_buyer(db, transaction, actor, counter, 'countered')
+        db.flush()
         return counter
 
     offer.status = "accepted" if action == "accept" else "rejected"
@@ -225,6 +255,11 @@ def respond_to_offer(
         _event(db, transaction, actor, "offer_rejected",
                {"offer_id": offer.id})
 
+    db.flush()
+    _notify_buyer(
+        db, transaction, actor, offer,
+        "accepted" if action == "accept" else "rejected",
+    )
     db.flush()
     return offer
 
