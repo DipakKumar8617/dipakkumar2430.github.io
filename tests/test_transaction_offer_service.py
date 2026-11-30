@@ -182,6 +182,36 @@ def test_developer_offer_notifies_buyer_but_buyer_acceptance_does_not_self_notif
         db.close()
 
 
+def test_developer_rejection_notifies_buyer(client, monkeypatch):
+    monkeypatch.setattr(
+        offer_service,
+        "authorize_transaction_access",
+        lambda *args, **kwargs: None,
+    )
+    db = SessionLocal()
+    try:
+        transaction, buyer, developer = make_offer_test_data(db)
+        offer = offer_service.create_offer(
+            db, transaction.id, buyer, "125000"
+        )
+        db.commit()
+
+        rejected = offer_service.respond_to_offer(
+            db, transaction.id, offer.id, developer, "reject"
+        )
+        db.commit()
+
+        assert rejected.status == "rejected"
+        notification = db.query(BuyerNotification).filter_by(
+            account_id=buyer.id,
+            event_key=f"transaction_offer_rejected:{offer.id}",
+        ).one()
+        assert notification.title == "Offer declined"
+        assert notification.category == "negotiation"
+    finally:
+        db.close()
+
+
 def test_withdraw_offer_persists(client, monkeypatch):
     monkeypatch.setattr(
         offer_service,
