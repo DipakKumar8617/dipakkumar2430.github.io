@@ -13,7 +13,9 @@ from .inventory_hold_service import (
 )
 from .auth_dependencies import resolve_session_account
 from .database import get_db
-from .models import TransactionEvent
+from datetime import datetime, timezone
+
+from .models import Booking, InventoryHold, TransactionEvent
 from .transaction_offer_service import (
     create_offer,
     list_offers,
@@ -153,6 +155,50 @@ def get_transaction_endpoint(
         ).all()
 
         result = _transaction_data(transaction)
+
+        # Return server-owned recovery references to the authorized transaction
+        # owner so browser refreshes cannot create duplicate holds or bookings.
+        booking = db.scalar(
+            select(Booking)
+            .where(Booking.transaction_id == transaction.id)
+            .order_by(Booking.id.desc())
+        )
+
+        hold = None
+        if booking is not None:
+            hold = db.get(InventoryHold, booking.inventory_hold_id)
+        elif transaction.inventory_item_id is not None:
+            now = datetime.now(timezone.utc).replace(tzinfo=None)
+            hold = db.scalar(
+                select(InventoryHold)
+                .where(
+                    InventoryHold.inventory_item_id == transaction.inventory_item_id,
+                    InventoryHold.buyer_account_id == transaction.buyer_account_id,
+                    InventoryHold.status == "active",
+                    InventoryHold.expires_at > now,
+                )
+                .order_by(InventoryHold.expires_at.desc())
+            )
+
+        result["recoverable_hold"] = (
+            {
+                "id": hold.id,
+                "inventory_item_id": hold.inventory_item_id,
+                "status": hold.status,
+                "expires_at": hold.expires_at.isoformat(),
+            }
+            if hold is not None else None
+        )
+        result["recoverable_booking"] = (
+            {
+                "id": booking.id,
+                "inventory_hold_id": booking.inventory_hold_id,
+                "status": booking.status,
+                "expires_at": booking.expires_at.isoformat(),
+            }
+            if booking is not None else None
+        )
+
         result["events"] = [
             {
                 "id": event.id,

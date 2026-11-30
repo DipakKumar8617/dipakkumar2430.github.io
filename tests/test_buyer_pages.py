@@ -240,3 +240,31 @@ def test_direct_purchase_resume_recovers_server_inventory_assignment():
     assert wait_index < fetch_index < assignment_index < selection_index
     assert "savePurchaseState({inventoryItemId: assignedInventoryItemId})" in function
     assert "The server returned an invalid inventory assignment." in function
+
+
+def test_direct_purchase_resume_recovers_server_hold_and_booking():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    page = (root / "buyer-purchase.html").read_text(encoding="utf-8")
+    api = (root / "backend/app/transactions.py").read_text(encoding="utf-8")
+
+    assert '"recoverable_hold"' in api
+    assert '"recoverable_booking"' in api
+    assert "booking.inventory_hold_id" in api
+    assert "InventoryHold.expires_at > now" in api
+
+    start = page.index("async function completeDirectBooking(transactionId)")
+    end = page.index("// Investor demo state", start)
+    function = page[start:end]
+
+    assert "transaction.recoverable_hold" in function
+    assert "transaction.recoverable_booking" in function
+    assert "holdId:" in function
+    assert "bookingId:" in function
+    assert function.index("transaction.recoverable_hold") < function.index(
+        "await post(`/api/transactions/${transactionId}/hold`)"
+    )
+    assert function.index("transaction.recoverable_booking") < function.index(
+        "await post(`/api/transactions/${transactionId}/booking`"
+    )

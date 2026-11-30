@@ -821,6 +821,18 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
     // Recover the authoritative assignment after refresh; browser state may be stale.
     const transaction = await api(`/api/transactions/${transactionId}`);
     const serverInventoryItemId = transaction.inventory_item_id;
+    const recoveredHold = transaction.recoverable_hold || null;
+    const recoveredBooking = transaction.recoverable_booking || null;
+
+    // Replace potentially stale local IDs with the server's current records.
+    purchaseState.holdId =
+      recoveredBooking?.inventory_hold_id ?? recoveredHold?.id ?? null;
+    purchaseState.bookingId = recoveredBooking?.id ?? null;
+    savePurchaseState({
+      holdId: purchaseState.holdId,
+      bookingId: purchaseState.bookingId
+    });
+
     if (serverInventoryItemId != null) {
       const assignedInventoryItemId = Number(serverInventoryItemId);
       if (!Number.isInteger(assignedInventoryItemId) || assignedInventoryItemId <= 0) {
@@ -849,7 +861,11 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
       'Developer approved your request. Securing the selected inventory.';
 
     let hold = purchaseState.holdId
-      ? {id: purchaseState.holdId}
+      ? {
+          id: purchaseState.holdId,
+          status: recoveredHold?.status || 'active',
+          expires_at: recoveredHold?.expires_at
+        }
       : await post(`/api/transactions/${transactionId}/hold`);
 
     if (!hold.id) {
@@ -862,7 +878,11 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
       'Inventory secured. Creating or recovering your booking?';
 
     let booking = purchaseState.bookingId
-      ? {id: purchaseState.bookingId}
+      ? {
+          id: purchaseState.bookingId,
+          status: recoveredBooking?.status || 'awaiting_payment',
+          expires_at: recoveredBooking?.expires_at
+        }
       : await post(`/api/transactions/${transactionId}/booking`, {
           inventory_hold_id: hold.id
         });
