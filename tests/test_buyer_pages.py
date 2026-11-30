@@ -214,3 +214,29 @@ def test_buyer_dashboard_expired_session_uses_buyer_login():
     assert "window.location.replace('/buyer/login?next='" in source
     assert "window.location.replace('/index.html#login')" not in source
     assert "window.location.pathname + window.location.search" in source
+
+
+def test_direct_purchase_resume_recovers_server_inventory_assignment():
+    from pathlib import Path
+
+    html = (Path(__file__).resolve().parents[1] / "buyer-purchase.html").read_text(
+        encoding="utf-8"
+    )
+    start = html.index("async function completeDirectBooking(transactionId)")
+    end = html.index("// Investor demo state", start)
+    function = html[start:end]
+
+    wait_index = function.index("await waitForDeveloperDecision(transactionId)")
+    fetch_index = function.index(
+        "const transaction = await api(`/api/transactions/${transactionId}`)"
+    )
+    assignment_index = function.index(
+        "const serverInventoryItemId = transaction.inventory_item_id"
+    )
+    selection_index = function.index(
+        "if (purchaseState.inventoryItemId == null)"
+    )
+
+    assert wait_index < fetch_index < assignment_index < selection_index
+    assert "savePurchaseState({inventoryItemId: assignedInventoryItemId})" in function
+    assert "The server returned an invalid inventory assignment." in function

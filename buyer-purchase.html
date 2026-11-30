@@ -818,6 +818,18 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
   async function completeDirectBooking(transactionId) {
     await waitForDeveloperDecision(transactionId);
 
+    // Recover the authoritative assignment after refresh; browser state may be stale.
+    const transaction = await api(`/api/transactions/${transactionId}`);
+    const serverInventoryItemId = transaction.inventory_item_id;
+    if (serverInventoryItemId != null) {
+      const assignedInventoryItemId = Number(serverInventoryItemId);
+      if (!Number.isInteger(assignedInventoryItemId) || assignedInventoryItemId <= 0) {
+        throw new Error('The server returned an invalid inventory assignment.');
+      }
+      purchaseState.inventoryItemId = assignedInventoryItemId;
+      savePurchaseState({inventoryItemId: assignedInventoryItemId});
+    }
+
     if (purchaseState.inventoryItemId == null) {
       if (!selectedUnitId) {
         throw new Error(
