@@ -43,6 +43,11 @@ def create_inventory_hold(
     if transaction.buyer_account_id != buyer_account_id:
         raise PermissionError("Only the transaction buyer can hold this inventory.")
 
+    if transaction.status != "terms_agreed":
+        raise ValueError(
+            "Developer approval or accepted negotiation terms are required before an inventory hold."
+        )
+
     if transaction.inventory_item_id is None:
         raise ValueError(
             "Confirmed available inventory is required before an inventory hold."
@@ -61,11 +66,6 @@ def create_inventory_hold(
 
     if inventory.availability_status != "available":
         raise ValueError("Inventory item is no longer available.")
-
-    if transaction.status not in {
-        "initiated", "under_review", "negotiating", "terms_agreed"
-    }:
-        raise ValueError("Transaction is not eligible for an inventory hold.")
 
     # The inventory row lock serializes this cleanup with other acquisitions
     # for the same item on databases that support SELECT FOR UPDATE.

@@ -344,7 +344,7 @@ def assign_transaction_inventory(
     if transaction.status != "terms_agreed":
         raise HTTPException(
             status_code=409,
-            detail="Developer-accepted negotiation terms are required before assigning inventory.",
+            detail="Developer approval or accepted negotiation terms are required before assigning inventory.",
         )
 
     inventory = (

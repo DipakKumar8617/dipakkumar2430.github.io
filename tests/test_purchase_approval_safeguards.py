@@ -152,6 +152,8 @@ def test_inventory_hold_retry_reuses_same_transaction_hold(client):
     db = SessionLocal()
     try:
         buyer, admin, listing, inventory, transaction = setup_purchase(db)
+        decide_direct_booking(db, transaction.id, admin, "approve")
+        db.commit()
 
         first = create_inventory_hold(
             db, transaction_id=transaction.id, buyer_account_id=buyer.id
@@ -176,6 +178,8 @@ def test_hold_cannot_be_reused_by_another_transaction(client):
     db = SessionLocal()
     try:
         buyer, admin, listing, inventory, first_transaction = setup_purchase(db)
+        decide_direct_booking(db, first_transaction.id, admin, "approve")
+        db.commit()
 
         first_hold = create_inventory_hold(
             db,
@@ -191,6 +195,7 @@ def test_hold_cannot_be_reused_by_another_transaction(client):
             inventory_item_id=inventory.id,
             transaction_type="direct_booking",
         )
+        decide_direct_booking(db, second_transaction.id, admin, "approve")
         db.commit()
 
         with pytest.raises(ValueError, match="currently held"):

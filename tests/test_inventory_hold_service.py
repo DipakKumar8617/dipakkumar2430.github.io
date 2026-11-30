@@ -54,7 +54,7 @@ def _seed_hold_records(db, *, availability="available", second_buyer=False):
         property_listing_id=listing.id,
         inventory_item_id=inventory.id,
         transaction_type="direct_booking",
-        status="initiated",
+        status="terms_agreed",
     )
     db.add(transaction)
 
@@ -116,7 +116,7 @@ def test_active_hold_rejects_a_different_buyer(client):
             property_listing_id=transaction.property_listing_id,
             inventory_item_id=transaction.inventory_item_id,
             transaction_type="direct_booking",
-            status="initiated",
+            status="terms_agreed",
         )
         db.add(second_transaction)
         db.commit()
