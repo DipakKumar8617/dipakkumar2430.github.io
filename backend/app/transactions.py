@@ -325,7 +325,13 @@ def assign_transaction_inventory(
     request: Request,
     db: Session = Depends(get_db),
 ):
-    from .models import PropertyInventoryItem, RealEstateTransaction
+    from datetime import datetime, timezone
+    from .models import (
+        Booking,
+        InventoryHold,
+        PropertyInventoryItem,
+        RealEstateTransaction,
+    )
 
     account = resolve_session_account(request, db)
     if account is None or getattr(account, "role", None) != "buyer":
@@ -362,6 +368,51 @@ def assign_transaction_inventory(
             status_code=409,
             detail="That unit is unavailable or does not belong to this property.",
         )
+
+    # Repeating the same assignment is safe, including after a hold.
+    if transaction.inventory_item_id == inventory.id:
+        return {
+            "transaction_id": transaction.id,
+            "inventory_item_id": inventory.id,
+            "status": transaction.status,
+        }
+
+    # Never switch units after a booking has been created.
+    booking = (
+        db.query(Booking)
+        .filter(
+            Booking.transaction_id == transaction.id,
+            Booking.status.in_(["requested", "awaiting_payment", "confirmed"]),
+        )
+        .with_for_update()
+        .first()
+    )
+    if booking is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="Inventory cannot be changed after a booking has been created.",
+        )
+
+    # An active hold on the currently assigned unit must be released or expire
+    # before the buyer can select a different unit.
+    if transaction.inventory_item_id is not None:
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        active_hold = (
+            db.query(InventoryHold)
+            .filter(
+                InventoryHold.inventory_item_id == transaction.inventory_item_id,
+                InventoryHold.buyer_account_id == account.id,
+                InventoryHold.status == "active",
+                InventoryHold.expires_at > now,
+            )
+            .with_for_update()
+            .first()
+        )
+        if active_hold is not None:
+            raise HTTPException(
+                status_code=409,
+                detail="Release the active inventory hold before changing units.",
+            )
 
     transaction.inventory_item_id = inventory.id
     db.commit()

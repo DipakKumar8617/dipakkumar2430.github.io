@@ -484,12 +484,11 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
         unit.area_sqft == null ? null : `${Number(unit.area_sqft).toLocaleString('en-IN')} sq.ft.`
       ].filter(Boolean).join(' · ');
       return `<label class="unit-option">
-        <input type="radio" name="inventoryItem" value="${unit.id}" ${index === 0 ? 'checked' : ''}>
+        <input type="radio" name="inventoryItem" value="${unit.id}" ${Number(selectedUnitId) === Number(unit.id) ? 'checked' : ''}>
         <span class="unit-info"><span class="unit-name">${name}</span><span class="unit-meta">${details || 'Available unit'}</span></span>
         <span class="unit-price">${money(unit.price_inr)}</span>
       </label>`;
     }).join('');
-    selectedUnitId = units[0].id;
     updateContinueAvailability();
     $('unitList').querySelectorAll('input').forEach(input => input.addEventListener('change', () => {
       selectedUnitId = Number(input.value);
@@ -860,7 +859,20 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
     $('statusMessage').textContent =
       `Booking reference ${booking.id}. Opening or recovering secure payment?`;
 
-    await startPayment(booking);
+    const paymentResult = await startPayment(booking);
+
+    if (paymentResult?.payment_status === 'captured' &&
+        paymentResult?.booking_status === 'confirmation_pending') {
+      savePurchaseState({
+        paymentStatus: 'captured',
+        bookingStatus: 'confirmation_pending',
+        completed: false
+      });
+      $('statusMessage').textContent =
+        'Your payment was captured, but booking confirmation is pending reconciliation. Do not pay again. Check My Journey for updates.';
+      $('continuePurchase').textContent = 'Confirmation pending';
+      return;
+    }
 
     savePurchaseState({completed: true});
     $('statusMessage').textContent =
@@ -1155,7 +1167,9 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
         property_listing_id: propertyId,
         transaction_type: type
       };
-      if (selectedUnitId) transactionPayload.inventory_item_id = selectedUnitId;
+      if (type === 'negotiation' && selectedUnitId) {
+        transactionPayload.inventory_item_id = selectedUnitId;
+      }
 
       const result = await post('/api/transactions', transactionPayload);
 
@@ -1167,7 +1181,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
       savePurchaseState({
         transactionId,
         transactionType: type,
-        inventoryItemId: selectedUnitId || null,
+        inventoryItemId: type === 'direct_booking' ? null : (selectedUnitId || null),
         transactionStatus: result.status || (type === 'direct_booking' ? 'under_review' : 'initiated')
       });
 

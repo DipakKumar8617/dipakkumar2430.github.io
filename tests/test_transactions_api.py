@@ -207,3 +207,119 @@ def test_offer_endpoints_require_authentication(client):
         json={"amount": "100.00"},
     ).status_code == 401
     assert client.get("/api/transactions/10/offers").status_code == 401
+
+
+def _inventory_assignment_db(transaction, inventory, booking=None, hold=None):
+    from backend.app.models import Booking, InventoryHold, PropertyInventoryItem, RealEstateTransaction
+
+    values = {
+        RealEstateTransaction: transaction,
+        PropertyInventoryItem: inventory,
+        Booking: booking,
+        InventoryHold: hold,
+    }
+
+    class Query:
+        def __init__(self, model):
+            self.model = model
+
+        def filter(self, *args):
+            return self
+
+        def with_for_update(self):
+            return self
+
+        def first(self):
+            return values[self.model]
+
+    class FakeDB:
+        committed = False
+
+        def query(self, model):
+            return Query(model)
+
+        def commit(self):
+            self.committed = True
+
+    return FakeDB()
+
+
+def _assignment_records(current_unit_id=30, requested_unit_id=31):
+    transaction = SimpleNamespace(
+        id=10, buyer_account_id=1, property_listing_id=20,
+        inventory_item_id=current_unit_id, status="terms_agreed",
+    )
+    inventory = SimpleNamespace(
+        id=requested_unit_id, property_listing_id=20,
+        availability_status="available",
+    )
+    return transaction, inventory
+
+
+def test_assign_inventory_same_unit_is_idempotent(monkeypatch):
+    monkeypatch.setattr(
+        transactions, "resolve_session_account",
+        lambda request, db: SimpleNamespace(id=1, role="buyer"),
+    )
+    transaction, inventory = _assignment_records(30, 30)
+    db = _inventory_assignment_db(transaction, inventory)
+
+    result = transactions.assign_transaction_inventory(
+        10, transactions.InventoryAssignment(inventory_item_id=30),
+        SimpleNamespace(), db,
+    )
+
+    assert result["inventory_item_id"] == 30
+    assert db.committed is False
+
+
+def test_assign_inventory_rejects_unit_change_with_active_hold(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from fastapi import HTTPException
+
+    monkeypatch.setattr(
+        transactions, "resolve_session_account",
+        lambda request, db: SimpleNamespace(id=1, role="buyer"),
+    )
+    transaction, inventory = _assignment_records()
+    hold = SimpleNamespace(
+        inventory_item_id=30, buyer_account_id=1, status="active",
+        expires_at=datetime.now(timezone.utc).replace(tzinfo=None)
+        + timedelta(minutes=10),
+    )
+    db = _inventory_assignment_db(transaction, inventory, hold=hold)
+
+    with pytest.raises(HTTPException) as exc:
+        transactions.assign_transaction_inventory(
+            10, transactions.InventoryAssignment(inventory_item_id=31),
+            SimpleNamespace(), db,
+        )
+
+    assert exc.value.status_code == 409
+    assert "active inventory hold" in exc.value.detail.lower()
+    assert transaction.inventory_item_id == 30
+    assert db.committed is False
+
+
+def test_assign_inventory_rejects_unit_change_after_booking(monkeypatch):
+    from fastapi import HTTPException
+
+    monkeypatch.setattr(
+        transactions, "resolve_session_account",
+        lambda request, db: SimpleNamespace(id=1, role="buyer"),
+    )
+    transaction, inventory = _assignment_records()
+    db = _inventory_assignment_db(
+        transaction, inventory, booking=SimpleNamespace(status="requested"),
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        transactions.assign_transaction_inventory(
+            10, transactions.InventoryAssignment(inventory_item_id=31),
+            SimpleNamespace(), db,
+        )
+
+    assert exc.value.status_code == 409
+    assert "booking" in exc.value.detail.lower()
+    assert transaction.inventory_item_id == 30
+    assert db.committed is False
