@@ -1120,6 +1120,8 @@ def get_my_buyer_enquiries(
             "id": enquiry.id,
             "status": enquiry.status,
             "created_at": enquiry.created_at,
+            "staff_response": enquiry.staff_response,
+            "responded_at": enquiry.responded_at,
             "property_listing_id": enquiry.property_listing_id,
             "property": {
                 "id": listing.id,

@@ -444,6 +444,7 @@ h2{font:500 clamp(23px,2.5vw,30px) Fraunces,serif;margin:6px 0 5px;color:#1b352e
          <h3>${esc(p.title||('Property enquiry #'+e.id))}</h3>
          ${loc?`<p>${esc(loc)}</p>`:''}
          <div class="item-meta"><span class="meta-chip">${esc(date)}</span></div>
+         ${e.staff_response?`<div class="response-note" style="margin-top:12px;padding:12px 14px;border-left:3px solid var(--brass,#b89555);background:rgba(184,149,85,.08);border-radius:8px"><strong>Response from the property team</strong><p style="margin:6px 0 0;white-space:pre-wrap">${esc(e.staff_response)}</p>${e.responded_at?`<small class="muted">Responded ${esc(new Date(e.responded_at).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}))}</small>`:''}</div>`:''}
        </div></article>`;
      }).join('');
      if(!rows.length)list.innerHTML='<div class="empty"><strong>No enquiries yet</strong>Enquiries linked to your account will appear here.</div>';
