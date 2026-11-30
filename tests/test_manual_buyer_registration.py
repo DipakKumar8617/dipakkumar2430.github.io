@@ -211,3 +211,32 @@ def test_registration_does_not_link_enquiry_with_different_email(client):
 
     session = client.get("/api/session").json()
     assert session["authenticated"] is False
+
+def test_deactivated_buyer_cannot_password_login(client):
+    registration = client.post(
+        "/api/register",
+        json=registration_payload(),
+    )
+    assert registration.status_code == 201
+
+    with SessionLocal() as db:
+        account = db.scalar(
+            select(UserAccount).where(
+                UserAccount.email == "buyer.test@example.com"
+            )
+        )
+        assert account is not None
+        account.is_active = False
+        db.commit()
+
+    login = client.post(
+        "/api/auth/password/login",
+        json={
+            "identifier": "buyer.test@example.com",
+            "password": "TestPassword123!",
+        },
+    )
+
+    assert login.status_code == 401
+    assert login.json()["detail"] == "Invalid email or password."
+    assert client.get("/api/session").json()["authenticated"] is False

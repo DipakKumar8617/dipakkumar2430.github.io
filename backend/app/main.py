@@ -64,6 +64,26 @@ app.add_middleware(
     https_only=APP_ENV != "development",
 )
 
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    headers = {
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    }
+    for name, value in headers.items():
+        response.headers.setdefault(name, value)
+
+    if APP_ENV != "development":
+        response.headers.setdefault(
+            "Strict-Transport-Security",
+            "max-age=31536000",
+        )
+    return response
+
+
 # Local development OTPs are held in memory; restarting the server clears them.
 otp_records = {}
 OTP_TTL_SECONDS = 300
@@ -545,6 +565,7 @@ def buyer_password_login(
     if (
         account is None
         or account.role != "buyer"
+        or not account.is_active
         or not account.password_hash
         or not verify_password(payload.password, account.password_hash)
     ):
