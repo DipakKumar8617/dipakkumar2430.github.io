@@ -763,8 +763,11 @@ def google_login(
                 raise HTTPException(status_code=409, detail="An account with this email already exists.")
             account = db.get(UserAccount, identity.account_id)
 
-    if account is None or account.role != "buyer":
-        raise HTTPException(status_code=403, detail="This Google identity is not linked to a Buyer account.")
+    if account is None or account.role != "buyer" or not account.is_active:
+        raise HTTPException(
+            status_code=403,
+            detail="This Google identity is not linked to an active Buyer account.",
+        )
 
     user = {
         "account_id": account.id,

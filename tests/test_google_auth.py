@@ -77,3 +77,42 @@ def test_google_login_rejects_unverified_email(client, monkeypatch):
 
     assert response.status_code == 401
     assert client.get("/api/session").json()["authenticated"] is False
+
+def test_deactivated_google_buyer_cannot_sign_in(client, monkeypatch):
+    from sqlalchemy import select
+    from backend.app.database import SessionLocal
+    from backend.app.models import UserAccount
+
+    configure_google_verifier(monkeypatch, google_claims())
+
+    registration = client.post(
+        "/api/auth/google",
+        json={
+            "credential": "valid-test-google-credential",
+            "purpose": "buyer",
+        },
+    )
+    assert registration.status_code == 200
+
+    with SessionLocal() as db:
+        account = db.scalar(
+            select(UserAccount).where(
+                UserAccount.email == "google.buyer@example.com"
+            )
+        )
+        assert account is not None
+        account.is_active = False
+        db.commit()
+
+    client.post("/api/logout")
+
+    response = client.post(
+        "/api/auth/google",
+        json={
+            "credential": "valid-test-google-credential",
+            "purpose": "buyer",
+        },
+    )
+
+    assert response.status_code == 403
+    assert client.get("/api/session").json()["authenticated"] is False
