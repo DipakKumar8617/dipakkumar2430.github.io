@@ -368,6 +368,11 @@ def test_invitation_page_security_headers(client):
     assert response.headers.get("cache-control") == "no-store"
     assert response.headers.get("referrer-policy") == "no-referrer"
     assert response.headers.get("x-robots-tag") == "noindex, nofollow"
+    assert response.headers.get("x-content-type-options") == "nosniff"
+    assert response.headers.get("x-frame-options") == "DENY"
+    assert response.headers.get("permissions-policy") == (
+        "camera=(), microphone=(), geolocation=()"
+    )
 
 
 def test_channel_partner_cannot_access_admin_api(client):
