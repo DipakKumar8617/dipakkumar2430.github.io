@@ -281,7 +281,7 @@ h2{font:500 clamp(23px,2.5vw,30px) Fraunces,serif;margin:6px 0 5px;color:#1b352e
 
       if(paymentNode) paymentNode.textContent=payment
         ? payment.status==='captured'
-          ? 'Payment verified ? '+payment.currency+' '+Number(payment.amount).toLocaleString('en-IN')
+          ? (booking?.status==='confirmed' ? 'Payment captured ? ' : 'Payment captured ? booking confirmation pending ? ')+payment.currency+' '+Number(payment.amount).toLocaleString('en-IN')
           : 'Payment '+String(payment.status||'pending').replaceAll('_',' ')+' ? '+payment.currency+' '+Number(payment.amount).toLocaleString('en-IN')
         : booking ? 'Awaiting payment' : 'No payment initiated';
 

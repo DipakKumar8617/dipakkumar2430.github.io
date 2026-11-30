@@ -1021,7 +1021,7 @@ def get_buyer_journey(
                     PaymentAttempt.booking_id == booking.id,
                     PaymentAttempt.buyer_account_id == account.id,
                 )
-                .order_by(PaymentAttempt.created_at.desc())
+                .order_by(PaymentAttempt.created_at.desc(), PaymentAttempt.id.desc())
                 .limit(1)
             )
 
