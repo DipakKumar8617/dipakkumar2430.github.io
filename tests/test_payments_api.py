@@ -313,3 +313,154 @@ def test_refund_recovery_does_not_assume_uniqueness_after_search_limit(monkeypat
     assert calls[10] == "provider_refund_search_limit_reached"
     assert verification_calls == []
     assert db.commits == 1
+
+
+def test_payment_order_creation_locks_and_refreshes_attempt_before_gateway_call(monkeypatch):
+    from decimal import Decimal
+    from types import SimpleNamespace
+    from backend.app import payments
+
+    payment = SimpleNamespace(
+        id=91,
+        booking_id=12,
+        buyer_account_id=5,
+        provider="razorpay",
+        provider_order_id=None,
+        provider_payment_id=None,
+        amount=Decimal("25000.00"),
+        currency="INR",
+        status="created",
+        created_at=None,
+        updated_at=None,
+    )
+
+    class OrderDB:
+        def __init__(self):
+            self.commits = 0
+            self.rollbacks = 0
+            self.lock_statement = None
+
+        def commit(self):
+            self.commits += 1
+
+        def refresh(self, item):
+            pass
+
+        def scalar(self, statement):
+            self.lock_statement = statement
+            return payment
+
+        def rollback(self):
+            self.rollbacks += 1
+
+    db = OrderDB()
+    gateway_calls = []
+    gateway = SimpleNamespace(
+        config=SimpleNamespace(key_id="rzp_test_key"),
+        create_order=lambda **kwargs: (
+            gateway_calls.append(kwargs)
+            or {
+                "id": "order_once_91",
+                "amount": 2500000,
+                "currency": "INR",
+            }
+        ),
+    )
+
+    monkeypatch.setattr(
+        payments, "_buyer_account",
+        lambda request, db: SimpleNamespace(id=5),
+    )
+    monkeypatch.setattr(
+        payments, "create_payment_attempt",
+        lambda *args, **kwargs: payment,
+    )
+    monkeypatch.setattr(payments, "RazorpayGateway", lambda: gateway)
+    monkeypatch.setattr(
+        payments, "update_payment_status",
+        lambda db, payment_id, status: setattr(payment, "status", status),
+    )
+
+    result = payments.create_booking_payment(
+        booking_id=12,
+        request=object(),
+        idempotency_key="realiq-booking-12",
+        db=db,
+    )
+
+    assert db.lock_statement is not None
+    assert db.lock_statement._for_update_arg is not None
+    assert db.lock_statement.get_execution_options()["populate_existing"] is True
+    assert gateway_calls == [{
+        "payment_attempt_id": 91,
+        "amount": Decimal("25000.00"),
+        "currency": "INR",
+    }]
+    assert payment.provider_order_id == "order_once_91"
+    assert result["checkout"]["order_id"] == "order_once_91"
+    assert db.commits == 2
+
+
+def test_payment_order_creation_reuses_order_after_lock_refresh(monkeypatch):
+    from decimal import Decimal
+    from types import SimpleNamespace
+    from backend.app import payments
+
+    payment = SimpleNamespace(
+        id=92,
+        booking_id=13,
+        buyer_account_id=5,
+        provider="razorpay",
+        provider_order_id="order_already_saved",
+        provider_payment_id=None,
+        amount=Decimal("1000.00"),
+        currency="INR",
+        status="pending",
+        created_at=None,
+        updated_at=None,
+    )
+
+    class OrderDB:
+        def __init__(self):
+            self.commits = 0
+
+        def commit(self):
+            self.commits += 1
+
+        def refresh(self, item):
+            pass
+
+        def scalar(self, statement):
+            assert statement._for_update_arg is not None
+            return payment
+
+        def rollback(self):
+            pass
+
+    db = OrderDB()
+    gateway_calls = []
+    gateway = SimpleNamespace(
+        config=SimpleNamespace(key_id="rzp_test_key"),
+        create_order=lambda **kwargs: gateway_calls.append(kwargs),
+    )
+
+    monkeypatch.setattr(
+        payments, "_buyer_account",
+        lambda request, db: SimpleNamespace(id=5),
+    )
+    monkeypatch.setattr(
+        payments, "create_payment_attempt",
+        lambda *args, **kwargs: payment,
+    )
+    monkeypatch.setattr(payments, "RazorpayGateway", lambda: gateway)
+
+    result = payments.create_booking_payment(
+        booking_id=13,
+        request=object(),
+        idempotency_key="realiq-booking-13",
+        db=db,
+    )
+
+    assert result["checkout"]["order_id"] == "order_already_saved"
+    assert gateway_calls == []
+    assert db.commits == 1

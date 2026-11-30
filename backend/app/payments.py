@@ -129,19 +129,32 @@ def create_booking_payment(
         db.commit()
         db.refresh(payment)
 
-        # A retry with the same key reuses an already-created Razorpay order.
+        # Serialize provider-order creation for this internal payment attempt.
+        # Refresh after acquiring the lock so concurrent requests see the
+        # order ID committed by whichever request created it first.
+        payment = db.scalar(
+            select(PaymentAttempt)
+            .where(PaymentAttempt.id == payment.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if payment is None:
+            raise LookupError("Payment attempt not found.")
+
+        gateway = RazorpayGateway()
+
+        # A concurrent request may already have created the provider order.
         if payment.provider_order_id:
             return {
                 "payment": _payment_data(payment),
                 "checkout": {
-                    "key_id": RazorpayGateway().config.key_id,
+                    "key_id": gateway.config.key_id,
                     "order_id": payment.provider_order_id,
                     "amount": int(payment.amount * 100),
                     "currency": payment.currency,
                 },
             }
 
-        gateway = RazorpayGateway()
         order = gateway.create_order(
             payment_attempt_id=payment.id,
             amount=payment.amount,
