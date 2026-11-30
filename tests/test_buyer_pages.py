@@ -286,3 +286,45 @@ def test_payment_retry_reuses_failed_attempt_but_blocks_expired_booking_checkout
     assert "await loadRazorpay();" in function
     assert "['failed', 'cancelled', 'refunded']" not in function
     assert "realiq-booking-${booking.id}" in function
+
+
+def test_buyer_journey_endpoint_has_booking_and_payment_models(client):
+    from backend.app import buyer as buyer_routes
+    from backend.app.models import Booking, PaymentAttempt
+
+    assert buyer_routes.Booking is Booking
+    assert buyer_routes.PaymentAttempt is PaymentAttempt
+
+    login_with_otp(client, "+919876543220")
+    response = client.get("/api/buyer/journey")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_buyer_journey_summary_never_uses_an_older_booking_or_payment():
+    from pathlib import Path
+
+    source = (Path(__file__).resolve().parents[1] / "buyer-journey.html").read_text(
+        encoding="utf-8"
+    )
+    assert "const booking=latest?.booking||null;" in source
+    assert "const payment=latest?.payment||null;" in source
+    assert "journeys.find(x=>x.payment)" not in source
+    assert "bookings[0]" not in source
+
+
+def test_buyer_journey_exposes_only_safe_transaction_event_fields():
+    from pathlib import Path
+
+    source = (Path(__file__).resolve().parents[1] / "backend/app/buyer.py").read_text(
+        encoding="utf-8"
+    )
+    start = source.find("events = db.scalars(")
+    assert start >= 0, "Journey transaction-event query not found."
+    journey = source[start:start + 2200]
+    assert '"event_type": event.event_type' in journey
+    assert '"from_status": event.from_status' in journey
+    assert '"to_status": event.to_status' in journey
+    assert '"created_at": event.created_at' in journey
+    assert '"details": event.details' not in journey

@@ -17,6 +17,8 @@ from .database import get_db
 from .auth_dependencies import resolve_session_account
 from .models import (
     AuthIdentity,
+    Booking,
+    PaymentAttempt,
     BuyerEnquiry,
     BuyerProfile,
     PropertyListing,
@@ -27,6 +29,7 @@ from .models import (
     SavedPropertySearch,
     BuyerSiteVisit,
     RealEstateTransaction,
+    TransactionEvent,
 )
 
 router = APIRouter(prefix="/api/buyer", tags=["buyer"])
@@ -997,7 +1000,7 @@ def get_buyer_journey(
     transactions = db.scalars(
         select(RealEstateTransaction)
         .where(RealEstateTransaction.buyer_account_id == account.id)
-        .order_by(RealEstateTransaction.created_at.desc())
+        .order_by(RealEstateTransaction.created_at.desc(), RealEstateTransaction.id.desc())
     ).all()
 
     result = []
@@ -1030,6 +1033,12 @@ def get_buyer_journey(
             .order_by(TransactionOffer.created_at.desc(), TransactionOffer.id.desc())
         ).all()
 
+        events = db.scalars(
+            select(TransactionEvent)
+            .where(TransactionEvent.transaction_id == transaction.id)
+            .order_by(TransactionEvent.created_at.asc(), TransactionEvent.id.asc())
+        ).all()
+
         listing = db.get(PropertyListing, transaction.property_listing_id)
 
         result.append({
@@ -1037,6 +1046,16 @@ def get_buyer_journey(
             "transaction_type": transaction.transaction_type,
             "transaction_status": transaction.status,
             "created_at": transaction.created_at,
+            "events": [
+                {
+                    "id": event.id,
+                    "event_type": event.event_type,
+                    "from_status": event.from_status,
+                    "to_status": event.to_status,
+                    "created_at": event.created_at,
+                }
+                for event in events
+            ],
             "property": {
                 "id": listing.id,
                 "title": listing.title,

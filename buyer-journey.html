@@ -268,9 +268,10 @@ h2{font:500 clamp(23px,2.5vw,30px) Fraunces,serif;margin:6px 0 5px;color:#1b352e
       const rows=await get('/api/buyer/journey');
       const journeys=Array.isArray(rows)?rows:[];
       const latest=journeys[0];
-      const bookings=journeys.filter(x=>x.booking).map(x=>x.booking);
-      const booking=latest?.booking||bookings[0];
-      const payment=latest?.payment||journeys.find(x=>x.payment)?.payment;
+      // Summary cards must describe the newest request only.
+      // Older bookings and payments remain visible in their own history cards.
+      const booking=latest?.booking||null;
+      const payment=latest?.payment||null;
 
       if(bookingNode) bookingNode.textContent=booking
         ? 'Booking #'+booking.id+' ? '+String(booking.status||'pending').replaceAll('_',' ')
@@ -284,7 +285,7 @@ h2{font:500 clamp(23px,2.5vw,30px) Fraunces,serif;margin:6px 0 5px;color:#1b352e
           : 'Payment '+String(payment.status||'pending').replaceAll('_',' ')+' ? '+payment.currency+' '+Number(payment.amount).toLocaleString('en-IN')
         : booking ? 'Awaiting payment' : 'No payment initiated';
 
-      if(handoverNode) handoverNode.textContent=bookings.some(x=>x.status==='confirmed')
+      if(handoverNode) handoverNode.textContent=booking?.status==='confirmed'
         ? 'Booking confirmed ? Handover updates pending'
         : 'Awaiting confirmed booking';
 
@@ -303,6 +304,21 @@ h2{font:500 clamp(23px,2.5vw,30px) Fraunces,serif;margin:6px 0 5px;color:#1b352e
             ? 'Payment ? '+esc(String(paymentRecord.status||'pending').replaceAll('_',' '))+
               (paymentRecord.amount!=null?' ? '+esc(paymentRecord.currency||'INR')+' '+esc(Number(paymentRecord.amount).toLocaleString('en-IN')):'')
             : 'No payment record';
+          const events=item.events||[];
+          const eventsHtml=events.length
+            ? `<div class="offer-history"><strong>Transaction activity</strong>${
+                events.map(event=>{
+                  const label=String(event.event_type||'update').replaceAll('_',' ');
+                  const transition=event.to_status
+                    ? ' ? '+String(event.to_status).replaceAll('_',' ')
+                    : '';
+                  const date=event.created_at
+                    ? new Date(event.created_at).toLocaleString('en-IN')
+                    : '';
+                  return `<div class="offer-entry"><strong>${esc(label)}${esc(transition)}</strong><p>${esc(date)}</p></div>`;
+                }).join('')
+              }</div>`
+            : '';
           const offers=item.offers||[];
           const offersHtml=offers.length
             ? `<div class="offer-history"><strong>Negotiation history</strong>${
@@ -339,7 +355,7 @@ h2{font:500 clamp(23px,2.5vw,30px) Fraunces,serif;margin:6px 0 5px;color:#1b352e
               <span class="status-pill ${statusClass(transactionStatus)}">${esc(transactionStatus)}</span>
               <span class="meta-chip">Purchase request ${index+1}</span>
             </div>
-            <p>${esc(bookingText)}</p><p>${paymentText}</p>${offersHtml}${warning}${continueHtml}
+            <p>${esc(bookingText)}</p><p>${paymentText}</p>${eventsHtml}${offersHtml}${warning}${continueHtml}
           </div></article>`;
         }).join('');
 
