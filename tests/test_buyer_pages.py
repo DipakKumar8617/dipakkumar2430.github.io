@@ -205,3 +205,12 @@ def test_direct_purchase_resume_accepts_post_approval_states():
         "['terms_agreed', 'booking_pending', 'booked', 'completed'].includes(status)"
         in source
     )
+
+
+def test_buyer_dashboard_expired_session_uses_buyer_login():
+    from pathlib import Path
+
+    source = Path("buyer-dashboard.html").read_text(encoding="utf-8")
+    assert "window.location.replace('/buyer/login?next='" in source
+    assert "window.location.replace('/index.html#login')" not in source
+    assert "window.location.pathname + window.location.search" in source
