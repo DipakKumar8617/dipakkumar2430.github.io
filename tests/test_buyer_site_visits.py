@@ -1,10 +1,10 @@
-﻿from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import select
 
 from backend.app.database import SessionLocal
-from backend.app.models import BuyerSiteVisit, PropertyListing
+from backend.app.models import BuyerNotification, BuyerSiteVisit, PropertyListing
 from tests.test_buyer_profile import login_with_otp
 
 
@@ -164,3 +164,37 @@ def test_buyer_cannot_view_or_cancel_another_buyers_visit(client):
     owner_response = client.get("/api/buyer/site-visits")
     assert owner_response.status_code == 200
     assert [visit["id"] for visit in owner_response.json()] == [visit_id]
+
+
+def test_multiple_site_visit_requests_receive_distinct_notification_keys(client):
+    login_with_otp(client, "+919876500106")
+    listing_id = create_persisted_listing()
+
+    created_visits = []
+    for _ in range(2):
+        response = client.post(
+            f"/api/buyer/site-visits/{listing_id}",
+            json={"scheduled_at": future_visit_time()},
+        )
+        assert response.status_code == 201, response.text
+        created_visits.append(response.json()["id"])
+
+    with SessionLocal() as db:
+        notifications = db.scalars(
+            select(BuyerNotification)
+            .where(
+                BuyerNotification.category == "site_visit",
+                BuyerNotification.account_id.is_not(None),
+            )
+            .order_by(BuyerNotification.id.asc())
+        ).all()
+
+        requested = [
+            item for item in notifications
+            if item.event_key and item.event_key.startswith("site_visit_requested:")
+        ]
+
+        assert len(requested) == 2
+        assert {item.event_key for item in requested} == {
+            f"site_visit_requested:{visit_id}" for visit_id in created_visits
+        }
