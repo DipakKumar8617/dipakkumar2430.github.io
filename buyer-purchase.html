@@ -300,7 +300,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
             <strong>Direct Booking</strong>
             <span class="method-badge">Illustrative savings</span>
           </div>
-          <p>Choose a unit and proceed at the listed terms. Explore the indicative direct-purchase savings shown in the price breakdown.</p>
+          <p>Submit a request at the listed unit price without negotiating. Developer approval is required before you select an available unit and proceed to booking.</p>
         </label>
 
         <label class="method" id="negotiationMethod">
@@ -455,13 +455,15 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
   function updateContinueAvailability() {
     const type = document.querySelector('input[name="transactionType"]:checked')?.value;
     const canProceed = Boolean(property) &&
-      (type === 'negotiation' || Boolean(selectedUnitId));
+      (type === 'negotiation' || type === 'direct_booking' || Boolean(selectedUnitId));
     $('continuePurchase').disabled = !canProceed;
     $('continuePurchase').textContent = canProceed
       ? (type === 'negotiation' && !selectedUnitId
           ? 'Submit negotiation offer'
-          : 'Continue with selected option')
-      : 'Awaiting available inventory';
+          : type === 'direct_booking' && !selectedUnitId
+            ? 'Submit direct purchase request'
+            : 'Continue with selected option')
+      : 'Property details unavailable';
   }
 
   function renderUnits() {
@@ -469,7 +471,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
       selectedUnitId = null;
       $('unitList').innerHTML = `<div class="empty-state">
         <strong>Inventory availability is being confirmed</strong>
-        <p>You can still submit a negotiation proposal for this property. A confirmed available unit will be required before a booking, inventory hold, or payment can proceed.</p>
+        <p>You can submit a direct purchase request at the listed price or a negotiation proposal without selecting a unit. After developer approval, choose an available unit before the inventory hold, booking and payment.</p>
       </div>`;
       updateContinueAvailability();
       return;
@@ -812,8 +814,23 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
   async function completeDirectBooking(transactionId) {
     await waitForDeveloperDecision(transactionId);
 
+    if (purchaseState.inventoryItemId == null) {
+      if (!selectedUnitId) {
+        throw new Error(
+          'Developer approved your direct purchase. Select an available unit to continue to the inventory hold.'
+        );
+      }
+
+      const assigned = await post(
+        `/api/transactions/${transactionId}/inventory`,
+        { inventory_item_id: Number(selectedUnitId) }
+      );
+      purchaseState.inventoryItemId = Number(assigned.inventory_item_id);
+      savePurchaseState({inventoryItemId: purchaseState.inventoryItemId});
+    }
+
     $('statusMessage').textContent =
-      'Developer approved your request. Securing the selected inventory?';
+      'Developer approved your request. Securing the selected inventory.';
 
     let hold = purchaseState.holdId
       ? {id: purchaseState.holdId}
@@ -1116,9 +1133,8 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
     const type =
       document.querySelector('input[name="transactionType"]:checked')?.value;
 
-    if (!property || (type !== 'negotiation' && !selectedUnitId)) {
-      $('statusMessage').textContent =
-        'A real available unit must be confirmed before direct booking.';
+    if (!property) {
+      $('statusMessage').textContent = 'Load a valid property before continuing.';
       return;
     }
 

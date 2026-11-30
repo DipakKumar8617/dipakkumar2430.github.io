@@ -146,8 +146,8 @@ def create_transaction(
 
         if str(inventory_item.availability_status).casefold() != "available":
             raise ValueError("Inventory item is not available.")
-    elif transaction_type == "direct_booking":
-        raise ValueError("Confirmed available inventory is required for direct booking.")
+    # Direct-booking requests may be submitted without a unit.
+    # Inventory must be assigned after developer approval and before the hold.
 
     assignment = db.scalar(
         select(PropertyChannelPartnerAssignment).where(
