@@ -1,4 +1,4 @@
-﻿from tests.test_buyer_profile import login_with_otp
+from tests.test_buyer_profile import login_with_otp
 from backend.app.database import SessionLocal
 from backend.app.models import BuyerEnquiry, PropertyListing
 
@@ -195,3 +195,13 @@ def test_selected_property_survives_new_buyer_onboarding_redirect(client):
     assert 'id="selectedPropertyContext"' in onboarding.text
     assert "loadSelectedPropertyContext" in onboarding.text
     assert "selectedPropertyId" in onboarding.text
+
+
+def test_direct_purchase_resume_accepts_post_approval_states():
+    from pathlib import Path
+
+    source = Path("buyer-purchase.html").read_text(encoding="utf-8")
+    assert (
+        "['terms_agreed', 'booking_pending', 'booked', 'completed'].includes(status)"
+        in source
+    )
