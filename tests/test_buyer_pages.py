@@ -268,3 +268,21 @@ def test_direct_purchase_resume_recovers_server_hold_and_booking():
     assert function.index("transaction.recoverable_booking") < function.index(
         "await post(`/api/transactions/${transactionId}/booking`"
     )
+
+
+def test_payment_retry_reuses_failed_attempt_but_blocks_expired_booking_checkout():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    page = (root / "buyer-purchase.html").read_text(encoding="utf-8")
+
+    start = page.index("async function startPayment(booking)")
+    end = page.index("async function completeNegotiatedBooking", start)
+    function = page[start:end]
+
+    assert "['cancelled', 'refunded']" in function
+    assert "booking.expires_at" in function
+    assert "Date.now() >= bookingExpiry" in function
+    assert "await loadRazorpay();" in function
+    assert "['failed', 'cancelled', 'refunded']" not in function
+    assert "realiq-booking-${booking.id}" in function

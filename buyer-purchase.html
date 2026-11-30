@@ -703,10 +703,21 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
       };
     }
 
-    if (['failed', 'cancelled', 'refunded'].includes(paymentStatus)) {
+    if (['cancelled', 'refunded'].includes(paymentStatus)) {
       throw new Error(
-        `The existing payment attempt is ${paymentStatus}. Contact support or use the payment recovery process before retrying.`
+        `The existing payment attempt is ${paymentStatus}. Contact support before proceeding.`
       );
+    }
+
+    // Failed Razorpay attempts may retry against the same existing order.
+    // Never reopen checkout after the booking payment window expires.
+    if (booking.expires_at) {
+      const bookingExpiry = Date.parse(booking.expires_at);
+      if (Number.isFinite(bookingExpiry) && Date.now() >= bookingExpiry) {
+        throw new Error(
+          'This booking payment window has expired. Contact support for booking recovery. No new payment was initiated.'
+        );
+      }
     }
 
     await loadRazorpay();
