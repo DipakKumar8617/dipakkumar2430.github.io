@@ -609,7 +609,12 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
       const transaction = await api(`/api/transactions/${transactionId}`);
       const status = String(transaction.status || '').toLowerCase();
 
-      if (status === 'terms_agreed') return transaction;
+      // Approval is already complete once booking has started.
+      // Accept later lifecycle states so refresh/recovery never waits
+      // for a developer decision that has already happened.
+      if (['terms_agreed', 'booking_pending', 'booked', 'completed'].includes(status)) {
+        return transaction;
+      }
 
       if (['rejected', 'cancelled', 'expired'].includes(status)) {
         throw new Error(`The developer's decision is: ${status}. No booking or payment was created.`);
