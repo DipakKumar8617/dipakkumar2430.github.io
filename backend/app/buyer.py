@@ -1212,6 +1212,8 @@ def request_site_visit(
     )
 
     db.add(visit)
+    # Assign the database ID before constructing the unique notification key.
+    db.flush()
     db.add(BuyerNotification(
         account_id=account.id,
         category="site_visit",
