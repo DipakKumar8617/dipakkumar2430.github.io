@@ -16,13 +16,14 @@ from backend.app.models import (
     PropertyInventoryItem,
     RealEstateTransaction,
     TransactionOffer,
+    BuyerNotification,
 )
 from backend.app import transaction_offer_service as offer_service
 
 
 def make_offer_test_data(db):
-    buyer = UserAccount()
-    responder = UserAccount()
+    buyer = UserAccount(role="buyer")
+    responder = UserAccount(role="developer")
     db.add_all([buyer, responder])
     db.flush()
 
@@ -97,6 +98,12 @@ def test_offer_lifecycle_persists_in_database(client, monkeypatch):
 
         assert db.get(TransactionOffer, offer.id).status == "accepted"
         assert db.get(RealEstateTransaction, transaction.id).status == "terms_agreed"
+        notification = db.query(BuyerNotification).filter_by(
+            account_id=buyer.id,
+            event_key=f"transaction_offer_accepted:{offer.id}",
+        ).one()
+        assert notification.category == "negotiation"
+        assert notification.target_url == "/buyer/journey"
 
     finally:
         db.close()
@@ -131,7 +138,46 @@ def test_counteroffer_preserves_parent_child_history(client, monkeypatch):
         assert db.get(TransactionOffer, original.id).status == "countered"
         assert counter.parent_offer_id == original.id
         assert counter.status == "pending"
+        notification = db.query(BuyerNotification).filter_by(
+            account_id=buyer.id,
+            event_key=f"transaction_offer_countered:{counter.id}",
+        ).one()
+        assert notification.title == "New counter-offer received"
 
+    finally:
+        db.close()
+
+
+def test_developer_offer_notifies_buyer_but_buyer_acceptance_does_not_self_notify(
+    client, monkeypatch
+):
+    monkeypatch.setattr(
+        offer_service,
+        "authorize_transaction_access",
+        lambda *args, **kwargs: None,
+    )
+    db = SessionLocal()
+    try:
+        transaction, buyer, developer = make_offer_test_data(db)
+        offer = offer_service.create_offer(
+            db, transaction.id, developer, "140000"
+        )
+        db.commit()
+
+        notification = db.query(BuyerNotification).filter_by(
+            account_id=buyer.id,
+            event_key=f"transaction_offer_sent:{offer.id}",
+        ).one()
+        assert notification.title == "New offer received"
+
+        offer_service.respond_to_offer(
+            db, transaction.id, offer.id, buyer, "accept"
+        )
+        db.commit()
+
+        assert db.query(BuyerNotification).filter_by(
+            account_id=buyer.id
+        ).count() == 1
     finally:
         db.close()
 
