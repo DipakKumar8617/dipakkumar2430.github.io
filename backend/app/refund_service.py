@@ -14,13 +14,16 @@ ACTIVE_REFUND_STATUSES = {"requested", "submitted", "pending", "unknown"}
 
 def _money(value) -> Decimal:
     try:
-        amount = Decimal(str(value)).quantize(Decimal("0.01"))
+        amount = Decimal(str(value))
+        if not amount.is_finite() or amount <= 0:
+            raise ValueError("Refund amount must be positive.")
+        if amount != amount.quantize(Decimal("0.01")):
+            raise ValueError(
+                "Refund amount cannot have more than two decimal places."
+            )
+        return amount
     except (InvalidOperation, TypeError, ValueError) as exc:
         raise ValueError("Refund amount is invalid.") from exc
-
-    if not amount.is_finite() or amount <= 0:
-        raise ValueError("Refund amount must be positive.")
-    return amount
 
 
 def _required_text(value, name: str, limit: int = 128) -> str:

@@ -228,3 +228,13 @@ def test_confirmed_refund_rejects_mismatched_provider_details(
 
     assert calls == []
     assert refund.status == "pending"
+
+
+@pytest.mark.parametrize("amount", ["25.001", "0.001", "10.999"])
+def test_refund_money_rejects_sub_paise_precision(amount):
+    with pytest.raises(ValueError):
+        refund_service._money(amount)
+
+
+def test_refund_money_preserves_exact_paise_precision():
+    assert refund_service._money("25.10") == Decimal("25.10")
