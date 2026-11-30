@@ -1495,7 +1495,8 @@ async function loadBuyerWorkspace() {
 
         if (sessionResponse.status === 401 || profileResponse.status === 401) {
 
-          window.location.replace('/index.html#login');
+          const next = window.location.pathname + window.location.search;
+          window.location.replace('/buyer/login?next=' + encodeURIComponent(next));
 
           return;
 
@@ -1521,7 +1522,8 @@ async function loadBuyerWorkspace() {
 
         if (!sessionData.authenticated) {
 
-          window.location.replace('/index.html#login');
+          const next = window.location.pathname + window.location.search;
+          window.location.replace('/buyer/login?next=' + encodeURIComponent(next));
 
           return;
 
