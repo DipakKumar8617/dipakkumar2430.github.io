@@ -254,3 +254,23 @@ def test_confirmed_booking_rejects_a_different_payment_attempt():
         )
 
     db.add.assert_not_called()
+def test_negotiated_booking_requires_an_accepted_offer():
+    db = MagicMock()
+    transaction = make_transaction(transaction_type="negotiation")
+    db.scalar.side_effect = [
+        transaction,
+        None,
+        make_hold(),
+        make_inventory(),
+        None,
+    ]
+
+    with pytest.raises(ValueError, match="accepted offer"):
+        create_booking(
+            db,
+            transaction_id=10,
+            buyer_account_id=1,
+            inventory_hold_id=40,
+        )
+
+    db.add.assert_not_called()
