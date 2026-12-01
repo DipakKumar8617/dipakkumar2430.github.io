@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import config
+from .purchase_notifications import notify_buyer_purchase
 from .models import (
     Booking,
     InventoryHold,
@@ -169,6 +170,17 @@ def create_booking(
         )
     )
 
+    notify_buyer_purchase(
+        db,
+        transaction_id=transaction.id,
+        category="purchase",
+        title="Booking ready for payment",
+        message=(
+            "Your booking for {property_title} is ready for payment. "
+            "Complete payment before the booking hold expires."
+        ),
+        event_key=f"purchase_booking_payment_due:{booking.id}",
+    )
     db.flush()
     return booking
 
@@ -309,5 +321,13 @@ def confirm_booking_after_capture(
         )
     )
 
+    notify_buyer_purchase(
+        db,
+        transaction_id=booking.transaction_id,
+        category="purchase",
+        title="Booking confirmed",
+        message="Your booking for {property_title} is confirmed. Your payment was verified successfully.",
+        event_key=f"purchase_booking_confirmed:{booking.id}",
+    )
     db.flush()
     return booking
