@@ -57,7 +57,7 @@ def test_create_direct_booking_from_valid_hold():
     hold = make_hold()
     inventory = make_inventory()
 
-    db.scalar.side_effect = [transaction, None, hold, inventory]
+    db.scalar.side_effect = [transaction, None, hold, inventory, None]
 
     booking = create_booking(
         db,
@@ -152,7 +152,7 @@ def test_confirm_booking_after_verified_capture():
     hold = make_hold()
     inventory = make_inventory()
 
-    db.scalar.side_effect = [booking, payment, transaction, hold, inventory]
+    db.scalar.side_effect = [booking, payment, transaction, hold, inventory, None]
 
     result = confirm_booking_after_capture(
         db,

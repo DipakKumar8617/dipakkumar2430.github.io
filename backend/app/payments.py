@@ -18,6 +18,7 @@ from .booking_service import confirm_booking_after_capture
 from .auth_dependencies import resolve_session_account
 from .database import get_db
 from .models import Booking, PaymentAttempt, PaymentRefund, PaymentWebhookEvent
+from .purchase_notifications import notify_buyer_purchase
 from .payment_service import (
     claim_webhook_processing,
     create_payment_attempt,
@@ -663,6 +664,17 @@ async def razorpay_webhook(
                 "failed",
                 failure_code="provider_payment_failed",
             )
+
+            booking = db.get(Booking, payment.booking_id) if payment.booking_id else None
+            if booking is not None:
+                notify_buyer_purchase(
+                    db,
+                    transaction_id=booking.transaction_id,
+                    category="payment",
+                    title="Payment was not completed",
+                    message="Your payment for {property_title} was unsuccessful. You can retry from your buyer journey.",
+                    event_key=f"purchase_payment_failed:{payment.id}",
+                )
 
         else:
             mark_webhook_processed(db, event.id, ignored=True)

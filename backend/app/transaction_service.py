@@ -3,6 +3,7 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .purchase_notifications import notify_buyer_purchase
 from .models import (
     DeveloperOrganizationMembership,
     InventoryHold,
@@ -336,6 +337,20 @@ def decide_direct_booking(
             to_status=transaction.status,
             details={"decision": action},
         )
+    )
+    notify_buyer_purchase(
+        db,
+        transaction_id=transaction.id,
+        category="purchase",
+        title="Booking request approved" if action == "approve" else "Booking request declined",
+        message=(
+            "Your direct booking request for {property_title} was approved. "
+            "You can continue with inventory selection and booking."
+            if action == "approve"
+            else "Your direct booking request for {property_title} was declined. "
+            "You can review other available properties."
+        ),
+        event_key=f"purchase_direct_booking_{action}:{transaction.id}",
     )
     db.flush()
     return transaction
