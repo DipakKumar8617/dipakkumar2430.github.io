@@ -170,6 +170,17 @@ def test_developer_offer_notifies_buyer_but_buyer_acceptance_does_not_self_notif
         ).one()
         assert notification.title == "New offer received"
 
+        # Replaying the same event must not create a duplicate notification.
+        offer_service._notify_buyer(
+            db, transaction, developer, offer, "sent"
+        )
+        db.flush()
+
+        assert db.query(BuyerNotification).filter_by(
+            account_id=buyer.id,
+            event_key=f"transaction_offer_sent:{offer.id}",
+        ).count() == 1
+
         offer_service.respond_to_offer(
             db, transaction.id, offer.id, buyer, "accept"
         )
