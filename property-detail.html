@@ -997,6 +997,10 @@
             </form>
 
             <p id="siteVisitStatus" class="site-visit-status" role="status" aria-live="polite"></p>
+            <a id="siteVisitJourneyLink" href="/buyer/journey" hidden
+              style="display:inline-block;margin-top:12px;padding:12px 18px;border-radius:7px;background:var(--navy-900);color:white;text-decoration:none;font-weight:700;">
+              View My Journey ?
+            </a>
             <a id="siteVisitSignIn" href="/buyer/login" hidden>Sign in to request a visit</a>
           </section>
 
@@ -1485,6 +1489,7 @@
     const siteVisitSubmit = document.getElementById('siteVisitSubmit');
     const siteVisitStatus = document.getElementById('siteVisitStatus');
     const siteVisitSignIn = document.getElementById('siteVisitSignIn');
+    const siteVisitJourneyLink = document.getElementById('siteVisitJourneyLink');
 
     function updateSiteVisitMinimum() {
       const current = new Date();
@@ -1518,6 +1523,7 @@
       siteVisitSubmit.disabled = true;
       siteVisitStatus.textContent = 'Submitting your visit request...';
       siteVisitSignIn.hidden = true;
+      siteVisitJourneyLink.hidden = true;
 
       try {
         const response = await fetch(`/api/buyer/site-visits/${propertyId}`, {
@@ -1555,6 +1561,10 @@
           `Your site visit request was submitted. Current status: ${result?.status || 'requested'}. The appointment is not confirmed yet.`;
         siteVisitForm.reset();
         updateSiteVisitMinimum();
+
+        siteVisitJourneyLink.href =
+          `/buyer/journey?property_id=${encodeURIComponent(propertyId)}`;
+        siteVisitJourneyLink.hidden = false;
 
       } catch (error) {
         siteVisitStatus.textContent =
