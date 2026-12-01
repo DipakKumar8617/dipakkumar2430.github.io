@@ -11,20 +11,46 @@ OFFERABLE_STATUSES = {"initiated", "under_review", "negotiating"}
 
 
 def _notify_buyer(db, transaction, actor, offer, action):
-    """Notify the transaction buyer when another participant acts."""
+    """Create one account-owned notification for each negotiation event."""
     if transaction.buyer_account_id is None or actor.id == transaction.buyer_account_id:
         return
 
+    event_key = f"transaction_offer_{action}:{offer.id}"
+
+    # Idempotency: don't enqueue the same event twice.
+    existing = db.execute(
+        select(BuyerNotification.id).where(
+            BuyerNotification.event_key == event_key
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        return
+
     listing = db.get(PropertyListing, transaction.property_listing_id)
-    property_title = listing.title if listing else f"property #{transaction.property_listing_id}"
+    property_title = (
+        listing.title if listing else f"property #{transaction.property_listing_id}"
+    )
     amount = f"{offer.currency} {offer.amount}"
 
     messages = {
-        "sent": ("New offer received", f"A new offer of {amount} was sent for {property_title}."),
-        "countered": ("New counter-offer received", f"A counter-offer of {amount} was sent for {property_title}."),
-        "accepted": ("Offer accepted", f"Your offer of {amount} for {property_title} was accepted."),
-        "rejected": ("Offer declined", f"Your offer of {amount} for {property_title} was declined."),
+        "sent": (
+            "New offer received",
+            f"A new offer of {amount} was sent for {property_title}.",
+        ),
+        "countered": (
+            "New counter-offer received",
+            f"A counter-offer of {amount} was sent for {property_title}.",
+        ),
+        "accepted": (
+            "Offer accepted",
+            f"Your offer of {amount} for {property_title} was accepted.",
+        ),
+        "rejected": (
+            "Offer declined",
+            f"Your offer of {amount} for {property_title} was declined.",
+        ),
     }
+
     title, message = messages[action]
     db.add(BuyerNotification(
         account_id=transaction.buyer_account_id,
@@ -32,7 +58,7 @@ def _notify_buyer(db, transaction, actor, offer, action):
         title=title,
         message=message,
         target_url="/buyer/journey",
-        event_key=f"transaction_offer_{action}:{offer.id}",
+        event_key=event_key,
     ))
 
 
