@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .purchase_notifications import notify_buyer_purchase
+from .staff_notifications import notify_staff_for_property
 from .models import (
     DeveloperOrganizationMembership,
     InventoryHold,
@@ -192,6 +193,13 @@ def create_transaction(
         )
     )
     db.flush()
+    notify_staff_for_property(
+        db, listing.id, category="purchase",
+        title="New purchase request",
+        message=f"A buyer submitted a purchase request for {listing.title}.",
+        target_url=f"/dashboard?transaction_id={transaction.id}",
+        event_key=f"purchase_request_created:{transaction.id}",
+    )
 
     return transaction
 

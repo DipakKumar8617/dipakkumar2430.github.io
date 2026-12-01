@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from .database import get_db
 from .auth_dependencies import resolve_session_account
+from .staff_notifications import notify_staff_admins, notify_staff_for_property
 from .models import (
     AuthIdentity,
     Booking,
@@ -760,6 +761,21 @@ def create_buyer_enquiry(
         property_listing_id=payload.property_listing_id,
     )
     db.add(enquiry)
+    db.flush()
+    if enquiry.property_listing_id is None:
+        notify_staff_admins(
+            db, category="enquiry", title="New buyer enquiry",
+            message="A new buyer enquiry needs review.", target_url="/dashboard",
+            event_key=f"buyer_enquiry_created:{enquiry.id}",
+        )
+    else:
+        notify_staff_for_property(
+            db, enquiry.property_listing_id, category="enquiry",
+            title="New buyer enquiry",
+            message=f"A buyer has enquired about {listing.title}.",
+            target_url="/dashboard",
+            event_key=f"buyer_enquiry_created:{enquiry.id}",
+        )
     db.commit()
     db.refresh(enquiry)
     # Keep this enquiry attached to the browser session until the next stage
@@ -1224,6 +1240,13 @@ def request_site_visit(
         target_url="/buyer/journey",
         event_key=f"site_visit_requested:{visit.id}",
     ))
+    notify_staff_for_property(
+        db, listing.id, category="site_visit",
+        title="New site visit request",
+        message=f"A buyer requested a site visit for {listing.title}.",
+        target_url="/dashboard",
+        event_key=f"site_visit_requested:{visit.id}",
+    )
     db.commit()
     db.refresh(visit)
 

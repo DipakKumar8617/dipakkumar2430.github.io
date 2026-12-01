@@ -704,6 +704,39 @@ class StaffInvitation(Base):
     )
 
 
+class StaffNotification(Base):
+    __tablename__ = "staff_notifications"
+
+    __table_args__ = (
+        Index("ix_staff_notifications_account_read_created", "account_id", "is_read", "created_at"),
+        Index("ix_staff_notifications_property_created", "property_listing_id", "created_at"),
+        UniqueConstraint("event_key", name="uq_staff_notifications_event_key"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    account_id: Mapped[int] = mapped_column(
+        ForeignKey("user_accounts.id", name="fk_staff_notifications_account", ondelete="CASCADE"),
+        nullable=False,
+    )
+    organization_id: Mapped[int | None] = mapped_column(
+        ForeignKey("developer_organizations.id", name="fk_staff_notifications_organization", ondelete="SET NULL"),
+        nullable=True,
+    )
+    property_listing_id: Mapped[int | None] = mapped_column(
+        ForeignKey("property_listings.id", name="fk_staff_notifications_property", ondelete="SET NULL"),
+        nullable=True,
+    )
+    category: Mapped[str] = mapped_column(String(40), nullable=False)
+    title: Mapped[str] = mapped_column(String(180), nullable=False)
+    message: Mapped[str] = mapped_column(String(500), nullable=False)
+    target_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    event_key: Mapped[str] = mapped_column(String(180), nullable=False)
+    is_read: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
+    read_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=datetime.utcnow, server_default=func.now()
+    )
+
 
 class StaffAuditLog(Base):
     """Append-only record of administrative staff-management actions."""
