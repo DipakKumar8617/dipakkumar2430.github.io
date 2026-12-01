@@ -328,3 +328,21 @@ def test_buyer_journey_exposes_only_safe_transaction_event_fields():
     assert '"to_status": event.to_status' in journey
     assert '"created_at": event.created_at' in journey
     assert '"details": event.details' not in journey
+from pathlib import Path
+
+
+def test_negotiated_purchase_checks_approval_and_recovers_server_state():
+    page = (Path(__file__).resolve().parents[1] / "buyer-purchase.html").read_text(
+        encoding="utf-8"
+    )
+    start = page.index("async function completeNegotiatedBooking(transactionId)")
+    end = page.index("async function completeDirectBooking(transactionId)", start)
+    function = page[start:end]
+
+    approval_check = function.index("transactionStatus")
+    assignment = function.index("/inventory`")
+    assert approval_check < assignment
+    assert "transaction.recoverable_hold" in function
+    assert "transaction.recoverable_booking" in function
+    assert "transaction.inventory_item_id" in function
+    assert "No inventory assignment or payment was initiated." in function

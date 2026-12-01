@@ -778,45 +778,108 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
   }
 
   async function completeNegotiatedBooking(transactionId) {
-  if (purchaseState.inventoryItemId == null) {
-    if (!selectedUnitId) {
-      $('statusMessage').textContent =
-        'Select an available unit before continuing to the booking hold.';
-      return;
-    }
-    const assigned = await post(
-      `/api/transactions/${transactionId}/inventory`,
-      { inventory_item_id: Number(selectedUnitId) }
-    );
-    purchaseState.inventoryItemId = Number(assigned.inventory_item_id);
-  }
-
-
+    // Always load server state before making inventory, hold, or booking changes.
     const transaction = await api(`/api/transactions/${transactionId}`);
     const transactionStatus = String(transaction.status || '').toLowerCase();
-    if (!['terms_agreed', 'booking_pending'].includes(transactionStatus)) {
-      throw new Error('The developer has not accepted your offer yet, or this transaction is not ready for booking. No payment was initiated.');
+
+    if (!['terms_agreed', 'booking_pending', 'booked', 'completed'].includes(transactionStatus)) {
+      throw new Error(
+        'The developer has not accepted your offer yet, or this transaction is not ready for booking. No inventory assignment or payment was initiated.'
+      );
     }
 
+    const recoveredHold = transaction.recoverable_hold || null;
+    const recoveredBooking = transaction.recoverable_booking || null;
+
+    // The server's inventory assignment takes precedence over browser storage.
+    const serverInventoryItemId = transaction.inventory_item_id;
+
+    if (serverInventoryItemId != null) {
+      const assignedInventoryItemId = Number(serverInventoryItemId);
+      if (!Number.isInteger(assignedInventoryItemId) || assignedInventoryItemId <= 0) {
+        throw new Error('The server returned an invalid inventory assignment.');
+      }
+
+      purchaseState.inventoryItemId = assignedInventoryItemId;
+      savePurchaseState({inventoryItemId: assignedInventoryItemId});
+    } else {
+      // Only an approved transaction can receive a new unit assignment.
+      if (transactionStatus !== 'terms_agreed') {
+        throw new Error(
+          'The approved transaction has no recoverable inventory assignment. Contact support before proceeding.'
+        );
+      }
+
+      if (!selectedUnitId) {
+        throw new Error('Select an available unit before continuing to the booking hold.');
+      }
+
+      const assigned = await post(
+        `/api/transactions/${transactionId}/inventory`,
+        {inventory_item_id: Number(selectedUnitId)}
+      );
+
+      purchaseState.inventoryItemId = Number(assigned.inventory_item_id);
+      savePurchaseState({inventoryItemId: purchaseState.inventoryItemId});
+    }
+
+    // Recover authoritative hold and booking IDs after refresh.
+    purchaseState.holdId =
+      recoveredBooking?.inventory_hold_id ?? recoveredHold?.id ?? null;
+    purchaseState.bookingId = recoveredBooking?.id ?? null;
+
+    savePurchaseState({
+      holdId: purchaseState.holdId,
+      bookingId: purchaseState.bookingId
+    });
+
     $('statusMessage').textContent = 'Offer accepted. Securing inventory.';
+
     const hold = purchaseState.holdId
-      ? {id: purchaseState.holdId}
+      ? {
+          id: purchaseState.holdId,
+          status: recoveredHold?.status || 'active',
+          expires_at: recoveredHold?.expires_at
+        }
       : await post(`/api/transactions/${transactionId}/hold`);
-    if (!hold.id) throw new Error('Inventory hold was not confirmed.');
+
+    if (!hold.id) {
+      throw new Error('Inventory hold was not confirmed.');
+    }
+
     savePurchaseState({holdId: hold.id, holdStatus: hold.status || 'active'});
 
     const booking = purchaseState.bookingId
-      ? {id: purchaseState.bookingId}
+      ? {
+          id: purchaseState.bookingId,
+          status: recoveredBooking?.status || 'awaiting_payment',
+          expires_at: recoveredBooking?.expires_at
+        }
       : await post(`/api/transactions/${transactionId}/booking`, {
           inventory_hold_id: hold.id
         });
-    if (!booking.id) throw new Error('Booking reference was not returned.');
-    savePurchaseState({bookingId: booking.id, bookingStatus: booking.status || 'awaiting_payment'});
+
+    if (!booking.id) {
+      throw new Error('Booking reference was not returned.');
+    }
+
+    savePurchaseState({
+      bookingId: booking.id,
+      bookingStatus: booking.status || 'awaiting_payment'
+    });
 
     const result = await startPayment(booking);
+
     if (result?.payment_status === 'captured' &&
         result?.booking_status === 'confirmation_pending') {
-      savePurchaseState({paymentStatus: 'captured', bookingStatus: 'confirmation_pending'});
+      savePurchaseState({
+        paymentStatus: 'captured',
+        bookingStatus: 'confirmation_pending',
+        completed: false
+      });
+      $('statusMessage').textContent =
+        'Your payment was captured, but booking confirmation is pending. Do not pay again. Check My Journey for updates.';
+      $('continuePurchase').textContent = 'Confirmation pending';
       return;
     }
 

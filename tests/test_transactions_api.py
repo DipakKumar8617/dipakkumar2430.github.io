@@ -255,6 +255,36 @@ def _assignment_records(current_unit_id=30, requested_unit_id=31):
     )
     return transaction, inventory
 
+@pytest.mark.parametrize(
+    "status",
+    ["initiated", "rejected", "cancelled", "expired"],
+)
+def test_assign_inventory_rejects_transaction_without_approval(
+    monkeypatch, status
+):
+    from fastapi import HTTPException
+
+    monkeypatch.setattr(
+        transactions,
+        "resolve_session_account",
+        lambda request, db: SimpleNamespace(id=1, role="buyer"),
+    )
+    transaction, inventory = _assignment_records()
+    transaction.status = status
+    db = _inventory_assignment_db(transaction, inventory)
+
+    with pytest.raises(HTTPException) as exc:
+        transactions.assign_transaction_inventory(
+            10,
+            transactions.InventoryAssignment(inventory_item_id=31),
+            SimpleNamespace(),
+            db,
+        )
+
+    assert exc.value.status_code == 409
+    assert "approval" in exc.value.detail.lower()
+    assert transaction.inventory_item_id == 30
+    assert db.committed is False
 
 def test_assign_inventory_same_unit_is_idempotent(monkeypatch):
     monkeypatch.setattr(
