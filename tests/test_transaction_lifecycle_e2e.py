@@ -15,6 +15,7 @@ from backend.app.models import (
     PropertyListing,
     RealEstateTransaction,
     TransactionEvent,
+    TransactionOffer,
     UserAccount,
 )
 from backend.app.booking_service import (
@@ -341,6 +342,79 @@ def test_refund_cannot_exceed_remaining_captured_balance(client):
         assert get_refundable_balance(
             db, db.get(PaymentAttempt, payment.id)
         ) == Decimal("125000.00")
+
+    finally:
+        db.close()
+
+
+
+def test_accepted_negotiated_price_flows_through_booking_and_payment(client):
+    db = SessionLocal()
+
+    try:
+        buyer, listing, inventory, hold, transaction = (
+            create_lifecycle_records(db)
+        )
+        transaction.transaction_type = "negotiation"
+
+        accepted_offer = TransactionOffer(
+            transaction_id=transaction.id,
+            proposer_account_id=buyer.id,
+            amount=Decimal("97500.00"),
+            currency="INR",
+            status="accepted",
+            responded_at=datetime.now(timezone.utc).replace(tzinfo=None),
+        )
+        db.add(accepted_offer)
+        db.commit()
+
+        booking = create_booking(
+            db,
+            transaction_id=transaction.id,
+            buyer_account_id=buyer.id,
+            inventory_hold_id=hold.id,
+        )
+        db.commit()
+
+        assert booking.agreed_amount == Decimal("97500.00")
+        assert booking.agreed_amount != Decimal(str(inventory.price_inr))
+
+        payment = create_payment_attempt(
+            db,
+            booking_id=booking.id,
+            buyer_account_id=buyer.id,
+            provider="razorpay",
+            idempotency_key="negotiated-lifecycle-payment",
+        )
+        db.commit()
+
+        assert payment.amount == Decimal("97500.00")
+
+        capture = record_verified_capture(
+            db,
+            payment.id,
+            provider_transaction_id="negotiated-capture-001",
+            amount=Decimal("97500.00"),
+            currency="INR",
+            provider_payment_id="pay_negotiated_001",
+        )
+
+        confirmed = confirm_booking_after_capture(
+            db,
+            booking_id=booking.id,
+            payment_attempt_id=payment.id,
+        )
+        db.commit()
+
+        assert capture.entry_type == "capture"
+        assert confirmed.status == "confirmed"
+        assert confirmed.agreed_amount == Decimal("97500.00")
+        assert db.get(PaymentAttempt, payment.id).amount == Decimal("97500.00")
+        assert db.get(InventoryHold, hold.id).status == "converted"
+        assert db.get(PropertyInventoryItem, inventory.id).availability_status == (
+            "reserved"
+        )
+        assert db.get(RealEstateTransaction, transaction.id).status == "booked"
 
     finally:
         db.close()
