@@ -73,3 +73,20 @@ def test_buyer_notifications_are_isolated_between_accounts(client):
         first = db.get(BuyerNotification, first_id)
         assert first is not None
         assert first.is_read is False
+
+
+
+def test_buyer_dashboard_notification_bell_and_badge_wiring():
+    from pathlib import Path
+
+    html = (
+        Path(__file__).resolve().parents[1] / "buyer-dashboard.html"
+    ).read_text(encoding="utf-8")
+
+    assert 'id="buyerNotificationBell"' in html
+    assert 'id="buyerNotificationBadge"' in html
+    assert 'id="buyerNotificationsList"' in html
+    assert 'id="buyerNotificationsReadAll"' in html
+    assert '"/api/buyer/notifications/unread-count"' in html
+    assert '"/api/buyer/notifications/read-all"' in html
+    assert '"/api/buyer/notifications/" + encodeURIComponent(item.id) + "/read"' in html
