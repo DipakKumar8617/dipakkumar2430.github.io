@@ -716,7 +716,7 @@
 
     <div class="buyer-sidebar-logout">
       <button type="button" class="buyer-logout-button" id="buyerLogoutButton">
-        <span aria-hidden="true">?</span>
+        <span aria-hidden="true">??</span>
         <span>Log out</span>
       </button>
     </div>
@@ -731,7 +731,16 @@
 
         <div class="breadcrumb">RealIQ / Buyer OS / Overview</div>
 
-        <div class="user-chip" id="userLabel">Your account</div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <a href="#buyerNotificationPanel" id="buyerNotificationBell"
+             aria-label="View notifications"
+             style="position:relative;text-decoration:none;padding:9px 13px;border:1px solid var(--border,#e5dfd2);border-radius:12px;">
+            <span aria-hidden="true">?</span>
+            <span id="buyerNotificationBadge" hidden
+              style="position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:99px;background:#a77932;color:white;font-size:11px;display:none;align-items:center;justify-content:center;"></span>
+          </a>
+          <div class="user-chip" id="userLabel">Your account</div>
+        </div>
 
       </div>
 
@@ -1725,6 +1734,14 @@ async function loadBuyerWorkspace() {
       count.textContent = unread.unread_count
         ? "(" + unread.unread_count + " unread)"
         : "(all caught up)";
+
+      const badge = document.getElementById("buyerNotificationBadge");
+      if (badge) {
+        badge.textContent = unread.unread_count > 99 ? "99+" : String(unread.unread_count);
+        badge.hidden = !unread.unread_count;
+        badge.style.display = unread.unread_count ? "flex" : "none";
+        badge.setAttribute("aria-label", unread.unread_count + " unread notifications");
+      }
 
       list.replaceChildren();
       const items = data.notifications || [];
