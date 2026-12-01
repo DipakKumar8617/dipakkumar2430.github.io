@@ -480,3 +480,146 @@ def test_complete_approved_purchase_journey_requires_verified_capture(client):
 
     finally:
         db.close()
+
+def test_admin_recovers_captured_booking_and_replay_is_idempotent(client, monkeypatch):
+    from starlette.requests import Request
+    from backend.app import payments as payments_module
+
+    db = SessionLocal()
+    try:
+        buyer, admin, listing, inventory, transaction = setup_purchase(db)
+        developer, organization, membership = create_developer_membership(
+            db, transaction, role="owner", status="active"
+        )
+        decide_direct_booking(db, transaction.id, developer, "approve")
+        db.commit()
+
+        hold = create_inventory_hold(
+            db, transaction_id=transaction.id, buyer_account_id=buyer.id
+        )
+        db.commit()
+
+        booking = create_booking(
+            db,
+            transaction_id=transaction.id,
+            buyer_account_id=buyer.id,
+            inventory_hold_id=hold.id,
+        )
+        db.commit()
+
+        payment = create_payment_attempt(
+            db,
+            booking_id=booking.id,
+            buyer_account_id=buyer.id,
+            provider="razorpay",
+            idempotency_key="admin-recovery-e2e",
+        )
+        record_verified_capture(
+            db,
+            payment.id,
+            provider_transaction_id="admin-recovery-capture",
+            amount=Decimal("125000.00"),
+            currency="INR",
+            provider_payment_id="pay_admin_recovery",
+        )
+        db.commit()
+
+        monkeypatch.setattr(
+            payments_module,
+            "resolve_session_account",
+            lambda request, session: admin,
+        )
+        request = Request({
+            "type": "http",
+            "method": "POST",
+            "path": f"/api/payments/{payment.id}/recover-booking",
+            "headers": [],
+        })
+
+        result = payments_module.recover_captured_booking(
+            payment.id, request, db
+        )
+        assert result["booking_status"] == "confirmed"
+        assert result["payment_status"] == "captured"
+
+        replay = payments_module.recover_captured_booking(
+            payment.id, request, db
+        )
+        assert replay["booking_status"] == "confirmed"
+        assert db.get(InventoryHold, hold.id).status == "converted"
+    finally:
+        db.close()
+
+
+def test_admin_recovery_rejects_captured_payment_after_hold_expiry(
+    client, monkeypatch
+):
+    from starlette.requests import Request
+    from fastapi import HTTPException
+    from backend.app import payments as payments_module
+
+    db = SessionLocal()
+    try:
+        buyer, admin, listing, inventory, transaction = setup_purchase(db)
+        developer, organization, membership = create_developer_membership(
+            db, transaction, role="owner", status="active"
+        )
+        decide_direct_booking(db, transaction.id, developer, "approve")
+        db.commit()
+
+        hold = create_inventory_hold(
+            db, transaction_id=transaction.id, buyer_account_id=buyer.id
+        )
+        db.commit()
+
+        booking = create_booking(
+            db,
+            transaction_id=transaction.id,
+            buyer_account_id=buyer.id,
+            inventory_hold_id=hold.id,
+        )
+        db.commit()
+
+        payment = create_payment_attempt(
+            db,
+            booking_id=booking.id,
+            buyer_account_id=buyer.id,
+            provider="razorpay",
+            idempotency_key="expired-hold-recovery-e2e",
+        )
+        record_verified_capture(
+            db,
+            payment.id,
+            provider_transaction_id="expired-hold-capture",
+            amount=Decimal("125000.00"),
+            currency="INR",
+            provider_payment_id="pay_expired_hold",
+        )
+
+        hold.status = "expired"
+        db.commit()
+
+        monkeypatch.setattr(
+            payments_module,
+            "resolve_session_account",
+            lambda request, session: admin,
+        )
+        request = Request({
+            "type": "http",
+            "method": "POST",
+            "path": f"/api/payments/{payment.id}/recover-booking",
+            "headers": [],
+        })
+
+        with pytest.raises(HTTPException) as exc:
+            payments_module.recover_captured_booking(
+                payment.id, request, db
+            )
+
+        assert exc.value.status_code == 409
+        db.refresh(payment)
+        db.refresh(booking)
+        assert payment.status == "captured"
+        assert booking.status == "awaiting_payment"
+    finally:
+        db.close()
