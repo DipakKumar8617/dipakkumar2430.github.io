@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from .purchase_notifications import notify_buyer_purchase
 from .staff_notifications import notify_staff_for_property
 from .models import (
+    DeveloperOrganization,
     DeveloperOrganizationMembership,
     InventoryHold,
     PropertyChannelPartnerAssignment,
@@ -320,6 +321,16 @@ def decide_direct_booking(
         raise ValueError("Action must be approve or reject.")
 
     if not _is_admin(account):
+        organization = (
+            db.get(DeveloperOrganization, transaction.developer_organization_id)
+            if transaction.developer_organization_id is not None
+            else None
+        )
+        if organization is None or organization.verification_status != "verified":
+            raise PermissionError(
+                "The property's developer organization must be verified to decide this request."
+            )
+
         membership = _developer_membership(db, transaction, account)
         if (
             membership is None
