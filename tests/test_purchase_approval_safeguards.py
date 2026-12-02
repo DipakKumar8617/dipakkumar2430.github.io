@@ -208,7 +208,10 @@ def test_hold_cannot_be_reused_by_another_transaction(client):
         db.close()
 
 
-def create_developer_membership(db, transaction, role="owner", status="active"):
+def create_developer_membership(
+    db, transaction, role="owner", status="active",
+    verification_status="verified",
+):
     developer = UserAccount(
         full_name="Developer Membership Test",
         email=f"developer-{role}-{status}@example.test",
@@ -228,7 +231,7 @@ def create_developer_membership(db, transaction, role="owner", status="active"):
         postal_code="700001",
         contact_email="org@example.test",
         contact_phone="9876543210",
-        verification_status="verified",
+        verification_status=verification_status,
         submitted_by_account_id=developer.id,
     )
     db.add(organization)
@@ -290,6 +293,29 @@ def test_suspended_developer_member_cannot_approve(client):
 
         with pytest.raises(PermissionError):
             decide_direct_booking(db, transaction.id, developer, "approve")
+    finally:
+        db.close()
+
+
+@pytest.mark.parametrize(
+    "organization_status",
+    ["pending_verification", "rejected", "suspended"],
+)
+def test_unverified_developer_organization_cannot_decide_direct_booking(
+    client, organization_status
+):
+    db = SessionLocal()
+    try:
+        buyer, admin, listing, inventory, transaction = setup_purchase(db)
+        developer, organization, membership = create_developer_membership(
+            db, transaction, verification_status=organization_status
+        )
+
+        with pytest.raises(PermissionError, match="must be verified"):
+            decide_direct_booking(db, transaction.id, developer, "approve")
+
+        db.rollback()
+        assert db.get(RealEstateTransaction, transaction.id).status == "under_review"
     finally:
         db.close()
 
