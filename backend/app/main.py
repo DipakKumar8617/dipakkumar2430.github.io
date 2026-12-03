@@ -32,6 +32,7 @@ from .staff_site_visits import router as staff_site_visits_router
 from .staff_enquiries import router as staff_enquiries_router
 from .staff_notifications import router as staff_notifications_router
 from .channel_partners import router as channel_partners_router
+from .cp_leads import router as cp_leads_router, admin_router as cp_leads_admin_router
 from .developer_organizations import router as developer_organizations_router
 from .developer_inventory import router as developer_inventory_router
 from .transactions import router as transactions_router
@@ -50,6 +51,8 @@ app.include_router(staff_site_visits_router)
 app.include_router(staff_enquiries_router)
 app.include_router(staff_notifications_router)
 app.include_router(channel_partners_router)
+app.include_router(cp_leads_router)
+app.include_router(cp_leads_admin_router)
 
 SESSION_SECRET = os.getenv("SESSION_SECRET", "").strip()
 validate_runtime_configuration(SESSION_SECRET, APP_ENV)
