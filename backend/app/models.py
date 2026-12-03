@@ -114,6 +114,105 @@ class BuyerEnquiry(Base):
     )
 
 
+class CPLead(Base):
+    """CRM lifecycle state for a buyer enquiry, independent of CP ownership."""
+
+    __tablename__ = "cp_leads"
+
+    __table_args__ = (
+        CheckConstraint(
+            "stage IN ('new', 'contacted', 'qualified', 'site_visit', "
+            "'negotiation', 'converted', 'lost')",
+            name="ck_cp_lead_stage",
+        ),
+        UniqueConstraint("enquiry_id", name="uq_cp_lead_enquiry"),
+        Index("ix_cp_lead_stage_follow_up", "stage", "follow_up_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    enquiry_id: Mapped[int] = mapped_column(
+        ForeignKey("buyer_enquiries.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    stage: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="new", server_default="new"
+    )
+    follow_up_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    lost_reason: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+
+class CPLeadAssignment(Base):
+    """Append-only ownership periods for CP CRM leads."""
+
+    __tablename__ = "cp_lead_assignments"
+
+    __table_args__ = (
+        Index("uq_cp_lead_assignment_active_enquiry", "active_enquiry_id", unique=True),
+        Index("ix_cp_lead_assignment_enquiry", "enquiry_id"),
+        Index("ix_cp_lead_assignment_partner_active", "channel_partner_account_id", "ended_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    enquiry_id: Mapped[int] = mapped_column(
+        ForeignKey("buyer_enquiries.id", ondelete="RESTRICT"), nullable=False
+    )
+    channel_partner_account_id: Mapped[int] = mapped_column(
+        ForeignKey("user_accounts.id", ondelete="RESTRICT"), nullable=False
+    )
+    assigned_by_account_id: Mapped[int] = mapped_column(
+        ForeignKey("user_accounts.id", ondelete="RESTRICT"), nullable=False
+    )
+    assigned_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    ended_by_account_id: Mapped[int | None] = mapped_column(
+        ForeignKey("user_accounts.id", ondelete="RESTRICT"), nullable=True
+    )
+    active_enquiry_id: Mapped[int | None] = mapped_column(
+        Integer,
+        Computed(
+            "CASE WHEN ended_at IS NULL THEN enquiry_id ELSE NULL END",
+            persisted=True,
+        ),
+        nullable=True,
+    )
+
+
+class CPLeadActivity(Base):
+    """Append-only audit timeline for lead ownership and CRM interactions."""
+
+    __tablename__ = "cp_lead_activities"
+
+    __table_args__ = (
+        Index("ix_cp_lead_activity_enquiry_created", "enquiry_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    enquiry_id: Mapped[int] = mapped_column(
+        ForeignKey("buyer_enquiries.id", ondelete="RESTRICT"), nullable=False
+    )
+    assignment_id: Mapped[int | None] = mapped_column(
+        ForeignKey("cp_lead_assignments.id", ondelete="RESTRICT"), nullable=True
+    )
+    actor_account_id: Mapped[int] = mapped_column(
+        ForeignKey("user_accounts.id", ondelete="RESTRICT"), nullable=False
+    )
+    event_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    previous_stage: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    new_stage: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    follow_up_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
+
 class PropertyListing(Base):
     """A property record that is visible publicly only when explicitly published."""
 
