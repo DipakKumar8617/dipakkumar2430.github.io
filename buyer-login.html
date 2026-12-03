@@ -265,7 +265,7 @@ a:hover { text-decoration: underline; }
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.detail || "Unable to sign in. Check your details and try again.");
 
-        const destination = new URL(next || data.redirect || "/buyer/dashboard", window.location.origin);
+        const destination = new URL(data.redirect || next || "/buyer/dashboard", window.location.origin);
 
         // A stale inventory redirect should land on the buyer's dashboard.
         if (/^\/inventory\/?$/.test(destination.pathname)) {

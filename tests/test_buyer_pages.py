@@ -346,3 +346,29 @@ def test_negotiated_purchase_checks_approval_and_recovers_server_state():
     assert "transaction.recoverable_booking" in function
     assert "transaction.inventory_item_id" in function
     assert "No inventory assignment or payment was initiated." in function
+
+def test_profiled_buyer_returns_to_property_but_resumes_site_visit_in_dashboard(client):
+    login_with_otp(client, "+919876543220")
+
+    saved = client.put(
+        "/api/buyer/profile",
+        json={
+            "buyer_type": "indian_resident",
+            "full_name": "Returning Buyer",
+            "preferred_city": "Kolkata",
+        },
+    )
+    assert saved.status_code == 200
+
+    property_response = client.get("/buyer?property_id=42", follow_redirects=False)
+    assert property_response.status_code == 303
+    assert property_response.headers["location"] == "/property/42"
+
+    visit_response = client.get(
+        "/buyer?property_id=42&resume=site_visit",
+        follow_redirects=False,
+    )
+    assert visit_response.status_code == 303
+    assert visit_response.headers["location"] == (
+        "/buyer/dashboard?property_id=42&resume=site_visit"
+    )

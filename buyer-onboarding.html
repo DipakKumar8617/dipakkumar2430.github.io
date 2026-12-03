@@ -281,7 +281,7 @@
         showStatus('Profile saved. Opening your Buyer OS...');
         const propertyId = selectedPropertyId();
         window.location.assign(propertyId
-          ? `/buyer/dashboard?property_id=${propertyId}`
+          ? `/property/${propertyId}`
           : '/buyer/dashboard');
       } catch (error) {
         showStatus(error.message || 'Could not save your profile.', true);
