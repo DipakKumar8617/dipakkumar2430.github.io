@@ -222,9 +222,191 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
 #investorDemoPanel .demo-choice button{border:1px solid #b99a65;border-radius:9px;padding:11px 14px;background:#fffefa;color:#304638;font-weight:750;cursor:pointer}
 #investorDemoPanel .demo-choice button.primary{background:#304638;color:white}
 
+
+/* BUYER PURCHASE JOURNEY ? BUYER OS SIDEBAR */
+.buyer-purchase-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 1000;
+  width: 282px;
+  min-height: 100vh;
+  padding: 27px 18px 22px;
+  display: flex;
+  flex-direction: column;
+  color: #fffefa;
+  background:
+    radial-gradient(ellipse at 100% 25%, rgba(190,157,99,.13), transparent 38%),
+    linear-gradient(160deg,#1e3429,#263e30 65%,#172b22);
+  box-shadow: 8px 0 30px rgba(24,42,31,.10);
+}
+.bps-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 0 16px 24px;
+  color: #f5ead1;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(213,189,145,.28);
+}
+.bps-brand span {
+  font: 36px Georgia,serif;
+  letter-spacing: -.04em;
+}
+.bps-brand small {
+  color: #d1b985;
+  font-size: 9px;
+  letter-spacing: .22em;
+  font-weight: 800;
+}
+.bps-profile {
+  padding: 25px 12px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+.bps-avatar {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 8px;
+  border: 1px solid #c9a86b;
+  border-radius: 50%;
+  color: #e2c68e;
+  font: 24px Georgia,serif;
+}
+.bps-profile strong { font: 20px Georgia,serif; }
+.bps-profile span { color: #d3c7ad; font-size: 12px; }
+.bps-nav { display: grid; gap: 7px; }
+.bps-nav a {
+  min-height: 46px;
+  padding: 10px 13px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  border-radius: 10px;
+  color: #f8f5eb;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 650;
+  transition: background .2s,color .2s;
+}
+.bps-nav a span {
+  width: 23px;
+  color: #d8c394;
+  font-size: 22px;
+  text-align: center;
+}
+.bps-nav a:hover { background: rgba(255,255,255,.09); }
+.bps-nav a.active {
+  color: #26382b;
+  background: linear-gradient(110deg,#e8d2a3,#c6a365);
+}
+.bps-nav a.active span { color: #26382b; }
+.bps-current {
+  margin-top: 25px;
+  padding: 19px 12px;
+  border-top: 1px solid rgba(213,189,145,.28);
+  border-bottom: 1px solid rgba(213,189,145,.28);
+}
+.bps-section-label {
+  margin-bottom: 13px;
+  color: #d2b77f;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .16em;
+}
+.bps-current img {
+  width: 100%;
+  height: 112px;
+  margin-bottom: 11px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+.bps-property-copy { display: grid; gap: 5px; }
+.bps-property-copy strong {
+  color: #fffefa;
+  font: 17px Georgia,serif;
+  line-height: 1.3;
+}
+.bps-property-copy span {
+  color: #d7d4c8;
+  font-size: 11px;
+}
+.bps-current > a {
+  display: inline-block;
+  margin-top: 13px;
+  padding: 8px 12px;
+  border: 1px solid #c6a365;
+  border-radius: 30px;
+  color: #e6d1a4;
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 750;
+}
+.bps-logout {
+  margin-top: auto;
+  padding: 18px 12px 10px;
+  color: #eee5d2;
+  text-decoration: none;
+  font-size: 13px;
+}
+.bps-footer {
+  padding: 14px 12px 0;
+  color: rgba(226,205,164,.55);
+  font-size: 8px;
+  letter-spacing: .15em;
+}
+.purchase-shell {
+  max-width: 1240px;
+  width: calc(100% - 282px);
+  margin: 0 0 0 282px;
+  padding: 28px clamp(22px,3.5vw,54px) 80px;
+}
+@media(max-width:900px) {
+  .buyer-purchase-sidebar {
+    position: relative;
+    width: 100%;
+    min-height: 0;
+    padding: 13px 16px;
+  }
+  .bps-brand { padding: 0 4px 12px; }
+  .bps-brand span { font-size: 27px; }
+  .bps-profile,.bps-current,.bps-logout,.bps-footer { display: none; }
+  .bps-nav {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-top: 10px;
+  }
+  .bps-nav a {
+    flex: 0 0 auto;
+    min-height: 39px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .bps-nav a span { font-size: 17px; width: auto; }
+  .purchase-shell {
+    width: 100%;
+    margin: 0;
+    padding: 20px 18px 55px;
+  }
+}
+@media(max-width:480px) {
+  .bps-nav a { gap: 7px; }
+  .purchase-shell { padding: 16px 13px 45px; }
+}
+
 </style>
+  <link rel="stylesheet" href="/buyer-workspace-sidebar.css">
 </head>
 <body>
+
+
+
+
+
 <main class="purchase-shell">
   <nav class="topbar">
     <div class="brand">RealIQ</div>
@@ -524,6 +706,22 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
       ]);
       if (!propertyResponse.ok) throw new Error('This property is unavailable or could not be loaded.');
       property = await propertyResponse.json();
+
+      const sidebarImage = findImage(property);
+      const sidebarTitle = property.title || 'Selected property';
+      const sidebarLocation = [
+        property.locality, property.city, property.state
+      ].filter(Boolean).join(', ');
+
+      if ($('bpsPropertyTitle')) $('bpsPropertyTitle').textContent = sidebarTitle;
+      if ($('bpsPropertyLocation')) $('bpsPropertyLocation').textContent =
+        sidebarLocation || 'Location details pending';
+      $('bpsPropertyLink')?.setAttribute('href', `/property/${propertyId}`);
+
+      if (sidebarImage) {
+        $('bpsPropertyImage')?.setAttribute('src', sidebarImage);
+        if ($('bpsPropertyImage')) $('bpsPropertyImage').hidden = false;
+      }
       units = unitsResponse.ok ? await unitsResponse.json() : [];
       if (!Array.isArray(units)) units = [];
       units = units.filter(unit => unit.availability_status === 'available');
@@ -599,6 +797,25 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
       $('statusMessage').textContent =
         'Purchase progress could not be saved in this browser. Keep this page open while proceeding.';
     }
+  }
+
+  // Restore the exact transaction handed off by Buyer Journey.
+  const handoffTransactionId = Number(params.get('transaction_id'));
+  const handoffTransactionType = String(params.get('transaction_type') || '').toLowerCase();
+
+  if (
+    Number.isSafeInteger(handoffTransactionId) &&
+    handoffTransactionId > 0 &&
+    ['direct_booking', 'negotiation'].includes(handoffTransactionType)
+  ) {
+    if (String(purchaseState.transactionId || '') !== String(handoffTransactionId)) {
+      purchaseState = {};
+    }
+    savePurchaseState({
+      transactionId: handoffTransactionId,
+      transactionType: handoffTransactionType,
+      completed: false
+    });
   }
 
   async function waitForDeveloperDecision(transactionId) {
@@ -1387,5 +1604,6 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:inherit}
   });
 })();
 </script>
+  <script src="/buyer-workspace-sidebar.js"></script>
 </body>
 </html>

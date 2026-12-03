@@ -797,28 +797,19 @@
       display: flex; flex-wrap: wrap; gap: 8px 22px; padding-left: 20px;
     }
 </style>
-
+  <link rel="stylesheet" href="/buyer-workspace-sidebar.css">
 </head>
 
 <body>
 
-  <header>
-    <div class="nav">
-      <a class="logo" href="/">
-        <span class="mark">?</span>RealIQ
-      </a>
 
-      <nav class="links">
+
+
+
+  <nav class="links">
         <a href="/inventory">Discover properties</a>
       </nav>
-
-      <div class="nav-cta">
-        <a class="btn btn-ghost" href="/">Back to home</a>
-      </div>
-    </div>
-  </header>
-
-  <main class="detail-main">
+<main class="detail-main">
 
     <nav class="detail-breadcrumb" aria-label="Breadcrumb">
       <a href="/">Home</a>
@@ -1067,6 +1058,27 @@
       shortlistToggleSignIn.hidden = true;
 
       try {
+        const sessionResponse = await fetch('/api/session', {
+          headers: { Accept: 'application/json' }
+        });
+        const session = sessionResponse.ok
+          ? await sessionResponse.json()
+          : { authenticated: false };
+
+        if (!session.authenticated) {
+          shortlistToggleButton.disabled = false;
+          shortlistToggleButton.textContent = 'Save to shortlist';
+          shortlistToggleStatus.textContent = 'Sign in as a buyer to save this property.';
+          const returnUrl = window.location.pathname + window.location.search;
+          const authParams = new URLSearchParams({
+            next: returnUrl,
+            property_id: String(propertyId)
+          });
+          shortlistToggleSignIn.href = `/buyer/login?${authParams.toString()}`;
+          shortlistToggleSignIn.hidden = false;
+          return;
+        }
+
         const response = await fetch('/api/buyer/shortlist', {
           headers: { Accept: 'application/json' }
         });
@@ -1133,6 +1145,7 @@
           const authParams = new URLSearchParams({ next: returnUrl, property_id: String(propertyId) });
           shortlistToggleSignIn.href = `/buyer/login?${authParams.toString()}`;
           shortlistToggleSignIn.hidden = false;
+          window.location.assign(shortlistToggleSignIn.href);
           return;
         }
 
@@ -1408,11 +1421,9 @@
       loadPropertyShortlistState(property.id);
 
       continueButton.addEventListener('click', () => {
-        const params = new URLSearchParams({
-          property_id: String(property.id)
-        });
-
-        window.location.assign(`/buyer-purchase.html?${params.toString()}`);
+        window.location.assign(
+          `/buyer/continue?property_id=${encodeURIComponent(property.id)}`
+        );
       }, { once: true });
 
       loadingState.hidden = true;
@@ -1546,6 +1557,7 @@
           const authParams = new URLSearchParams({ next: returnUrl, property_id: String(propertyId) });
           siteVisitSignIn.href = `/buyer/login?${authParams.toString()}`;
           siteVisitSignIn.hidden = false;
+          window.location.assign(siteVisitSignIn.href);
           return;
         }
 
@@ -1635,16 +1647,18 @@
 
         // Record only a property already verified as published and available.
         // Tracking must never prevent the property page from rendering.
-        fetch(`/api/buyer/recently-viewed/${propertyId}`, {
-          method: 'POST',
+        fetch('/api/session', {
           headers: { Accept: 'application/json' }
-        }).then((response) => {
-          if (!response.ok) {
-            console.warn('Recently viewed tracking was not accepted.');
-          }
-        }).catch(() => {
-          console.warn('Recently viewed tracking is temporarily unavailable.');
-        });
+        }).then(response => response.ok ? response.json() : null)
+          .then(session => {
+            if (!session?.authenticated) return;
+            return fetch(`/api/buyer/recently-viewed/${propertyId}`, {
+              method: 'POST',
+              headers: { Accept: 'application/json' }
+            });
+          }).catch(() => {
+            // Guest tracking is optional and must never affect property rendering.
+          });
 
 
       } catch (error) {
@@ -1658,6 +1672,6 @@
 
     loadProperty();
   </script>
-
+  <script src="/buyer-workspace-sidebar.js"></script>
 </body>
 </html>

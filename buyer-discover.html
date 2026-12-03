@@ -176,9 +176,12 @@ h1{font:600 clamp(32px,4vw,48px) Fraunces,serif;margin:18px 0 8px}
 .buyer-logout-button:hover {background:#f3e9dc;border-color:#b58b59}
 .buyer-logout-button:disabled {opacity:.6;cursor:wait}
 </style>
-
+  <link rel="stylesheet" href="/buyer-workspace-sidebar.css">
 </head><body>
-<div class="shell"><aside>
+<div class="shell">
+
+
+<aside>
 <a class="logo" href="/">RealIQ</a>
 <div class="nav-label">Buyer workspace</div>
 <nav aria-label="Buyer navigation">
@@ -197,8 +200,6 @@ h1{font:600 clamp(32px,4vw,48px) Fraunces,serif;margin:18px 0 8px}
 </div>
 
 </aside>
-
-
 <main>
   <div class="crumb">RealIQ / Buyer OS / Discover</div>
   <h1>Discover properties</h1>
@@ -211,7 +212,7 @@ h1{font:600 clamp(32px,4vw,48px) Fraunces,serif;margin:18px 0 8px}
     <a class="button primary" href="/inventory">Explore live inventory&nbsp; ?</a>
   </section>
 
-  
+
   <section class="discover-section inventory-discovery" aria-labelledby="featuredHeading">
     <div class="section-heading">
       <div>
@@ -473,7 +474,7 @@ h1{font:600 clamp(32px,4vw,48px) Fraunces,serif;margin:18px 0 8px}
         credentials: 'same-origin'
       });
       if (!response.ok) throw new Error(`Delete failed (${response.status})`);
-    
+
 
   await loadSavedSearches();
     } catch {
@@ -621,5 +622,5 @@ h1{font:600 clamp(32px,4vw,48px) Fraunces,serif;margin:18px 0 8px}
   });
 })();
 </script>
-
+  <script src="/buyer-workspace-sidebar.js"></script>
 </body></html>
