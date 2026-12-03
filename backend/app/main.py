@@ -252,6 +252,28 @@ def buyer_register_page(request: Request):
         return RedirectResponse("/buyer", status_code=303)
     return FileResponse(PROJECT_ROOT / "buyer-register.html")
 
+@app.get("/buyer/continue", include_in_schema=False)
+def buyer_continue_page(request: Request, property_id: int):
+    if property_id < 1:
+        raise HTTPException(status_code=404, detail="Property not found.")
+
+    from urllib.parse import urlencode
+
+    purchase_url = f"/buyer-purchase.html?property_id={property_id}"
+
+    if not isinstance(request.session.get("user"), dict):
+        query = urlencode({
+            "property_id": property_id,
+            "next": purchase_url,
+        })
+        return RedirectResponse(
+            f"/buyer/login?{query}",
+            status_code=303,
+        )
+
+    return RedirectResponse(purchase_url, status_code=303)
+
+
 @app.get("/buyer")
 def buyer_entry(request: Request, db: Session = Depends(get_db)):
     if not isinstance(request.session.get("user"), dict):
@@ -938,6 +960,17 @@ def logout(request: Request):
     request.session.clear()
     return {"success": True}
 
+
+@app.get("/buyer-workspace-sidebar.css", include_in_schema=False)
+def buyer_workspace_sidebar_stylesheet():
+    return FileResponse(PROJECT_ROOT / "buyer-workspace-sidebar.css", media_type="text/css")
+
+
+@app.get("/buyer-workspace-sidebar.js", include_in_schema=False)
+def buyer_workspace_sidebar_script():
+    return FileResponse(PROJECT_ROOT / "buyer-workspace-sidebar.js", media_type="application/javascript")
+
+
 @app.get("/cinematic.css", include_in_schema=False)
 def cinematic_stylesheet():
     return FileResponse(PROJECT_ROOT / "cinematic.css", media_type="text/css")
@@ -950,6 +983,14 @@ def cinematic_script():
 @app.get("/drone.js", include_in_schema=False)
 def drone_script():
     return FileResponse(PROJECT_ROOT / "drone.js", media_type="application/javascript")
+
+@app.get("/homepage-navigation.js", include_in_schema=False)
+def homepage_navigation_script():
+    return FileResponse(
+        PROJECT_ROOT / "homepage-navigation.js",
+        media_type="application/javascript",
+    )
+
 
 @app.get("/homepage-inventory.js", include_in_schema=False)
 def homepage_inventory_script():

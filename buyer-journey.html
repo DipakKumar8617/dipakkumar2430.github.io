@@ -98,9 +98,12 @@ h2{font:500 clamp(23px,2.5vw,30px) Fraunces,serif;margin:6px 0 5px;color:#1b352e
 .offer-entry input{max-width:220px;padding:10px;border:1px solid var(--line);border-radius:8px}
 .offer-entry .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 </style>
+  <link rel="stylesheet" href="/buyer-workspace-sidebar.css">
 </head>
 <body>
 <div class="shell">
+
+
 <aside>
 <a class="logo" href="/">RealIQ</a>
 <div class="nav-label">Buyer workspace</div>
@@ -118,7 +121,6 @@ h2{font:500 clamp(23px,2.5vw,30px) Fraunces,serif;margin:6px 0 5px;color:#1b352e
 </button>
 </div>
 </aside>
-
 <main>
 <div class="crumb">RealIQ / Buyer OS / My journey</div>
 <section class="hero">
@@ -344,11 +346,15 @@ h2{font:500 clamp(23px,2.5vw,30px) Fraunces,serif;margin:6px 0 5px;color:#1b352e
             ? '<p class="status">Payment captured. Booking confirmation is still pending verification.</p>'
             : '';
           const propertyId=Number(item.property?.id);
-          const canContinue=propertyId>0&&['terms_agreed','booking_pending'].includes(
-            String(item.transaction_status||'').toLowerCase()
-          );
+          const transactionId=Number(item.transaction_id);
+          const transactionType=String(item.transaction_type||'').toLowerCase();
+          const canContinue=propertyId>0&&transactionId>0&&
+            ['direct_booking','negotiation'].includes(transactionType)&&
+            ['terms_agreed','booking_pending'].includes(
+              String(item.transaction_status||'').toLowerCase()
+            );
           const continueHtml=canContinue
-            ? `<div class="actions"><a class="btn primary" href="/buyer-purchase.html?property_id=${propertyId}">Continue to booking</a></div>`
+            ? `<div class="actions"><a class="btn primary" href="/buyer-purchase.html?property_id=${propertyId}&transaction_id=${transactionId}&transaction_type=${encodeURIComponent(transactionType)}">Continue to booking</a></div>`
             : '';
           return `<article class="item"><div class="item-body">
             <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
@@ -504,5 +510,6 @@ h2{font:500 clamp(23px,2.5vw,30px) Fraunces,serif;margin:6px 0 5px;color:#1b352e
  });
 })();
 </script>
+  <script src="/buyer-workspace-sidebar.js"></script>
 </body>
 </html>
