@@ -1524,12 +1524,14 @@ body {
   }
 }
 </style>
+  <link rel="stylesheet" href="/buyer-workspace-sidebar.css">
 </head>
 
 <body>
 
   <div class="layout">
-    <aside class="sidebar">
+
+<aside class="sidebar">
       <a class="logo" href="/">
         <span class="mark">R</span>RealIQ
       </a>
@@ -1835,6 +1837,8 @@ body {
     const stateInput = document.getElementById('filterState');
     const typeInput = document.getElementById('filterType');
     const sortInput = document.getElementById('filterSort');
+    if (stateInput) stateInput.closest('.filter-group, .filter-field')?.setAttribute('hidden', '');
+    if (sortInput) sortInput.closest('.filter-group, .filter-field')?.setAttribute('hidden', '');
 
     const minPriceInput = document.getElementById('minPrice');
     const maxPriceInput = document.getElementById('maxPrice');
@@ -1922,7 +1926,6 @@ body {
       return Boolean(
         searchInput.value.trim() ||
         cityInput.value.trim() ||
-        stateInput.value.trim() ||
         typeInput.value ||
         minPriceInput.value ||
         maxPriceInput.value ||
@@ -2115,7 +2118,6 @@ body {
       const values = {
         q: searchInput.value.trim(),
         city: cityInput.value.trim(),
-        state: stateInput.value.trim(),
         property_type: typeInput.value,
 
         min_price: minPriceInput.value,
@@ -2127,7 +2129,6 @@ body {
         min_area: minAreaInput.value,
         max_area: maxAreaInput.value,
 
-        sort: sortInput.value,
         page: String(page),
         page_size: pageSizeInput.value
       };
@@ -2197,29 +2198,12 @@ body {
         const card = document.createElement('article');
         card.className = 'property-card';
 
-        // Property image
-
-        const imageUrl = safeImageUrl(item.image_url);
-
-        if (imageUrl) {
-          const image = document.createElement('img');
-
-          image.className = 'property-image';
-          image.src = imageUrl;
-          image.alt = item.title;
-          image.loading = 'lazy';
-
-          card.appendChild(image);
-        } else {
-          addText(
-            card,
-            'div',
-            'property-image-placeholder',
-            'RealIQ Property'
-          );
-        }
-
-        // Property information
+        addText(
+          card,
+          'div',
+          'property-image-placeholder',
+          item.project_name || 'RealIQ Property'
+        );
 
         const body = document.createElement('div');
         body.className = 'property-body';
@@ -2228,26 +2212,34 @@ body {
           body,
           'div',
           'property-type',
-          String(item.property_type || '').replaceAll('_', ' ')
-        );
-
-        addText(body, 'h2', '', item.title);
-
-        addText(
-          body,
-          'p',
-          'property-location',
-          `${item.city}, ${item.state}`
+          String(item.property_type || item.item_type || 'Property').replaceAll('_', ' ')
         );
 
         addText(
           body,
-          'p',
-          'property-price',
-          formatPrice(item.price_inr)
+          'h2',
+          '',
+          item.property_title || item.project_name || 'Property unit'
         );
 
-        // Property metadata
+        if (item.project_name && item.property_title &&
+            item.project_name !== item.property_title) {
+          addText(body, 'p', 'property-meta', item.project_name);
+        }
+
+        if (item.unit_code) {
+          addText(body, 'p', 'property-meta', `Unit ${item.unit_code}`);
+        }
+
+        const location = [item.locality, item.city, item.state]
+          .filter(Boolean)
+          .join(', ');
+
+        if (location) {
+          addText(body, 'p', 'property-location', location);
+        }
+
+        addText(body, 'p', 'property-price', formatPrice(item.price_inr));
 
         const metadata = [];
 
@@ -2264,35 +2256,25 @@ body {
         }
 
         if (metadata.length) {
-          addText(body, 'p', 'property-meta', metadata.join(' Â· '));
+          addText(body, 'p', 'property-meta', metadata.join(' ? '));
         }
 
-        if (item.description) {
-          addText(
-            body,
-            'p',
-            'property-description',
-            item.description
-          );
+        if (item.developer_name) {
+          addText(body, 'p', 'property-description', `By ${item.developer_name}`);
         }
 
-        // Open property details
+        const propertyId = Number(item.property_listing_id);
 
-const propertyId = Number(item.id);
-
-if (Number.isSafeInteger(propertyId) && propertyId > 0) {
-  const detailButton = document.createElement('button');
-
-  detailButton.type = 'button';
-  detailButton.className = 'select-property-button';
-  detailButton.textContent = 'View property details';
-
-  detailButton.addEventListener('click', () => {
-    window.location.assign(`/property/${propertyId}`);
-  });
-
-  body.appendChild(detailButton);
-}
+        if (Number.isSafeInteger(propertyId) && propertyId > 0) {
+          const detailButton = document.createElement('button');
+          detailButton.type = 'button';
+          detailButton.className = 'select-property-button';
+          detailButton.textContent = 'View property details';
+          detailButton.addEventListener('click', () => {
+            window.location.assign(`/property/${propertyId}`);
+          });
+          body.appendChild(detailButton);
+        }
 
         card.appendChild(body);
         grid.appendChild(card);
@@ -2336,8 +2318,8 @@ if (Number.isSafeInteger(propertyId) && propertyId > 0) {
 
       if (totalListings === 0) {
         statusNode.textContent = filtered
-          ? 'No published properties match your search.'
-          : 'No published properties are currently available.';
+          ? 'No available units match your search.'
+          : 'No available units are currently listed.';
 
         emptyState.hidden = filtered;
         noMatches.hidden = !filtered;
@@ -2349,7 +2331,7 @@ if (Number.isSafeInteger(propertyId) && propertyId > 0) {
       noMatches.hidden = true;
 
       statusNode.textContent =
-        `${totalListings} published available propert${totalListings === 1 ? 'y' : 'ies'} found. ` +
+        `${totalListings} available unit${totalListings === 1 ? '' : 's'} found. ` +
         `Showing ${listings.length} on this page.`;
     }
 
@@ -2383,11 +2365,11 @@ if (Number.isSafeInteger(propertyId) && propertyId > 0) {
       const params = buildSearchParams(page);
 
       grid.setAttribute('aria-busy', 'true');
-      statusNode.textContent = 'Searching published properties...';
+      statusNode.textContent = 'Searching available units...';
 
       try {
         const response = await fetch(
-          `/api/buyer/inventory/search?${params.toString()}`,
+          `/api/buyer/inventory/units/search?${params.toString()}`,
           {
             method: 'GET',
             headers: {
@@ -2474,7 +2456,6 @@ if (Number.isSafeInteger(propertyId) && propertyId > 0) {
     const debouncedInputs = [
       searchInput,
       cityInput,
-      stateInput,
       minPriceInput,
       maxPriceInput,
       minBedroomsInput,
@@ -2491,7 +2472,6 @@ if (Number.isSafeInteger(propertyId) && propertyId > 0) {
 
     [
       typeInput,
-      sortInput,
       pageSizeInput
     ].forEach((input) => {
       input.addEventListener('change', () => {
@@ -2547,7 +2527,6 @@ if (Number.isSafeInteger(propertyId) && propertyId > 0) {
     const discoverPresetParams = new URLSearchParams(window.location.search);
     const discoverPresetFields = {
       city: cityInput,
-      state: stateInput,
       property_type: typeInput,
       min_price: minPriceInput,
       max_price: maxPriceInput,
@@ -2565,6 +2544,6 @@ if (Number.isSafeInteger(propertyId) && propertyId > 0) {
 
     loadInventory(1);
   </script>
-
+  <script src="/buyer-workspace-sidebar.js"></script>
 </body>
 </html>
