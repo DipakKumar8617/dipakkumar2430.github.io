@@ -1,0 +1,231 @@
+/* RealIQ BuyerOS ? sidebar-only visual enhancement */
+:root {
+  --buyer-forest: #1d3428;
+  --buyer-forest-deep: #172b21;
+  --buyer-gold: #c5a05c;
+  --buyer-gold-light: #dfc487;
+}
+
+/* Existing sidebars: preserve their original layout and dimensions. */
+.layout > aside.sidebar,
+.shell > aside,
+.profile-shell > aside.profile-sidebar {
+  box-sizing: border-box;
+  flex: 0 0 250px;
+  width: 250px;
+  min-width: 250px;
+  min-height: 100vh;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 29px 15px 18px !important;
+  color: #fffefa !important;
+  background:
+    radial-gradient(ellipse at 15% 95%,rgba(197,160,92,.09),transparent 38%),
+    linear-gradient(160deg,var(--buyer-forest),var(--buyer-forest-deep)) !important;
+  border-right: 1px solid rgba(197,160,92,.2) !important;
+  box-shadow: 8px 0 28px rgba(20,41,31,.08);
+}
+
+.layout > aside.sidebar .logo,
+.shell > aside .logo,
+.profile-sidebar .brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 12px 0;
+  color: #fffefa !important;
+  text-decoration: none;
+  font: 600 30px Georgia,'Times New Roman',serif !important;
+  letter-spacing: -1px;
+}
+
+.layout > aside.sidebar .mark {
+  border: 1px solid var(--buyer-gold);
+  color: var(--buyer-gold-light);
+}
+
+.layout > aside.sidebar .side-label,
+.shell > aside .nav-label,
+.profile-sidebar .nav-label {
+  margin: 47px 12px 17px;
+  color: #d6b879 !important;
+  font-size: 10px !important;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+
+.layout > aside.sidebar .side-nav,
+.shell > aside nav,
+.profile-sidebar .profile-nav {
+  display: grid;
+  gap: 7px;
+}
+
+.layout > aside.sidebar .side-nav a,
+.shell > aside nav a,
+.profile-sidebar .profile-nav a {
+  min-height: 47px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px !important;
+  border: 1px solid transparent;
+  border-radius: 8px !important;
+  color: #f4f3ec !important;
+  background: transparent !important;
+  text-decoration: none;
+  font-size: 13px !important;
+  font-weight: 550;
+  transition: background .18s,color .18s;
+}
+
+.layout > aside.sidebar .side-nav a:hover,
+.shell > aside nav a:hover,
+.profile-sidebar .profile-nav a:hover {
+  background: rgba(255,255,255,.08) !important;
+}
+
+.layout > aside.sidebar .side-nav a.active,
+.shell > aside nav a.active,
+.profile-sidebar .profile-nav a.active {
+  color: #fff !important;
+  background: linear-gradient(110deg,#d4ad65,#bd9148) !important;
+  box-shadow: 0 3px 12px rgba(0,0,0,.12);
+}
+
+.layout > aside.sidebar .side-bottom,
+.profile-sidebar .sidebar-bottom,
+.shell > aside .buyer-sidebar-logout {
+  color: #e0e4dc !important;
+}
+
+.layout > aside.sidebar .side-bottom,
+.profile-sidebar .sidebar-bottom {
+  margin-top: auto;
+  padding: 40px 12px 20px;
+  font-size: 11px;
+  line-height: 1.85;
+}
+
+.layout > aside.sidebar .buyer-sidebar-logout,
+.shell > aside .buyer-sidebar-logout,
+.profile-sidebar .buyer-sidebar-logout {
+  margin-top: auto;
+  padding: 18px 12px 10px;
+  border-top: 1px solid rgba(197,160,92,.5);
+}
+
+.layout > aside.sidebar .buyer-logout-button,
+.shell > aside .buyer-logout-button,
+.profile-sidebar .buyer-logout-button {
+  width: 100%;
+  min-height: 45px;
+  border: 1px solid rgba(197,160,92,.5);
+  border-radius: 8px;
+  color: #e7c47c;
+  background: rgba(255,255,255,.06);
+}
+
+/* Add-on sidebar for the two pages that had no BuyerOS sidebar. */
+.buyer-reference-sidebar {
+  position: fixed;
+  z-index: 1100;
+  inset: 0 auto 0 0;
+  width: 250px;
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 29px 15px 18px;
+  display: flex;
+  flex-direction: column;
+  color: #fffefa;
+  background:
+    radial-gradient(ellipse at 15% 95%,rgba(197,160,92,.09),transparent 38%),
+    linear-gradient(160deg,var(--buyer-forest),var(--buyer-forest-deep));
+  border-right: 1px solid rgba(197,160,92,.2);
+}
+.buyer-reference-sidebar .brand {
+  display:flex;align-items:center;gap:9px;
+  padding:5px 12px 0;color:#fffefa;
+  text-decoration:none;font:600 30px Georgia,serif;
+}
+.buyer-reference-sidebar .brand-mark {
+  width:31px;height:31px;display:grid;place-items:center;
+  border:1px solid var(--buyer-gold);color:var(--buyer-gold-light);
+}
+.buyer-reference-sidebar .tagline {
+  margin:13px 12px 47px;color:#d7b875;
+  font-size:10px;font-weight:800;letter-spacing:2px;
+}
+.buyer-reference-sidebar .label {
+  margin:0 12px 17px;color:#d6b879;
+  font-size:10px;font-weight:800;letter-spacing:1.4px;
+}
+.buyer-reference-sidebar nav { display:grid;gap:7px; }
+.buyer-reference-sidebar nav a {
+  min-height:47px;display:flex;align-items:center;gap:12px;
+  padding:10px 12px;border-radius:8px;
+  color:#f4f3ec;text-decoration:none;font-size:13px;font-weight:550;
+}
+.buyer-reference-sidebar nav a.active {
+  color:#fff;background:linear-gradient(110deg,#d4ad65,#bd9148);
+}
+.buyer-reference-sidebar nav a .nav-icon {
+  width:23px;color:#d7b875;text-align:center;font-size:20px;
+}
+.buyer-reference-sidebar .description {
+  margin:auto 12px 75px;color:#e0e4dc;
+  font-size:11px;line-height:1.85;
+}
+.buyer-reference-sidebar .back {
+  margin:0 12px 18px;padding:13px;
+  border:1px solid rgba(197,160,92,.6);border-radius:8px;
+  color:#e7c47c;text-decoration:none;text-align:center;font-size:12px;
+}
+body.buyer-reference-detail .detail-main,
+body.buyer-reference-purchase .purchase-shell {
+  margin-left:250px !important;
+}
+body.buyer-reference-purchase .purchase-shell {
+  width:calc(100% - 250px) !important;
+  max-width:none !important;
+}
+@media(max-width:760px) {
+  .layout > aside.sidebar,
+  .shell > aside,
+  .profile-shell > aside.profile-sidebar,
+  .buyer-reference-sidebar {
+    position:relative;inset:auto;width:100%;min-width:0;
+    height:auto;min-height:0;max-height:none;
+    padding:12px 14px !important;overflow:visible;
+  }
+  .layout > aside.sidebar .side-label,
+  .shell > aside .nav-label,
+  .profile-sidebar .nav-label,
+  .buyer-reference-sidebar .tagline,
+  .buyer-reference-sidebar .label,
+  .buyer-reference-sidebar .description,
+  .buyer-reference-sidebar .back {
+    display:none;
+  }
+  .layout > aside.sidebar .side-nav,
+  .shell > aside nav,
+  .profile-sidebar .profile-nav,
+  .buyer-reference-sidebar nav {
+    display:flex;gap:5px;overflow-x:auto;padding-top:10px;
+  }
+  .layout > aside.sidebar .side-nav a,
+  .shell > aside nav a,
+  .profile-sidebar .profile-nav a,
+  .buyer-reference-sidebar nav a {
+    flex:0 0 auto;min-height:38px;padding:8px 10px !important;
+    font-size:11px !important;
+  }
+  body.buyer-reference-detail .detail-main,
+  body.buyer-reference-purchase .purchase-shell {
+    width:100% !important;margin:0 !important;
+  }
+}
