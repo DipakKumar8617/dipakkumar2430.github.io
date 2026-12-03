@@ -256,10 +256,28 @@ def buyer_register_page(request: Request):
 def buyer_entry(request: Request, db: Session = Depends(get_db)):
     if not isinstance(request.session.get("user"), dict):
         return _buyer_login_redirect(request)
+
     account, _provider, _subject = authenticated_account(request, db)
     profile = find_profile(db, account.id)
-    destination = "/buyer/dashboard" if profile else "/buyer/onboarding"
-    return RedirectResponse(destination + _buyer_property_suffix(request), status_code=303)
+    property_id = _selected_property_id(request)
+    resume = request.query_params.get("resume")
+
+    if not profile:
+        return RedirectResponse(
+            "/buyer/onboarding" + _buyer_property_suffix(request),
+            status_code=303,
+        )
+
+    if resume == "site_visit":
+        destination = "/buyer/dashboard" + _buyer_property_suffix(request)
+        separator = "&" if "?" in destination else "?"
+        destination += f"{separator}resume=site_visit"
+    elif property_id:
+        destination = f"/property/{property_id}"
+    else:
+        destination = "/buyer/dashboard"
+
+    return RedirectResponse(destination, status_code=303)
 
 
 @app.get("/buyer/onboarding")
