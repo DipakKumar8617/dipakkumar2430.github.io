@@ -515,6 +515,126 @@ def get_public_property_inventory_items(
     ]
 
 
+
+
+@router.get("/inventory/units/search")
+def search_public_inventory_units(
+    q: str | None = Query(default=None, max_length=120),
+    city: str | None = Query(default=None, max_length=100),
+    property_type: Literal[
+        "apartment", "villa", "plot", "commercial", "other"
+    ] | None = None,
+    min_price: int | None = Query(default=None, ge=0),
+    max_price: int | None = Query(default=None, ge=0),
+    min_bedrooms: int | None = Query(default=None, ge=0),
+    max_bedrooms: int | None = Query(default=None, ge=0),
+    min_area: int | None = Query(default=None, ge=1),
+    max_area: int | None = Query(default=None, ge=1),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=12, ge=1, le=48),
+    db: Session = Depends(get_db),
+):
+    """Search available units across published property projects."""
+    if min_price is not None and max_price is not None and min_price > max_price:
+        raise HTTPException(status_code=422, detail="min_price cannot exceed max_price")
+    if min_bedrooms is not None and max_bedrooms is not None and min_bedrooms > max_bedrooms:
+        raise HTTPException(status_code=422, detail="min_bedrooms cannot exceed max_bedrooms")
+    if min_area is not None and max_area is not None and min_area > max_area:
+        raise HTTPException(status_code=422, detail="min_area cannot exceed max_area")
+
+    filters = [
+        PropertyListing.is_published.is_(True),
+        PropertyListing.availability_status == "available",
+        PropertyInventoryItem.availability_status == "available",
+    ]
+
+    if q and q.strip():
+        keyword = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = f"%{keyword}%"
+        filters.append(or_(
+            PropertyListing.title.ilike(pattern, escape="\\"),
+            PropertyListing.project_name.ilike(pattern, escape="\\"),
+            PropertyListing.city.ilike(pattern, escape="\\"),
+            PropertyListing.locality.ilike(pattern, escape="\\"),
+            PropertyInventoryItem.unit_code.ilike(pattern, escape="\\"),
+        ))
+
+    if city and city.strip():
+        filters.append(func.lower(PropertyListing.city) == city.strip().lower())
+    if property_type is not None:
+        filters.append(PropertyListing.property_type == property_type)
+    if min_price is not None:
+        filters.append(PropertyInventoryItem.price_inr >= min_price)
+    if max_price is not None:
+        filters.append(PropertyInventoryItem.price_inr <= max_price)
+    if min_bedrooms is not None:
+        filters.append(PropertyInventoryItem.bedrooms >= min_bedrooms)
+    if max_bedrooms is not None:
+        filters.append(PropertyInventoryItem.bedrooms <= max_bedrooms)
+    if min_area is not None:
+        filters.append(PropertyInventoryItem.area_sqft >= min_area)
+    if max_area is not None:
+        filters.append(PropertyInventoryItem.area_sqft <= max_area)
+
+    base = (
+        select(PropertyInventoryItem, PropertyListing)
+        .join(
+            PropertyListing,
+            PropertyListing.id == PropertyInventoryItem.property_listing_id,
+        )
+        .where(*filters)
+    )
+
+    total = db.scalar(
+        select(func.count())
+        .select_from(PropertyInventoryItem)
+        .join(
+            PropertyListing,
+            PropertyListing.id == PropertyInventoryItem.property_listing_id,
+        )
+        .where(*filters)
+    ) or 0
+
+    rows = db.execute(
+        base
+        .order_by(
+            PropertyListing.project_name.asc(),
+            PropertyListing.id.asc(),
+            PropertyInventoryItem.unit_code.asc(),
+            PropertyInventoryItem.id.asc(),
+        )
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    ).all()
+
+    return {
+        "items": [
+            {
+                "id": item.id,
+                "property_listing_id": listing.id,
+                "project_name": listing.project_name,
+                "property_title": listing.title,
+                "property_type": listing.property_type,
+                "city": listing.city,
+                "state": listing.state,
+                "locality": listing.locality,
+                "developer_name": listing.developer_name,
+                "unit_code": item.unit_code,
+                "item_type": item.item_type,
+                "price_inr": item.price_inr,
+                "bedrooms": item.bedrooms,
+                "area_sqft": item.area_sqft,
+                "availability_status": item.availability_status,
+            }
+            for item, listing in rows
+        ],
+        "page": page,
+        "page_size": page_size,
+        "total": total,
+        "total_pages": (total + page_size - 1) // page_size,
+    }
+
+
 # --------------------------------------------------
 # BUYER PROPERTY SHORTLIST
 # --------------------------------------------------

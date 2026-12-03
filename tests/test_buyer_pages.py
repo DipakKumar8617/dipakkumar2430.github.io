@@ -1,6 +1,6 @@
 from tests.test_buyer_profile import login_with_otp
 from backend.app.database import SessionLocal
-from backend.app.models import BuyerEnquiry, PropertyListing
+from backend.app.models import BuyerEnquiry, PropertyInventoryItem, PropertyListing
 
 
 def test_buyer_pages_redirect_unauthenticated_users(client):
@@ -372,3 +372,123 @@ def test_profiled_buyer_returns_to_property_but_resumes_site_visit_in_dashboard(
     assert visit_response.headers["location"] == (
         "/buyer/dashboard?property_id=42&resume=site_visit"
     )
+
+
+def test_buyer_unit_search_filters_available_published_inventory_and_paginates(client):
+    with SessionLocal() as db:
+        project = PropertyListing(
+            title="Lakeview Residences",
+            project_name="Lakeview Residences",
+            property_type="apartment",
+            city="Kolkata",
+            state="West Bengal",
+            price_inr=12000000,
+            bedrooms=2,
+            area_sqft=1100,
+            description="Published project fixture.",
+            availability_status="available",
+            is_published=True,
+        )
+        draft = PropertyListing(
+            title="Private Draft Project",
+            project_name="Private Draft Project",
+            property_type="apartment",
+            city="Kolkata",
+            state="West Bengal",
+            availability_status="available",
+            is_published=False,
+        )
+        sold_project = PropertyListing(
+            title="Sold Project",
+            project_name="Sold Project",
+            property_type="apartment",
+            city="Kolkata",
+            state="West Bengal",
+            availability_status="sold",
+            is_published=True,
+        )
+        db.add_all([project, draft, sold_project])
+        db.flush()
+
+        db.add_all([
+            PropertyInventoryItem(
+                property_listing_id=project.id,
+                item_type="unit",
+                unit_code="A-101",
+                price_inr=12000000,
+                bedrooms=2,
+                area_sqft=1100,
+                availability_status="available",
+            ),
+            PropertyInventoryItem(
+                property_listing_id=project.id,
+                item_type="unit",
+                unit_code="A-102",
+                price_inr=14500000,
+                bedrooms=3,
+                area_sqft=1400,
+                availability_status="available",
+            ),
+            PropertyInventoryItem(
+                property_listing_id=project.id,
+                item_type="unit",
+                unit_code="A-103",
+                price_inr=13000000,
+                bedrooms=2,
+                area_sqft=1200,
+                availability_status="reserved",
+            ),
+            PropertyInventoryItem(
+                property_listing_id=draft.id,
+                item_type="unit",
+                unit_code="D-101",
+                price_inr=9000000,
+                bedrooms=2,
+                area_sqft=1000,
+                availability_status="available",
+            ),
+            PropertyInventoryItem(
+                property_listing_id=sold_project.id,
+                item_type="unit",
+                unit_code="S-101",
+                price_inr=9000000,
+                bedrooms=2,
+                area_sqft=1000,
+                availability_status="available",
+            ),
+        ])
+        db.commit()
+
+    response = client.get(
+        "/api/buyer/inventory/units/search",
+        params={
+            "q": "Lakeview",
+            "city": "Kolkata",
+            "min_price": 10000000,
+            "max_price": 15000000,
+            "min_bedrooms": 2,
+            "max_bedrooms": 3,
+            "min_area": 1000,
+            "max_area": 1500,
+            "page": 1,
+            "page_size": 1,
+        },
+    )
+    assert response.status_code == 200
+    result = response.json()
+    assert result["total"] == 2
+    assert result["page"] == 1
+    assert result["page_size"] == 1
+    assert result["total_pages"] == 2
+    assert len(result["items"]) == 1
+    assert result["items"][0]["project_name"] == "Lakeview Residences"
+    assert result["items"][0]["unit_code"] in {"A-101", "A-102"}
+    assert result["items"][0]["availability_status"] == "available"
+
+    second_page = client.get(
+        "/api/buyer/inventory/units/search",
+        params={"q": "Lakeview", "page": 2, "page_size": 1},
+    )
+    assert second_page.status_code == 200
+    assert second_page.json()["total"] == 2
+    assert second_page.json()["items"][0]["unit_code"] != result["items"][0]["unit_code"]
