@@ -1,4 +1,4 @@
-﻿import hashlib
+import hashlib
 import hmac
 import secrets
 import re
@@ -393,6 +393,11 @@ def property_detail_page(property_id: int):
 
     return FileResponse(PROJECT_ROOT / "property-detail.html")
 
+@app.get("/channel-partners/leads", include_in_schema=False)
+def channel_partner_leads_page():
+    return FileResponse(PROJECT_ROOT / "cp-leads.html")
+
+
 @app.get("/dashboard")
 def dashboard(
     request: Request,
@@ -749,8 +754,39 @@ def google_login(
     if not email or not subject:
         raise HTTPException(status_code=401, detail="Google account details are incomplete.")
 
-    # A generic Google sign-in is not sufficient to create or grant a Buyer account.
+    # Normal Google login may authenticate an already-linked Channel Partner.
+    # Never link accounts using email alone.
     if payload.purpose != "buyer":
+        identity = db.scalar(
+            select(AuthIdentity).where(
+                AuthIdentity.provider == "google",
+                AuthIdentity.provider_subject == subject,
+            )
+        )
+        account = db.get(UserAccount, identity.account_id) if identity else None
+
+        if account and str(account.role or "").strip().casefold() == "channel partner":
+            if not account.is_active:
+                raise HTTPException(
+                    status_code=403,
+                    detail="This Channel Partner account is deactivated.",
+                )
+
+            user = {
+                "account_id": account.id,
+                "provider": "google",
+                "providerId": subject,
+                "email": account.email or email,
+                "fullName": account.full_name or claims.get("name") or email,
+                "role": "Channel Partner",
+            }
+            set_session(request, user)
+            return {
+                "success": True,
+                "user": user,
+                "redirect": "/channel-partners/leads",
+            }
+
         user = {
             "provider": "google",
             "providerId": subject,
