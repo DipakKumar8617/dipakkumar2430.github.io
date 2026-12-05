@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CREIT | Lead Workspace</title>
+<style>
+:root{--ivory:#f7f5ee;--paper:#fffefa;--ink:#25291f;--muted:#74796d;--olive:#354b35;--gold:#b18a43;--line:#e8e3d6;--red:#a9473d;--shadow:0 14px 40px #25301b0d}
+*{box-sizing:border-box}body{margin:0;background:var(--ivory);color:var(--ink);font:15px Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{height:72px;background:var(--paper);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(18px,4vw,56px);position:sticky;top:0;z-index:5}
+.brand{font:600 23px Georgia,serif;letter-spacing:.04em;color:var(--olive)}.brand span{color:var(--gold)}
+header a{color:var(--olive);text-decoration:none;font-weight:600}.wrap{max-width:1440px;margin:0 auto;padding:34px clamp(16px,4vw,56px) 64px}
+.eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:800}
+h1{font:500 clamp(30px,4vw,42px) Georgia,serif;margin:8px 0 7px}.sub{color:var(--muted);margin:0}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:26px 0 18px}
+input,select,textarea{font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;padding:11px 12px;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid #b18a4355;border-color:var(--gold)}
+.search{flex:1;min-width:210px}.btn{border:0;border-radius:9px;padding:11px 16px;background:var(--olive);color:white;font-weight:700;cursor:pointer}.btn.secondary{background:#eeeade;color:var(--olive)}.btn.gold{background:var(--gold)}.btn:disabled{opacity:.5;cursor:not-allowed}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 22px}.metric,.panel,.lane{background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.metric{padding:16px 18px}.metric b{display:block;font:500 27px Georgia,serif;color:var(--olive)}.metric small{color:var(--muted)}
+.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin:20px 0}.tab{padding:12px 16px;border:0;background:transparent;color:var(--muted);font-weight:700;cursor:pointer;border-bottom:2px solid transparent}.tab.active{color:var(--olive);border-color:var(--gold)}
+.board{display:grid;grid-template-columns:repeat(4,minmax(245px,1fr));gap:12px;overflow-x:auto;padding-bottom:12px}.lane{padding:13px;min-height:180px}.lane-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px;font-weight:800;color:var(--olive)}.count{font-size:12px;color:var(--muted);background:var(--ivory);padding:3px 8px;border-radius:20px}
+.lead{background:#fff;border:1px solid var(--line);border-radius:11px;padding:13px;margin:9px 0;cursor:pointer;transition:border-color .15s}.lead:hover{border-color:var(--gold)}.lead strong{display:block;font-size:14px}.lead small{display:block;color:var(--muted);margin-top:5px;line-height:1.45}.lead .foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px}
+.pill{font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:20px;padding:5px 8px;background:#efeee6;color:var(--olive)}.pill.overdue{background:#f8e8e4;color:var(--red)}.pill.lost{background:#f3e6e3;color:var(--red)}
+.content{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,420px);gap:16px;align-items:start}.panel{padding:20px}.panel h2{font:500 23px Georgia,serif;margin:0 0 14px}.empty{padding:32px 12px;text-align:center;color:var(--muted)}.detail-meta{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.detail-meta div{background:var(--ivory);padding:11px;border-radius:9px;min-width:0}.detail-meta small{display:block;color:var(--muted);font-size:11px;margin-bottom:4px}.detail-meta b{font-size:13px;overflow-wrap:anywhere}
+.field{display:grid;gap:6px;margin:12px 0}.field label{font-size:12px;font-weight:800;color:var(--muted)}textarea{width:100%;min-height:82px;resize:vertical}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.timeline{border-left:1px solid var(--line);margin:12px 0 0 5px;padding-left:17px}.event{position:relative;padding:0 0 16px}.event:before{content:"";position:absolute;left:-22px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--gold)}.event b{font-size:13px}.event p{margin:4px 0;color:var(--muted);font-size:13px;white-space:pre-wrap}.event small{color:var(--muted);font-size:11px}
+.hidden{display:none!important}.notice{padding:12px 14px;background:#f5efdf;border:1px solid #e7d8b5;border-radius:10px;color:#66532e;margin:12px 0}.error{background:#f8e8e4;border-color:#edc8c0;color:#8f392f}
+.admin-list{display:grid;gap:10px}.admin-row{display:grid;grid-template-columns:1.4fr 1fr auto;gap:12px;align-items:center;padding:13px;border:1px solid var(--line);border-radius:10px;background:white}
+@media(max-width:900px){.metrics{grid-template-columns:repeat(2,1fr)}.content{grid-template-columns:1fr}.board{grid-template-columns:repeat(4,260px)}}
+@media(max-width:560px){.metrics{grid-template-columns:repeat(2,1fr)}.admin-row{grid-template-columns:1fr}.wrap{padding-top:24px}}
+</style>
+</head>
+<body>
+<header><div class="brand">CREIT<span>.</span></div><a href="/dashboard">Back to dashboard ↗</a></header>
+<main class="wrap">
+<div class="eyebrow">Channel Partner Workspace</div><h1>Lead pipeline</h1><p class="sub">Manage relationships, next steps and every interaction in one place.</p>
+<div id="notice" class="notice hidden"></div>
+<div class="metrics">
+ <div class="metric"><b id="m-total">—</b><small>Assigned leads</small></div>
+ <div class="metric"><b id="m-follow">—</b><small>Follow-ups due</small></div>
+ <div class="metric"><b id="m-visit">—</b><small>Site visits</small></div>
+ <div class="metric"><b id="m-neg">—</b><small>In negotiation</small></div>
+</div>
+<div class="tabs"><button class="tab active" data-tab="pipeline">My pipeline</button><button class="tab" data-tab="admin" id="admin-tab">Assignment desk</button></div>
+<section id="pipeline-view">
+ <div class="toolbar"><input id="search" class="search" placeholder="Search buyer, property or city…"><select id="filter"><option value="all">All stages</option><option>new</option><option>contacted</option><option>qualified</option><option>site_visit</option><option>negotiation</option><option>converted</option><option>lost</option></select><button class="btn secondary" id="refresh">Refresh</button></div>
+ <div class="content"><div id="board" class="board"></div>
+ <aside class="panel" id="detail"><div class="empty">Select a lead to view its details and activity timeline.</div></aside></div>
+</section>
+<section id="admin-view" class="hidden">
+ <div class="panel"><h2>Lead assignment desk</h2><p class="sub">Admin access only. Assign or reassign an enquiry to a Channel Partner account.</p><div class="toolbar"><input id="admin-search" class="search" placeholder="Search buyer, property or enquiry ID"><button class="btn secondary" id="admin-refresh">Refresh</button></div><div id="admin-list" class="admin-list"><div class="empty">Load assignment data to begin.</div></div></div>
+</section>
+</main>
+<script>
+const API_CP="/api/channel-partners/leads", API_ADMIN="/api/admin/cp-leads";
+const $=id=>document.getElementById(id);
+let leads=[], selected=null, activities=[];
+const stages=["new","contacted","qualified","site_visit","negotiation","converted","lost"];
+const labels={new:"New",contacted:"Contacted",qualified:"Qualified",site_visit:"Site visit",negotiation:"Negotiation",converted:"Converted",lost:"Lost"};
+function notice(msg,error=false){$("notice").textContent=msg;$("notice").classList.remove("hidden");$("notice").classList.toggle("error",error)}
+function clearNotice(){$("notice").classList.add("hidden")}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function api(path,opts={}){const r=await fetch(path,{credentials:"same-origin",...opts,headers:{"Content-Type":"application/json",...(opts.headers||{})}});let data={};try{data=await r.json()}catch{}if(!r.ok)throw new Error(data.detail||data.message||`Request failed (${r.status})`);return data}
+function rows(data){if(Array.isArray(data))return data;return data.leads||data.items||data.results||data.enquiries||[]}
+function name(x){return x.buyer?.full_name||x.buyer_name||x.name||x.buyer_full_name||"Unnamed buyer"}
+function property(x){return x.property?.title||x.property_title||x.listing_title||x.property_name||"Property enquiry"}
+function idOf(x){return x.id??x.enquiry_id}
+function when(v){if(!v)return "Not scheduled";const d=new Date(v);return isNaN(d)?"":d.toLocaleString()}
+function filtered(){const q=$("search").value.trim().toLowerCase(),f=$("filter").value;return leads.filter(x=>(f==="all"||x.stage===f)&&(!q||[name(x),property(x),x.city,x.buyer?.city,x.buyer_email,x.buyer?.email].join(" ").toLowerCase().includes(q)))}
+function renderBoard(){const data=filtered();const cols=[["new","contacted"],["qualified","site_visit"],["negotiation","converted","lost"]];$("board").innerHTML=cols.flatMap((group,i)=>group.map(stage=>{const items=data.filter(x=>x.stage===stage);return `<div class="lane"><div class="lane-head">${labels[stage]} <span class="count">${items.length}</span></div>${items.map(x=>`<article class="lead" data-id="${esc(idOf(x))}"><strong>${esc(name(x))}</strong><small>${esc(property(x))}${(x.city||x.buyer?.city)?" ? "+esc(x.city||x.buyer?.city):""}</small><div class="foot"><span class="pill ${x.stage==="lost"?"lost":""}">${labels[x.stage]||esc(x.stage)}</span>${x.follow_up_overdue?'<span class="pill overdue">Overdue</span>':`<small>${x.follow_up_at?esc(when(x.follow_up_at)):"No follow-up"}</small>`}</div></article>`).join("")||'<div class="empty">No leads</div>'}</div>`})).join("");$("board").querySelectorAll(".lead").forEach(el=>el.addEventListener("click",()=>openLead(el.dataset.id)))}
+function metrics(){$("m-total").textContent=leads.length;$("m-follow").textContent=leads.filter(x=>x.follow_up_overdue).length;$("m-visit").textContent=leads.filter(x=>x.stage==="site_visit").length;$("m-neg").textContent=leads.filter(x=>x.stage==="negotiation").length}
+async function loadLeads(){clearNotice();try{leads=rows(await api(API_CP));metrics();renderBoard()}catch(e){notice(e.message,true)}}
+async function openLead(id){try{const d=await api(`${API_CP}/${encodeURIComponent(id)}`);selected=d.lead||d;activities=rows(await api(`${API_CP}/${encodeURIComponent(id)}/activities`));renderDetail()}catch(e){notice(e.message,true)}}
+function renderDetail(){const x=selected;if(!x)return;const timeline=activities.map(a=>`<div class="event"><b>${esc((a.event_type||a.event||"Activity").replaceAll("_"," "))}</b><p>${esc(a.note||a.new_stage||"")}</p><small>${esc(a.actor_name||a.actor_email||"Team member")} · ${esc(when(a.created_at))}</small></div>`).join("");$("detail").innerHTML=`
+<h2>${esc(name(x))}</h2><span class="pill">${esc(labels[x.stage]||x.stage)}</span>
+<div class="detail-meta"><div><small>Property</small><b>${esc(property(x))}</b></div><div><small>Location</small><b>${esc(x.city||"—")}</b></div><div><small>Email</small><b>${esc(x.buyer_email||"—")}</b></div><div><small>Phone</small><b>${esc(x.buyer_phone||"—")}</b></div></div>
+<div class="field"><label>Update lifecycle stage</label><select id="stage-select">${stages.map(s=>`<option value="${s}" ${x.stage===s?"selected":""}>${labels[s]}</option>`).join("")}</select></div>
+<div class="field ${x.stage==="lost"?"":"hidden"}" id="lost-field"><label>Lost reason (required when marking lost)</label><textarea id="lost-reason" placeholder="Why was this lead lost?">${esc(x.lost_reason||"")}</textarea></div>
+<div class="field"><label>Next follow-up (local date and time)</label><input type="datetime-local" id="followup" value="${x.follow_up_at?new Date(x.follow_up_at).toISOString().slice(0,16):""}"></div>
+<div class="field"><label>Activity note</label><textarea id="lead-note" placeholder="Record the conversation or next action…"></textarea></div>
+<div class="actions"><button class="btn" id="save-lead">Save updates</button><button class="btn secondary" id="add-note">Add note</button></div>
+<h2 style="margin-top:24px">Activity timeline</h2><div class="timeline">${timeline||'<div class="empty">No activity recorded yet.</div>'}</div>`;
+$("stage-select").addEventListener("change",e=>$("lost-field").classList.toggle("hidden",e.target.value!=="lost"));
+$("save-lead").addEventListener("click",saveLead);$("add-note").addEventListener("click",addNote)}
+async function saveLead(){try{const stage=$("stage-select").value,follow=$("followup").value;const body={stage,follow_up_at:follow?new Date(follow).toISOString():null,note:$("lead-note").value.trim()||null};if(stage==="lost")body.lost_reason=$("lost-reason")?.value.trim()||"";await api(`${API_CP}/${encodeURIComponent(idOf(selected))}`,{method:"PATCH",body:JSON.stringify(body)});notice("Lead updated.");await loadLeads();await openLead(idOf(selected))}catch(e){notice(e.message,true)}}
+async function addNote(){const note=$("lead-note").value.trim();if(!note){notice("Enter a note first.",true);return}try{await api(`${API_CP}/${encodeURIComponent(idOf(selected))}/activities`,{method:"POST",body:JSON.stringify({note})});notice("Note added to the timeline.");await openLead(idOf(selected))}catch(e){notice(e.message,true)}}
+async function loadAdmin(){try{const data=rows(await api(API_ADMIN));$("admin-list").innerHTML=data.map(x=>`<div class="admin-row"><div><b>${esc(name(x))}</b><small style="display:block;color:var(--muted)">${esc(property(x))} · Enquiry #${esc(idOf(x))}</small></div><div><span class="pill">${esc(labels[x.stage]||x.stage||"Unassigned")}</span><small style="display:block;color:var(--muted)">${esc(x.channel_partner_name||x.cp_name||"No active owner")}</small></div><button class="btn secondary" data-assign="${esc(idOf(x))}">Assign / reassign</button></div>`).join("")||'<div class="empty">No CRM leads found.</div>';$("admin-list").querySelectorAll("[data-assign]").forEach(b=>b.addEventListener("click",()=>assignLead(b.dataset.assign)))}catch(e){$("admin-list").innerHTML=`<div class="notice error">${esc(e.message)}</div>`}}
+async function assignLead(id){const cp=prompt("Enter the Channel Partner account ID:");if(!cp)return;if(!/^[1-9]\d*$/.test(cp)){notice("Enter a valid positive account ID.",true);return}const note=prompt("Assignment note (optional):")||"";try{await api(`${API_ADMIN}/${encodeURIComponent(id)}/assign`,{method:"POST",body:JSON.stringify({channel_partner_account_id:Number(cp),note})});notice("Lead assignment saved.");await loadAdmin()}catch(e){notice(e.message,true)}}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t===b));$("pipeline-view").classList.toggle("hidden",b.dataset.tab!=="pipeline");$("admin-view").classList.toggle("hidden",b.dataset.tab!=="admin");if(b.dataset.tab==="admin")loadAdmin()}));
+$("search").addEventListener("input",renderBoard);$("filter").addEventListener("change",renderBoard);$("refresh").addEventListener("click",loadLeads);$("admin-refresh").addEventListener("click",loadAdmin);$("admin-search").addEventListener("input",()=>{const q=$("admin-search").value.toLowerCase();$("admin-list").querySelectorAll(".admin-row").forEach(r=>r.classList.toggle("hidden",!r.textContent.toLowerCase().includes(q)))});
+loadLeads();
+</script>
+</body></html>
